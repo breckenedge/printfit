@@ -30,9 +30,12 @@ blocked on a human.
 
 ## Not done — requires a human or an account/payment instrument
 
-1. **Connect a checkout** (Polar/Gumroad/Lemon Squeezy): no account or payout details were
-   available. Pro currently shows an early-access request instead of a buy button. Follow
-   [PAYMENTS.md](PAYMENTS.md); it is a one-line config change + rebuild.
+1. ~~Connect a checkout~~ **DONE (human-created Polar product, wired by me):** product
+   "PrintFit - DrawerFit License" at $9 one-time with a License keys benefit. Buy button opens
+   `https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV`; Success URL
+   `…/printfit/?pro=success` auto-opens the unlock dialog; Polar keys are validated against
+   Polar's public endpoint (org `fe16d2ce-…`, benefit `ef8a43f0-…`). Remaining: a real test
+   purchase to confirm the emailed key unlocks Pro (needs the human's payment/email).
 2. **Dedicated domain (optional):** the site is already live on a real HTTPS custom domain —
    `https://www.breckenridge.dev/printfit/` — served by GitHub Pages through the account's
    existing `breckenridge.dev` custom domain (`breckenedge.github.io/printfit/` 301-redirects
@@ -43,9 +46,9 @@ blocked on a human.
    ready in [MARKETING.md](MARKETING.md); posting needs logged-in community accounts and is
    subject to each community's self-promotion rules. IndexNow + GitHub + sitemap run
    automatically.
-4. **Real revenue** — necessarily blocked on (1). Everything else in the purchase funnel
-   (pricing, licensing, gating, commercial-license messaging, refund policy suggestion) is
-   implemented.
+4. **First real sale / test purchase** — checkout is live; the human should run one test
+   purchase (e.g. a 100%-off code) and verify the emailed Polar key unlocks Pro, then launch.
+   Everything else in the purchase funnel is implemented.
 5. **Analytics** — intentionally not added at launch to keep the "no tracking" promise; plan
    in [METRICS.md](METRICS.md).
 

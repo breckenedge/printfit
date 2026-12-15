@@ -1,8 +1,6 @@
 # Payments playbook — turning on PrintFit Pro
 
-**Current state:** Pro is fully built and gated. The Pro modal shows an "early access" CTA
-because no payment/checkout account was available in the build environment. Enabling real
-purchases takes one config edit + one rebuild.
+**Current state (2026-12-15):** Polar checkout is **live** — product "PrintFit - DrawerFit License", $9 one-time, with the License keys benefit enabled. The Buy button opens the Polar checkout, the Success URL auto-opens the unlock dialog, and Polar-issued keys are validated in the browser via Polar's public validate endpoint (org ID + benefit ID are configured in `src/config.js`). Offline PF1 keys remain as a fallback. A human test purchase is the only remaining verification step.
 
 ```
 src/config.js   checkoutUrl: ''   ← paste your checkout link here
