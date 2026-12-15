@@ -12,6 +12,7 @@
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/app.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="DrawerFit — drawer organizers that fit like they were made for it">
   <meta property="og:description" content="Measure your drawer, pick a grid, download print-ready STLs. Free browser-based generator by PrintFit.">
@@ -283,7 +284,7 @@
         </div>
         <p class="tip">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
-          <span>Print one bin first to check the fit — every bin in a uniform grid is identical, so it's a quick test before printing the full set.</span>
+          <span>Print one bin first to check the fit — every bin in a uniform grid is identical, so it's a quick test before printing the full set. <a class="tip-link" href="samples/desk-drawer-bin-172x209x73mm.stl" download>Try a sample STL</a>.</span>
         </p>
       </section>
     </section>
@@ -373,6 +374,19 @@
         </div>
       </div>
     </section>
+
+    <!-- ============================ GUIDES ============================ -->
+    <section class="section guides-home" id="guides">
+      <div class="section-inner">
+        <p class="section-eyebrow">Guides</p>
+        <h2 class="section-title">Get the fit right the first time</h2>
+        <div class="guide-nav">
+          <a class="guide-card" href="guides/how-to-measure-a-drawer.html"><span class="kicker">Guide · Measuring</span><strong>How to measure a drawer</strong><span class="desc">Where to put the tape for inside width, depth and height — and how to handle tapers and rails.</span></a>
+          <a class="guide-card" href="guides/drawer-organizer-tolerance-guide.html"><span class="kicker">Guide · Fit &amp; tolerances</span><strong>Gap, clearance &amp; fit</strong><span class="desc">Which numbers to tweak if a bin is too tight or too loose, and how to calibrate with one test print.</span></a>
+          <a class="guide-card" href="guides/best-3d-print-settings-drawer-organizers.html"><span class="kicker">Guide · Print settings</span><strong>Best print settings</strong><span class="desc">PLA vs PETG, walls, infill, speed, and a realistic filament estimate for a full set.</span></a>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
@@ -391,6 +405,7 @@
         </div>
       </div>
       <div class="footer-links">
+        <a href="guides/">Guides</a>
         <a href="https://github.com/breckenedge/printfit" data-repo-link target="_blank" rel="noopener">Source on GitHub</a>
         <a href="https://github.com/breckenedge/printfit/issues" data-issues-link target="_blank" rel="noopener">Feedback &amp; ideas</a>
         <a href="#app">Back to generator</a>

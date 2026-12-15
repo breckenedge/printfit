@@ -1049,6 +1049,11 @@ body.is-pro .pro-group .pro-pill svg {
   margin-top: 2px;
   color: var(--accent-strong);
 }
+.tip-link {
+  color: var(--accent-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 /* ------------------------------- trust ------------------------------- */
 

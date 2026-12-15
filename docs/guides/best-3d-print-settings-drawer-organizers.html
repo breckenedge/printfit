@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Best 3D Print Settings for Drawer Organizers (PLA vs PETG) | DrawerFit</title>
+  <meta name="description" content="Recommended 3D printer settings for drawer organizers: nozzle, layer height, walls, infill, supports and speed — plus PLA vs PETG temperatures and how much filament a set really uses.">
+  <link rel="canonical" href="https://www.breckenridge.dev/printfit/guides/best-3d-print-settings-drawer-organizers.html">
+  <meta name="theme-color" content="#f7f5f0">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Best 3D print settings for drawer organizers (PLA vs PETG)">
+  <meta property="og:description" content="Walls, infill, speed, temperature and filament estimates for fitted organizer bins.">
+  <meta property="og:url" content="https://www.breckenridge.dev/printfit/guides/best-3d-print-settings-drawer-organizers.html">
+  <meta property="og:image" content="https://www.breckenridge.dev/printfit/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../assets/styles.css">
+  <link rel="stylesheet" href="../assets/guides.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Article",
+        "headline": "Best 3D print settings for drawer organizers (PLA vs PETG)",
+        "description": "Recommended slicer settings for 3D-printed drawer organizers, PLA vs PETG guidance, and a realistic filament estimate.",
+        "datePublished": "2026-12-15",
+        "dateModified": "2026-12-15",
+        "author": { "@type": "Organization", "name": "PrintFit" },
+        "publisher": { "@type": "Organization", "name": "PrintFit", "url": "https://www.breckenridge.dev/printfit/" },
+        "mainEntityOfPage": "https://www.breckenridge.dev/printfit/guides/best-3d-print-settings-drawer-organizers.html"
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "DrawerFit", "item": "https://www.breckenridge.dev/printfit/" },
+          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://www.breckenridge.dev/printfit/guides/" },
+          { "@type": "ListItem", "position": 3, "name": "Print settings", "item": "https://www.breckenridge.dev/printfit/guides/best-3d-print-settings-drawer-organizers.html" }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../" aria-label="DrawerFit home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101827"/><rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/><rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/></svg>
+        <span class="brand-name">PrintFit</span>
+        <span class="brand-tag">DrawerFit Guides</span>
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="../" class="toplink">Generator</a>
+        <a href="./" class="toplink">Guides</a>
+        <a href="../#faq" class="toplink">FAQ</a>
+        <a href="https://github.com/breckenedge/printfit" class="toplink" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-dark btn-sm" href="../">Open DrawerFit</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="article-wrap">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="../">DrawerFit</a><span aria-hidden="true">/</span><a href="./">Guides</a><span aria-hidden="true">/</span><span>Print settings</span>
+    </nav>
+
+    <p class="article-kicker">Guide · Print settings · 5 min read</p>
+    <h1>Best 3D print settings for drawer organizers</h1>
+    <p class="article-lede">Drawer organizers are big, thin-walled prints. The settings that matter are the ones that keep walls strong, wide bases flat and print times reasonable — the rest can stay at your printer's defaults.</p>
+
+    <div class="article-body">
+      <h2>Recommended slicer settings</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Setting</th><th>Recommended</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Nozzle</strong></td><td>0.4&nbsp;mm</td><td>The default DrawerFit walls (1.6&nbsp;mm) are exactly four 0.4&nbsp;mm lines. A 0.6&nbsp;mm nozzle works too for big garage bins — use a 1.8&nbsp;mm wall.</td></tr>
+            <tr><td><strong>Layer height</strong></td><td>0.20&nbsp;mm (0.16–0.24)</td><td>Strong, smooth walls at a sensible print time. 0.28–0.32&nbsp;mm is fine for rough workshop bins.</td></tr>
+            <tr><td><strong>Perimeters / walls</strong></td><td>2–3 (at least 1.2&nbsp;mm)</td><td>DrawerFit walls are already thin; printing them solid with perimeters gives the strongest result for the least filament.</td></tr>
+            <tr><td><strong>Infill</strong></td><td>10–15% (grid or gyroid)</td><td>There's almost no interior volume to fill at 1.6&nbsp;mm walls, so infill barely changes strength or weight. Use 15–20% if you thicken the walls.</td></tr>
+            <tr><td><strong>Supports</strong></td><td>Off</td><td>Bins print open-side up as exported. Nothing overhangs enough to need supports.</td></tr>
+            <tr><td><strong>Build plate adhesion</strong></td><td>Skirt; brim only if needed</td><td>Wide bases usually stick fine. Add a brim for tall narrow bins, PETG on a small plate, or if corners have lifted before.</td></tr>
+            <tr><td><strong>Print speed</strong></td><td>50–100&nbsp;mm/s (first layer 20–30)</td><td>Slow outer walls tighten corners. On bed-slinger printers, tall thin walls can ring above ~100&nbsp;mm/s.</td></tr>
+            <tr><td><strong>Part cooling</strong></td><td>PLA 100% · PETG 30–50%</td><td>PLA wants full cooling for crisp walls; PETG needs less for layer bonding.</td></tr>
+            <tr><td><strong>Orientation</strong></td><td>As exported — open side up</td><td>No rotation or rescaling needed. Rescaling in the slicer distorts wall thickness and breaks the fit.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>PLA vs PETG for drawer organizers</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th></th><th>PLA</th><th>PETG</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Nozzle temperature</strong></td><td>200–215&nbsp;°C</td><td>230–245&nbsp;°C</td></tr>
+            <tr><td><strong>Bed temperature</strong></td><td>55–60&nbsp;°C</td><td>70–80&nbsp;°C</td></tr>
+            <tr><td><strong>Strengths</strong></td><td>Stiff, dimensionally consistent, crisp detail, cheap</td><td>Tougher, less brittle, handles heat and moisture better</td></tr>
+            <tr><td><strong>Watch out for</strong></td><td>Softens around 55–60&nbsp;°C — warps in a hot car or sunny window</td><td>Strings and oozes more; slightly "grabby" between parts</td></tr>
+            <tr><td><strong>Best for</strong></td><td>Desk, bathroom and craft drawers</td><td>Kitchen, garage and workshop drawers; heavy parts</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Both materials work well with the default 1.6&nbsp;mm walls. If you print in PETG and bins feel sticky against each other, add 0.3–0.5&nbsp;mm to the gap setting — see the <a href="./drawer-organizer-tolerance-guide.html">tolerance guide</a>.</p>
+
+      <h2>How much filament will a set use?</h2>
+      <p>DrawerFit shows a live estimate for each bin and for the whole set. It's calculated from the model's actual volume, and because the walls and floor are thin enough to print as solid perimeters, the real print comes out close to the estimate — infill percentage won't save much.</p>
+      <ul>
+        <li>A typical desk-drawer bin uses roughly <strong>80–150&nbsp;g</strong> of PLA depending on size and wall thickness.</li>
+        <li>The default 520 × 420 × 80&nbsp;mm desk set (six bins) lands around <strong>1&nbsp;kg</strong> — about one 1&nbsp;kg spool.</li>
+        <li>To use less filament: lower the drawer height setting, reduce wall thickness toward 1.2&nbsp;mm, remove dividers, or use fewer, larger bins.</li>
+      </ul>
+
+      <h2>Batch printing tips</h2>
+      <ol class="steps-list">
+        <li><strong>Print one bin first</strong> with your normal profile and test the fit in the drawer. It costs a fraction of the filament and catches tolerance issues early.</li>
+        <li><strong>Slice the remaining bins on as few plates as your bed allows.</strong> Leave 5–10&nbsp;mm between parts; skip the prime tower unless you have multiple filaments.</li>
+        <li><strong>Keep the same profile for the whole set.</strong> Changing layer height or material mid-way changes the dimensional accuracy and fit.</li>
+        <li><strong>Let thick parts cool before removing them</strong> to avoid warping wide, flat bases.</li>
+      </ol>
+
+      <h2>Quick-start profile</h2>
+      <div class="callout"><strong>0.4&nbsp;mm nozzle · 0.2&nbsp;mm layers · 3 perimeters · 10–15% infill · no supports · skirt · 60–80&nbsp;mm/s · PLA 205&nbsp;°C nozzle / 60&nbsp;°C bed.</strong> Print one bin, test-fit it, then print the rest.</div>
+
+      <div class="cta-card">
+        <div>
+          <h2>Generate your set and check the filament estimate</h2>
+          <p>DrawerFit's preview shows bin dimensions, drawer fill and a live PLA estimate before you download the STLs. Free, in your browser.</p>
+        </div>
+        <a class="btn btn-primary btn-lg" href="../">Open DrawerFit <span aria-hidden="true">→</span></a>
+      </div>
+
+      <nav class="guide-nav" aria-label="More guides">
+        <a class="guide-card" href="./how-to-measure-a-drawer.html"><span class="kicker">Guide</span><strong>How to measure a drawer</strong><span class="desc">Get the inside width, depth and height right in two minutes.</span></a>
+        <a class="guide-card" href="./drawer-organizer-tolerance-guide.html"><span class="kicker">Guide</span><strong>Tolerances: gap, clearance &amp; fit</strong><span class="desc">Which numbers to tweak if a bin is too tight or too loose.</span></a>
+        <a class="guide-card" href="./"><span class="kicker">All guides</span><strong>DrawerFit guides</strong><span class="desc">Measuring, tolerances and print settings in one place.</span></a>
+      </nav>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101827"/><rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/><rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/></svg>
+        <div><strong>PrintFit</strong><span>Tools that make things fit.</span></div>
+      </div>
+      <div class="footer-links">
+        <a href="../">DrawerFit generator</a>
+        <a href="./">Guides</a>
+        <a href="https://github.com/breckenedge/printfit" target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="https://github.com/breckenedge/printfit/issues" target="_blank" rel="noopener">Feedback</a>
+      </div>
+      <p class="footer-small">© 2026 PrintFit · DrawerFit is free to use. Your files, your printer, your drawers.</p>
+    </div>
+  </footer>
+</body>
+</html>
