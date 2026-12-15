@@ -42,10 +42,12 @@ STL files never touch a server.
 ### Also in this repo: SkådisFit
 
 A second free generator in the same bundle: **[SkådisFit](https://printfit.app/skadisfit/)** makes
-custom IKEA SKÅDIS pegboard hooks. It latches onto the real board pattern (5 × 15 mm slots, 40 mm
-column pitch, 20 mm staggered rows, 5 mm board), takes width / arm reach / arm thickness / tip
-rise / tip thickness / brace as inputs, adds a second latch peg automatically from 47 mm wide, and
-exports a binary STL pre-rotated to print flat on its side with **no supports**. Same machine as
+custom IKEA SKÅDIS pegboard **hooks and shelves**. It latches onto the real board pattern (5 × 15 mm
+slots, 40 mm column pitch, 20 mm staggered rows, 5 mm board). J-hook mode takes width / arm reach /
+arm thickness / tip rise / tip thickness / brace; Shelf mode takes width / depth / shelf height /
+floor / front lip / brace. Latch pegs are added automatically every 40 mm of width (1 peg under
+47 mm, up to 5 pegs at 167 mm+), and every STL is pre-rotated to print flat on its side with **no
+supports**. Same machine as
 DrawerFit: JSCAD geometry, watertight mesh repair, three.js mounted preview, shareable URL,
 localStorage and presets. Tests: `tools/test-skadis.mjs`.
 

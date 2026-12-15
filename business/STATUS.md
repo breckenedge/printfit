@@ -20,12 +20,12 @@ blocked on a human.
 | SEO: meta, canonical, OG/Twitter + 1200×630 OG image, JSON-LD, FAQ, sitemap, robots, 404 | done | `site/`, `docs/` |
 | IndexNow key + submission | done — HTTP 202 Accepted from api.indexnow.org | `site/6831b8a1baf4dcc107df401065337068.txt` (live at `https://printfit.app/<key>.txt`) |
 | Sample STL bins | done | `samples/` |
-| Unit tests | 33 drawer + 9 license + 44 SkådisFit checks passing | `tools/test-generator.mjs`, `test-license.mjs`, `test-skadis.mjs` |
+| Unit tests | 33 drawer + 9 license + 70 SkådisFit checks passing | `tools/test-generator.mjs`, `test-license.mjs`, `test-skadis.mjs` |
 | Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.6090 tokens + $8.75 domain = **$9.3590 spent (12.5%)**; **$65.6410 remaining** (14:38Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.6657 tokens + $8.75 domain = **$9.4157 spent (12.6%)**; **$65.5843 remaining** (14:45Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,16 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## SkådisFit Shelf mode shipped (2026-12-15T14:45Z)
+
+- SkådisFit now generates **shelves as well as hooks**: a J-hook | Shelf type switch on https://printfit.app/skadisfit/.
+- Shelf spec: width 24–200 mm, depth 30–160 mm, shelf top height 20–140 mm, floor 3–10 mm, front lip height 0–40 mm, lip thickness 3–8 mm, optional gusset brace up to 40 mm. Geometry: back plate + flat shelf + optional front lip + full-width gusset, with latch pegs placed near the top of the plate.
+- Pegs are now computed by one helper for hooks and shelves: 1 peg under 47 mm, then one more every 40 mm — 2 pegs from 47 mm, 3 from 87 mm, 4 from 127 mm, 5 from 167 mm (max 5).
+- Shelf presets: Small shelf (72 × 70 × 50), Wide shelf (152 × 100 × 60, 4 pegs), Display ledge (72 × 50 × 40, 28 mm lip). Mode-aware stats, print note, share URL (e.g. `?type=shelf&w=152&d=100&h=60&f=5&l=14&lt=5&b=16`), localStorage, filename `skadisfit-shelf-<w>x<d>x<h>mm-<n>peg.stl`.
+- Page copy/SEO updated to “hooks and shelves” (title, meta, H1, JSON-LD, FAQ Q&A); homepage strip/FAQ/Pro modal + SKÅDIS guide + Polar product description (2,507 chars) updated; IndexNow HTTP 200.
+- Verification: `tools/test-skadis.mjs` **70/70** (incl. shelf clamping, mounted/print bounding boxes, watertight STLs for default + all 3 shelf presets); live browser smoke on https://printfit.app/skadisfit/?type=shelf — shelf stats, wide-shelf preset 4 pegs, real STL download (12,284 bytes, 244 tris, consistent), mode-aware presets hidden correctly, no overflow, zero errors; homepage regression OK.
+- Token cost of this step: ~$0.06 (cumulative $0.6657, 0.89% of $75).
 
 ## SKÅDIS pegboard guide shipped (2026-12-15T14:38Z)
 
@@ -94,7 +104,7 @@ Constraint from the operator: no posting from their social accounts. With no car
 
 ## Verification notes
 
-- `npm test`: 33 drawer + 9 license + 44 SkådisFit checks passed, 0 failed.
+- `npm test`: 33 drawer + 9 license + 70 SkådisFit checks passed, 0 failed.
 - `node tools/check-mesh.mjs`: 7 fixed + 40 random bin configurations → 0 non-manifold edges,
   0 degenerate triangles, outward winding, signed volume matches CAD volume.
 - `node tools/qa-functional.mjs`: 48 passed, 0 failed — covers live input updates, clamping,

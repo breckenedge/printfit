@@ -17,7 +17,7 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] “Try a sample STL” download on the homepage (`/samples/desk-drawer-bin-172x209x73mm.stl`).
 - [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
-- [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS hook generator with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
+- [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS **hook and shelf** generator (J-hook + Shelf modes, 1–5 latch pegs, presets) with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
 - [x] **SKÅDIS pegboard guide** live at /guides/skadis-pegboard-hooks-guide.html (dimensions, latch hooks, print settings) — linked from guides hub, homepage 4-card grid, and SkådisFit FAQ; sitemap + IndexNow.
 - [ ] Next: more guides / presets only if search impressions justify them.
 
@@ -132,7 +132,7 @@ community standing. Do them in this order after connecting checkout/domain:
 
 ## SEO plan
 
-**SkådisFit keywords:** skadis hook generator · ikea skadis hook stl · custom skadis pegboard hooks · skadis shelf bracket stl · parametric skadis hook.
+**SkådisFit keywords:** skadis hook generator · ikea skadis hook stl · custom skadis pegboard hooks · skadis shelf stl · skadis shelf generator · skadis shelf bracket stl · parametric skadis hook · skadis pegboard dimensions.
 
 **Primary keywords (landing page):** custom drawer organizer 3D print · drawer organizer
 generator · 3D printed drawer organizer · parametric drawer organizer · drawer dividers 3D
