@@ -47,6 +47,8 @@ const EV_KEYS = [
   ['skadis: copy link', 'ev_skadisfit_copylink'],
 ]
 
+const REF_SOURCES = ['hn', 'reddit', 'x', 'twitter', 'producthunt', 'printables', 'makerworld', 'newsletter', 'ad_reddit', 'ad_google']
+
 async function counter(key) {
   try {
     const r = await fetch(BASE + key, { signal: AbortSignal.timeout(12000) })
@@ -85,6 +87,8 @@ const pv = {}
 for (const [, key] of PV_KEYS) pv[key] = await counter(key)
 const ev = {}
 for (const [, key] of EV_KEYS) ev[key] = await counter(key)
+const refs = {}
+for (const s of REF_SOURCES) refs['ref_' + s] = await counter('ref_' + s)
 
 const orders = listOf(parseJson(cli('polar orders list --json')))
 const checkouts = listOf(parseJson(cli('polar checkouts list --json')))
@@ -120,6 +124,7 @@ const row = {
     license_validations: validations,
   },
   github: gh,
+  referrers: refs,
 }
 
 if (args.has('--record')) {
@@ -171,6 +176,9 @@ if (args.has('--json')) {
   console.log(`  revenue (subtotal, USD)     $${row.polar.revenue_subtotal_usd.toFixed(2)}  (+ $${row.polar.tax_usd.toFixed(2)} tax remitted by Polar)`)
   console.log(`  license keys granted        ${row.polar.license_keys_granted}`)
   console.log(`  license validations         ${row.polar.license_validations}`)
+  console.log('\nTagged visits by utm_source')
+  for (const s of REF_SOURCES) if (refs['ref_' + s] != null) console.log(`  ${s.padEnd(14)} ${refs['ref_' + s]}`)
+  if (!REF_SOURCES.some((s) => refs['ref_' + s] != null)) console.log('  (none yet)')
   console.log('\nGitHub repo traffic (last 14 days)')
   console.log(gh ? `  views ${fmt(gh.views)} (${fmt(gh.views_unique)} unique) · clones ${fmt(gh.clones)} (${fmt(gh.clones_unique)} unique)` : '  unavailable (gh auth/traffic scope)')
   if (args.has('--record')) console.log('\nrecorded → business/private/metrics-log.csv')
