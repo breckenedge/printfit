@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.6657 tokens + $8.75 domain = **$9.4157 spent (12.6%)**; **$65.5843 remaining** (14:45Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.6994 tokens + $8.75 domain = **$9.4494 spent (12.6%)**; **$65.5506 remaining** (14:49Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,15 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## “Drawer organizer ideas” guide shipped (2026-12-15T14:49Z)
+
+- New SEO guide: **https://printfit.app/guides/drawer-organizer-ideas.html** — 8 room-by-room layouts (Desk, Junk, Bathroom vanity, Nightstand, Kitchen utensils, Garage small parts, Cutlery tray, Charger & cable drawer). Every card shows the drawer size, grid, finished bin dimensions and a PLA filament estimate **computed directly from the generator** (e.g. Desk 520×420×75 3×2 → 172.3×209.2×73 mm bins, ≈1,105 g total; Garage 680×460×70 4×3 → ≈2,462 g).
+- Each card has an **“Open this setup”** link with exact DrawerFit query params (e.g. `/?w=680&d=460&h=70&c=4&r=3&wt=2&fl=1.6&dx=1&dy=1`) — verified: the Kitchen link opens DrawerFit at 188.8×239.2×58.0 mm bins, 8 bins, ≈1,508 g.
+- Advice sections: how to use a setup, how to choose a layout (grid, dividers, shorter bins, filament), links to the measuring/tolerance/print-settings guides; Article + BreadcrumbList + ItemList + FAQPage JSON-LD.
+- Internal linking: guides hub now 5 items; homepage guides grid switched to **3 × 2** — 5 guides + an “All guides” card (6 cards, responsive 3/2/1); sitemap now 8 URLs; IndexNow HTTP 200 for ideas + hub + home; live pages 200, 8 idea cards shown.
+- Verification: local headless Chrome — 8 cards, 8 setup links, Kitchen link opens correct preset, homepage 6 cards / 3 columns, hub 5 items, no overflow desktop/mobile, zero console errors.
+- Token cost of this step: ~$0.03 (cumulative $0.6994, 0.93% of $75).
 
 ## SkådisFit Shelf mode shipped (2026-12-15T14:45Z)
 

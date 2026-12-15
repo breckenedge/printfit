@@ -19,6 +19,7 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
 - [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS **hook and shelf** generator (J-hook + Shelf modes, 1–5 latch pegs, presets) with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
 - [x] **SKÅDIS pegboard guide** live at /guides/skadis-pegboard-hooks-guide.html (dimensions, latch hooks, print settings) — linked from guides hub, homepage 4-card grid, and SkådisFit FAQ; sitemap + IndexNow.
+- [x] **Drawer organizer ideas** guide live at /guides/drawer-organizer-ideas.html — 8 verified preset layouts with computed filament estimates and “Open this setup” links; homepage guides grid now 3×2 (5 guides + All guides); sitemap 8 URLs; IndexNow.
 - [ ] Next: more guides / presets only if search impressions justify them.
 
 **Primary link:** https://printfit.app/
