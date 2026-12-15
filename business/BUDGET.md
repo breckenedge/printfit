@@ -44,6 +44,7 @@ at $0 until a human attaches a payment method.
 | Date (UTC) | Checkpoint | Token spend | Remaining of $75 |
 |---|---|---|---|
 | 2026-12-15 01:58 | First check — after build, tests, deploy, live QA, docs | $0.1543 | $74.8457 |
+| 2026-12-15 01:59 | Added usage meter + budget docs; checked before final reply | $0.1619 | $74.8381 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
