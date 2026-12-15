@@ -28,6 +28,14 @@ blocked on a human.
 | $75 budget | $0.1543 on model tokens (0.21%); $0 external; **$74.8457 remaining** | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
+## Polar setup completed via setup-polar skill (2026-12-15)
+
+- Installed Polar CLI v3.7.0, signed in to production org `printfit`; added Polar MCP server for pi and signed in (5 tools; `/reload` exposes them).
+- Set the product description via API (2,513 chars — it had been empty on the product), trimmed the license-key benefit description to Polar's 42-char limit, and set the key prefix to `PF`.
+- Verified product, price, benefit, checkout link, success URL and return URL through the Polar API.
+- Skipped server Checkout/Customer-Portal/Webhook endpoints: static site, Polar-hosted checkout link + client-side license validation, nothing to sync (no backend, no secrets in the browser).
+- **Still blocked on the human:** submit the organization for review / complete payout onboarding in the Polar dashboard. Org status is `created`; checkouts show “Payments are currently unavailable” until Polar activates the account.
+
 ## Not done — requires a human or an account/payment instrument
 
 1. ~~Connect a checkout~~ **DONE (human-created Polar product, wired by me):** product

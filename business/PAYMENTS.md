@@ -1,6 +1,14 @@
 # Payments playbook — turning on PrintFit Pro
 
-**Current state (2026-12-15):** Polar checkout is **live** — product "PrintFit - DrawerFit License", $9 one-time, with the License keys benefit enabled. The Buy button opens the Polar checkout, the Success URL auto-opens the unlock dialog, and Polar-issued keys are validated in the browser via Polar's public validate endpoint (org ID + benefit ID are configured in `src/config.js`). Offline PF1 keys remain as a fallback. A human test purchase is the only remaining verification step.
+**Polar toolkit state (2026-12-15, after running `setup-polar`):**
+- Polar CLI v3.7.0 installed globally and signed in to **production** as org `printfit` (`fe16d2ce-750f-4522-b941-a66db4d74e9a`; `polar auth whoami --json`).
+- Polar MCP server `polar` (production, `https://mcp.polar.sh/mcp/polar-mcp`) added to `~/.pi/agent/mcp.json` and OAuth-signed-in (`pi mcp list` → connected, 5 codemode tools: search, execute, search_docs, read_docs_page, feedback). Run `/reload` in an open pi session to pick up the tools.
+- Product `PrintFit - DrawerFit License` (`099ae545-9e22-4f88-86f4-286e79f25f03`): description set via API to the 2,513-char copy (was empty); $9 USD one-time; public. Benefit `ef8a43f0-baf1-42eb-a02c-bb34557c2c4a` (license_keys): description trimmed to 37 chars (Polar's 42-char limit) and key prefix set to `PF`.
+- Checkout link `72ee89cf-019b-4bff-97d5-db2b9cd64d22` (`https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV`): product, success URL (`?pro=success`) and return URL verified via CLI.
+- No Checkout/Customer Portal/Webhook server endpoints were added: DrawerFit is a static site with no backend or user accounts. It sells through the Polar-hosted checkout link and validates keys client-side against Polar's public validate endpoint, so there is no billing state to sync (setup-polar Steps 6–7: skip webhooks when nothing to sync). No secret/access token is shipped to the browser.
+- **Blocker:** organization status is still `created` (`details_submitted_at: null`) — Polar onboarding/payout (Stripe) details are not submitted, so checkout shows “Payments are currently unavailable”. Only the human can complete that in the Polar dashboard (Settings/Payouts → finish onboarding); status must become `active` before payments work.
+
+**Earlier status (2026-12-15):** Polar checkout is **live** — product "PrintFit - DrawerFit License", $9 one-time, with the License keys benefit enabled. The Buy button opens the Polar checkout, the Success URL auto-opens the unlock dialog, and Polar-issued keys are validated in the browser via Polar's public validate endpoint (org ID + benefit ID are configured in `src/config.js`). Offline PF1 keys remain as a fallback. A human test purchase is the only remaining verification step.
 
 ```
 src/config.js   checkoutUrl: ''   ← paste your checkout link here

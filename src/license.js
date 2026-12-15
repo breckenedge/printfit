@@ -92,7 +92,9 @@ async function verifyPolarKey(clean) {
 export async function verifyLicense(key) {
   const clean = String(key || '').trim()
   if (!clean) return { valid: false, reason: 'Paste a license key first.' }
-  if (clean.startsWith('PF1.')) return verifyOfflineKey(clean)
+  // Offline keys are exactly PF1.<payload>.<signature>; anything else goes to Polar
+  // (Polar keys may start with a custom "PF" prefix, so don't match on "PF" alone).
+  if (/^PF1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(clean)) return verifyOfflineKey(clean)
   const polar = await verifyPolarKey(clean)
   if (polar) return polar
   return { valid: false, reason: "That doesn't look like a license key. Paste the full key from your receipt email." }
