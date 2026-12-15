@@ -26,10 +26,14 @@ if (key) {
 
 // --- empty / garbage ---
 check('empty key rejected', !(await verifyLicense('   ')).valid)
-const garbage = await verifyLicense('not-a-real-key')
-check('unconfigured Polar key gives helpful message', !garbage.valid && /license key/i.test(garbage.reason), garbage.reason)
 
 // --- Polar validation (mocked fetch) ---
+const savedOrg = CONFIG.polarOrgId
+const savedBenefit = CONFIG.polarBenefitId
+CONFIG.polarOrgId = ''
+CONFIG.polarBenefitId = ''
+const garbage = await verifyLicense('not-a-real-key')
+check('unconfigured Polar key gives helpful message', !garbage.valid && /license key/i.test(garbage.reason), garbage.reason)
 CONFIG.polarOrgId = '00000000-0000-4000-8000-000000000001'
 CONFIG.polarBenefitId = '00000000-0000-4000-8000-000000000002'
 const realFetch = globalThis.fetch
@@ -55,6 +59,8 @@ globalThis.fetch = async () => { throw new Error('offline') }
 const offline = await verifyLicense('POLAR-GOOD-KEY')
 check('Polar network failure handled', !offline.valid && /reach the license service/.test(offline.reason), offline.reason)
 globalThis.fetch = realFetch
+CONFIG.polarOrgId = savedOrg
+CONFIG.polarBenefitId = savedBenefit
 
 console.log(`\n${passed} passed, ${failed} failed`)
 process.exit(failed ? 1 : 0)
