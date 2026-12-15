@@ -9,7 +9,7 @@ Stepped rows, finger scoops and a commercial-use license for the DrawerFit 3D-pr
 ## Price
 $9.00 USD · one-time purchase (no subscription, no PWYW)
 
-## Product description (2,517 characters — paste as-is, under Polar's 3,000 limit)
+## Product description (2,517 characters — paste from `business/polar-description.txt`, under Polar's 3,000 limit)
 
 DrawerFit turns your drawer's inside measurements into a set of 3D-printable organizer bins that fit to the millimetre. Enter width, depth and height, choose a grid, preview the set in 3D, and download print-ready STL files. Everything runs in your browser — no CAD, no account, no uploads. The core generator is free forever at https://www.breckenridge.dev/printfit/
 
