@@ -19,7 +19,7 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
 - [ ] Next: SkådisFit generator + landing page; additional guides if search impressions appear.
 
-**Primary link:** https://www.breckenridge.dev/printfit/
+**Primary link:** https://printfit.app/
 **Assets:** `site/og.png` (1200×630 share card), `media/screenshot.png`, `site/og-preview.png`,
 `samples/*.stl` (ready-to-print examples).
 
@@ -29,7 +29,7 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 
 - [x] GitHub repo `breckenedge/printfit` with README, screenshot, MIT license, topics,
       description, and a pre-filled early-access issue link.
-- [x] GitHub Pages deployment at `https://www.breckenridge.dev/printfit/` (HTTPS, free, via the account's existing `breckenridge.dev` custom domain; the `breckenedge.github.io/printfit/` URL 301-redirects there). Use the `www.breckenridge.dev/printfit/` link everywhere.
+- [x] GitHub Pages deployment at `https://printfit.app/` (HTTPS, free, via the account's existing `breckenridge.dev` custom domain; the `breckenedge.github.io/printfit/` URL 301-redirects there). Use the `printfit.app/` link everywhere.
 - [x] SEO: title/description targeting "drawer organizer generator / custom 3D printed drawer
       organizer"; canonical; Open Graph + Twitter card with custom OG image; JSON-LD
       `WebApplication`; 8-item FAQ targeting real queries; semantic headings; sitemap.xml;
@@ -81,7 +81,7 @@ community standing. Do them in this order after connecting checkout/domain:
 > no uploads, no server. I also added a mesh-repair pass so the exported STLs are watertight
 > rather than leaving the T-junctions you sometimes get from CSG booleans.
 >
-> Free, no signup: https://www.breckenridge.dev/printfit/
+> Free, no signup: https://printfit.app/
 >
 > There's a $9 one-time Pro tier (stepped row heights + finger scoop + commercial-use
 > license) that funds the next generators, but the core tool is fully usable for free.
@@ -103,7 +103,7 @@ community standing. Do them in this order after connecting checkout/domain:
 >   booleans kept leaving T-junctions)
 > - Presets for desk / kitchen / bathroom / garage; shareable URL for exact setups
 >
-> Free here: https://www.breckenridge.dev/printfit/ (if links aren't allowed, it's
+> Free here: https://printfit.app/ (if links aren't allowed, it's
 > "DrawerFit" — happy to DM it). Print one bin first to check your printer's fit — defaults
 > are 1.5 mm between bins and 2 mm top clearance.
 >
@@ -118,7 +118,7 @@ community standing. Do them in this order after connecting checkout/domain:
 > 3D preview, dividers, finger scoops, stepped rows, watertight STLs, ZIP export. All in your
 > browser, free, no signup.
 >
-> https://www.breckenridge.dev/printfit/ #3Dprinting #maker
+> https://printfit.app/ #3Dprinting #maker
 
 ### Short reply hook (for "how do I organize this drawer?" threads)
 

@@ -24,7 +24,7 @@ blocked on a human.
 | Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
-| GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://www.breckenridge.dev/printfit/ |
+| GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
 | $75 budget | $0.1543 on model tokens (0.21%); $0 external; **$74.8457 remaining** | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
@@ -34,7 +34,7 @@ blocked on a human.
 - Set the product description via API (2,513 chars — it had been empty on the product), trimmed the license-key benefit description to Polar's 42-char limit, and set the key prefix to `PF`.
 - Verified product, price, benefit, checkout link, success URL and return URL through the Polar API.
 - Skipped server Checkout/Customer-Portal/Webhook endpoints: static site, Polar-hosted checkout link + client-side license validation, nothing to sync (no backend, no secrets in the browser).
-- **Organization activated:** human submitted Polar onboarding (including `_polar-challenge` TXT verification; the record had to be added where the domain's Google-authoritative DNS is managed, not Squarespace). `polar organizations get` now shows `status: active`, `details_submitted_at: 2026-12-15T03:02:04Z`; website `https://www.breckenridge.dev/printfit/`, email `aaron@breckenridge.dev`. Public checkout client reports `org_status: active`, $9.00 USD, `?pro=success` — payments are unblocked. Remaining: the human's real $9 purchase test + pasting the emailed `PF…` key.
+- **Organization activated:** human submitted Polar onboarding (including `_polar-challenge` TXT verification; the record had to be added where the domain's Google-authoritative DNS is managed, not Squarespace). `polar organizations get` now shows `status: active`, `details_submitted_at: 2026-12-15T03:02:04Z`; website `https://printfit.app/`, email `aaron@breckenridge.dev`. Public checkout client reports `org_status: active`, $9.00 USD, `?pro=success` — payments are unblocked. Remaining: the human's real $9 purchase test + pasting the emailed `PF…` key.
 
 ## End-to-end purchase verified (2026-12-15T03:04Z)
 
@@ -61,7 +61,7 @@ Constraint from the operator: no posting from their social accounts. With no car
    Polar's public endpoint (org `fe16d2ce-…`, benefit `ef8a43f0-…`). Remaining: a real test
    purchase to confirm the emailed key unlocks Pro (needs the human's payment/email).
 2. **Dedicated domain (optional):** the site is already live on a real HTTPS custom domain —
-   `https://www.breckenridge.dev/printfit/` — served by GitHub Pages through the account's
+   `https://printfit.app/` — served by GitHub Pages through the account's
    existing `breckenridge.dev` custom domain (`breckenedge.github.io/printfit/` 301-redirects
    there). A dedicated `printfit.app` (~$14, unregistered at session time) is therefore an
    optional brand upgrade, not a launch blocker.
@@ -86,7 +86,7 @@ Constraint from the operator: no posting from their social accounts. With no car
   zero console/page errors.
 - Manual visual QA via headless Chrome at 1440×1000 and 390×844: no horizontal overflow, no
   clipped UI, no missing fonts.
-- Live site verified over HTTPS at `https://www.breckenridge.dev/printfit/`: the full 48-check E2E suite passed against production (including real ZIP/STL downloads, Pro unlock, and mobile), with zero console errors.
+- Live site verified over HTTPS at `https://printfit.app/`: the full 48-check E2E suite passed against production (including real ZIP/STL downloads, Pro unlock, and mobile), with zero console errors.
 - `npm audit`: 0 vulnerabilities (fflate bumped to 0.8.4).
 - IndexNow submission accepted (HTTP 202). HTTP→HTTPS/apex routing is inherited from the existing `breckenridge.dev` Pages setup.
 

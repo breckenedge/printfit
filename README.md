@@ -2,7 +2,7 @@
 
 **Custom-fit, 3D-printable drawer organizers, generated in your browser.**
 
-[![Live site](https://img.shields.io/badge/live-www.breckenridge.dev%2Fprintfit-f26a1b)](https://www.breckenridge.dev/printfit/)
+[![Live site](https://img.shields.io/badge/live-www.breckenridge.dev%2Fprintfit-f26a1b)](https://printfit.app/)
 [![Tests](https://img.shields.io/badge/tests-33%20unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
 [![License](https://img.shields.io/badge/license-MIT-101827)](LICENSE)
 
@@ -14,7 +14,7 @@ fill the drawer — with walls, floors, dividers, rounded corners, finger scoops
 row heights. No CAD, no account, no uploads: the geometry is built in the browser and the
 STL files never touch a server.
 
-**Live:** https://www.breckenridge.dev/printfit/
+**Live:** https://printfit.app/
 
 ---
 
@@ -59,7 +59,7 @@ drawer measurements ──► normalizeParams() ──► computeLayout()
 - **Preview:** [`three.js`](https://threejs.org/) with flat-shaded lighting and shadows.
 - **ZIP:** [`fflate`](https://github.com/101arrowz/fflate).
 - **Build:** [`esbuild`](https://esbuild.github.io/) bundles everything into `docs/`.
-- **Hosting:** GitHub Pages serving `docs/` at https://www.breckenridge.dev/printfit/ (free, HTTPS, no server to maintain; inherits the account's existing Pages custom domain).
+- **Hosting:** GitHub Pages serving `docs/` at https://printfit.app/ (free, HTTPS, no server to maintain; inherits the account's existing Pages custom domain).
 
 ### Mesh repair
 

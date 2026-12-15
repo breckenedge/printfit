@@ -1,4 +1,4 @@
-DrawerFit turns your drawer's inside measurements into a set of 3D-printable organizer bins that fit to the millimetre. Enter width, depth and height, choose a grid, preview the set in 3D, and download print-ready STL files. Everything runs in your browser — no CAD, no account, no uploads. The core generator is free forever at https://www.breckenridge.dev/printfit/
+DrawerFit turns your drawer's inside measurements into a set of 3D-printable organizer bins that fit to the millimetre. Enter width, depth and height, choose a grid, preview the set in 3D, and download print-ready STL files. Everything runs in your browser — no CAD, no account, no uploads. The core generator is free forever at https://printfit.app/
 
 PrintFit Pro is a one-time $9 upgrade for makers who want more control over their organizers and a commercial-use license.
 
@@ -14,7 +14,7 @@ The DrawerFit core generator stays free: custom-fit bin sizing, columns and rows
 HOW TO UNLOCK
 1. Buy PrintFit Pro here.
 2. Polar emails your license key to the address you used at checkout — it arrives automatically, usually within seconds.
-3. Open https://www.breckenridge.dev/printfit/ and click "Unlock Pro". Paste the key under "Already have a license key?" and press Unlock. Pro activates instantly in that browser; the same key works on your other computers too.
+3. Open https://printfit.app/ and click "Unlock Pro". Paste the key under "Already have a license key?" and press Unlock. Pro activates instantly in that browser; the same key works on your other computers too.
 Your key is validated with Polar and then remembered in your browser — no account needed on this site.
 
 OUTPUT QUALITY

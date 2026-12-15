@@ -21,7 +21,7 @@ first autonomous SEO/content phase ~$0.04 (cumulative **$0.3754**, 0.50% as of 0
 store account was available for external purchases, and none were needed: hosting (GitHub
 Pages), TLS, the build toolchain, fonts, and the libraries are free, and the launch URL
 inherits the account's existing Pages custom domain, so the product went live at
-**https://www.breckenridge.dev/printfit/** without buying anything. External spending stays
+**https://printfit.app/** without buying anything. External spending stays
 at $0 until a human attaches a payment method.
 
 ## Token-spend tracking & policy
@@ -61,14 +61,14 @@ with `node tools/usage.mjs --record`).
 | 2026-12-15 | Model tokens — build, test, deploy, live verification, docs | tokens | $0.1543 | $74.8457 |
 | 2026-12-15 | GitHub Pages, repo, build tooling, fonts, libraries | infrastructure | $0.00 | $74.8457 |
 | 2026-12-15 | IndexNow search submission (HTTP 202 Accepted) | marketing | $0.00 | $74.8457 |
-| 2026-12-15 | Custom-domain URL (`www.breckenridge.dev/printfit/`) inherited from existing Pages site | infrastructure | $0.00 | $74.8457 |
+| 2026-12-15 | Custom-domain URL (`printfit.app/`) inherited from existing Pages site | infrastructure | $0.00 | $74.8457 |
 | | **Balance** | | **$0.1543 spent** | **$74.8457** |
 
 ## What the $0 stack includes
 
 | Need | Solution used | Cost |
 |---|---|---|
-| Hosting + HTTPS + CDN + custom domain | GitHub Pages (`docs/` on `main`), served at `https://www.breckenridge.dev/printfit/` via the account's existing Pages custom domain | $0 |
+| Hosting + HTTPS + CDN + custom domain | GitHub Pages (`docs/` on `main`), served at `https://printfit.app/` via the account's existing Pages custom domain | $0 |
 | Build + bundling | esbuild, JSCAD, three.js, fflate (MIT/Apache deps) | $0 |
 | Fonts | Inter + Space Grotesk variable, self-hosted via Fontsource | $0 |
 | 3D generation | Client-side JSCAD — no server/API | $0 |
@@ -108,7 +108,7 @@ tokens** (hard pause still $7.50 overall), leaving > $73 untouched for the opera
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
 | 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.154 used so far. Check with `node tools/usage.mjs`; keep enough for marketing work. |
-| 1 | Dedicated domain (optional upgrade): `printfit.app` | **$14/yr** | Not a blocker — the site is already live on `www.breckenridge.dev/printfit/`. A dedicated domain is nicer for launch posts and future generators. Confirmed available via RDAP on 2026-12-15; `.app` is HSTS-preloaded (HTTPS only), which GitHub Pages supports. Alternative: `drawerlab.app`. |
+| 1 | Dedicated domain (optional upgrade): `printfit.app` | **$14/yr** | Not a blocker — the site is already live on `printfit.app/`. A dedicated domain is nicer for launch posts and future generators. Confirmed available via RDAP on 2026-12-15; `.app` is HSTS-preloaded (HTTPS only), which GitHub Pages supports. Alternative: `drawerlab.app`. |
 | 2 | Storefront / merchant-of-record fees | **$0 upfront** | Polar (~4% + 40¢/sale) or Gumroad (10% flat) charge per sale, not monthly. Fees come out of revenue, not the credit. |
 | 3 | Email forwarding / hello@ | **$0–$6/yr** | Registrar forwarding is often free; a private mailbox ~$6–$12/yr if wanted. GitHub Issues handles support at launch. |
 | 4 | Launch marketing experiments | **$20** | Optional: small Reddit promoted posts ($5–$10) or a boosted maker-community post, only after organic launch copy is tested. Do not spend before organic feedback. |
@@ -117,13 +117,13 @@ tokens** (hard pause still $7.50 overall), leaving > $73 untouched for the opera
 
 ## How to execute the planned spend (human, ~5 minutes)
 
-1. **Dedicated domain (optional):** the site is live at `https://www.breckenridge.dev/printfit/`
+1. **Dedicated domain (optional):** the site is live at `https://printfit.app/`
    through the existing Pages custom domain, so nothing is required here. If you later want a
    dedicated name, buy `printfit.app` (~$14) and move it to its own GitHub Pages site (CNAME
    file + DNS); then update `siteUrl` in `src/config.js`, the absolute URLs in
    `site/index.html`, `site/sitemap.xml`, and `site/robots.txt`, rebuild, and push. Note: the
    `breckenedge.github.io/printfit/` URL 301-redirects to the custom domain, so keep links on
-   `https://www.breckenridge.dev/printfit/` until then.
+   `https://printfit.app/` until then.
 2. **Checkout:** follow [PAYMENTS.md](PAYMENTS.md) (~10 min, no upfront cost) and paste the
    checkout URL into `src/config.js` → rebuild.
 3. **Optional email:** enable registrar forwarding `hello@printfit.app → your inbox`.

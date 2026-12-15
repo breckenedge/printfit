@@ -31,7 +31,7 @@ products, and has a license-keys feature that can deliver a key by email on purc
    - Name: `PrintFit Pro`
    - Price: `$9` USD (one-time)
    - Description: "Unlock stepped row heights, finger scoop, and a commercial-use license
-     for the DrawerFit generator at www.breckenridge.dev/printfit."
+     for the DrawerFit generator at printfit.app."
    - Add a benefit of type **License keys** (Polar can generate a key per order and email it
      to the buyer).
 3. Copy the product's **checkout link** (Polar "Share checkout link").
@@ -44,8 +44,8 @@ products, and has a license-keys feature that can deliver a key by email on purc
    and unlock by pasting it into the dialog; the validated license is cached for offline use.
    The offline `PF1.…` path (manual signing with `tools/issue-license.mjs`) still works as a
    fallback. For the checkout's **Success URL** use
-   `https://www.breckenridge.dev/printfit/?pro=success` (auto-opens the unlock dialog) and for
-   the **Return URL** use `https://www.breckenridge.dev/printfit/`.
+   `https://printfit.app/?pro=success` (auto-opens the unlock dialog) and for
+   the **Return URL** use `https://printfit.app/`.
 6. Test with a real purchase (Polar test mode or a 100%-off code) and confirm the key
    unlocks in the modal.
 

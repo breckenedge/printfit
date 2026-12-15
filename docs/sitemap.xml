@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.breckenridge.dev/printfit/</loc>
+    <loc>https://printfit.app/</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.breckenridge.dev/printfit/guides/</loc>
+    <loc>https://printfit.app/guides/</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.breckenridge.dev/printfit/guides/how-to-measure-a-drawer.html</loc>
+    <loc>https://printfit.app/guides/how-to-measure-a-drawer.html</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.breckenridge.dev/printfit/guides/drawer-organizer-tolerance-guide.html</loc>
+    <loc>https://printfit.app/guides/drawer-organizer-tolerance-guide.html</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.breckenridge.dev/printfit/guides/best-3d-print-settings-drawer-organizers.html</loc>
+    <loc>https://printfit.app/guides/best-3d-print-settings-drawer-organizers.html</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

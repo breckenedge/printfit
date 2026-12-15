@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://www.breckenridge.dev/printfit/sitemap.xml
+Sitemap: https://printfit.app/sitemap.xml

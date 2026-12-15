@@ -5,7 +5,7 @@
  */
 export const CONFIG = {
   version: '0.1.0',
-  siteUrl: 'https://www.breckenridge.dev/printfit/',
+  siteUrl: 'https://printfit.app/',
   repoUrl: 'https://github.com/breckenedge/printfit',
   // Paste your Polar checkout link here to enable one-click Pro purchases.
   checkoutUrl: 'https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV',
