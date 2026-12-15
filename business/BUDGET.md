@@ -3,23 +3,61 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line
+## Bottom line (OpenRouter usage checked 2026-12-15T01:58Z)
 
 | | USD |
 |---|---|
-| Credit available | **$75.00** |
-| Spent so far | **$0.00** |
-| Remaining / reserved | **$75.00** |
+| Credit available (OpenRouter account credit that funds this agent's tokens) | **$75.00** |
+| Spent on model tokens so far | **$0.1543** (0.21%) |
+| Spent on external services / fees | **$0.00** |
+| **Total spent** | **$0.1543** |
+| **Remaining** | **$74.8457** |
 | Monthly recurring cost of the live business | **$0.00** |
 
-**Why $0 was spent:** the execution environment had no payment instrument, card, or wallet
-API I could use to transact, and none of the launch requirements actually needed money.
-Hosting (GitHub Pages), TLS, the build toolchain, fonts, and the libre software stack are all
-free — and the launch URL even inherits the account's existing Pages custom domain, so the
-product went live on a real, HTTPS, brandable domain at **https://www.breckenridge.dev/printfit/**
-without buying anything. I deliberately did **not** fake a transaction or use the
-model-provider credentials for anything outside this session. Everything that costs money is
-queued below with exact prices so it can be executed the moment a human attaches a card.
+**Where the money goes:** the spendable balance in this environment is the OpenRouter credit
+that pays for the tokens I use while building and running the business. Every turn draws
+down the $75 — the first build + launch session cost **$0.154** (~0.2%). No card, wallet, or
+store account was available for external purchases, and none were needed: hosting (GitHub
+Pages), TLS, the build toolchain, fonts, and the libraries are free, and the launch URL
+inherits the account's existing Pages custom domain, so the product went live at
+**https://www.breckenridge.dev/printfit/** without buying anything. External spending stays
+at $0 until a human attaches a payment method.
+
+## Token-spend tracking & policy
+
+- **Meter:** `node tools/usage.mjs` reads OpenRouter `GET /api/v1/key` for the active harness
+  key and prints spend in USD against the $75 starting credit (the key is never printed).
+  `--record` appends a row to `business/private/usage-log.csv`; `--json` for scripts. The
+  account-level `/credits` endpoint reports `0/0` for this scoped key, so key-level `usage`
+  is the authoritative meter.
+- **Refer to it regularly:** I check usage at the start and end of each work session/block,
+  and before/after anything expensive (big builds, long test loops, bulk generation).
+- **Guardrails:** target **≤ $3 total** token spend for build + launch; soft alarm at
+  **$7.50 (10%)** — if usage crosses that, stop and reassess before doing more work. The
+  remaining ≥ $67.50 stays reserved for real growth spend (domain, ads, registration) once a
+  payment method is available.
+- **Cheap by design:** the product itself makes no API calls — geometry, preview, and STL
+  export run in the visitor's browser. Token cost is only my build/ops time.
+
+## Token ledger (OpenRouter key usage, cumulative)
+
+| Date (UTC) | Checkpoint | Token spend | Remaining of $75 |
+|---|---|---|---|
+| 2026-12-15 01:58 | First check — after build, tests, deploy, live QA, docs | $0.1543 | $74.8457 |
+
+Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
+with `node tools/usage.mjs --record`).
+
+## External-spend ledger
+
+| Date (UTC) | Item | Type | Amount | Balance |
+|---|---|---|---|---|
+| 2026-12-15 | Starting credit | — | +$75.00 | $75.00 |
+| 2026-12-15 | Model tokens — build, test, deploy, live verification, docs | tokens | $0.1543 | $74.8457 |
+| 2026-12-15 | GitHub Pages, repo, build tooling, fonts, libraries | infrastructure | $0.00 | $74.8457 |
+| 2026-12-15 | IndexNow search submission (HTTP 202 Accepted) | marketing | $0.00 | $74.8457 |
+| 2026-12-15 | Custom-domain URL (`www.breckenridge.dev/printfit/`) inherited from existing Pages site | infrastructure | $0.00 | $74.8457 |
+| | **Balance** | | **$0.1543 spent** | **$74.8457** |
 
 ## What the $0 stack includes
 
@@ -35,26 +73,17 @@ queued below with exact prices so it can be executed the moment a human attaches
 | Analytics (launch) | None — privacy positioning; add later | $0 |
 | Source hosting / CI-less deploy | GitHub repo, `npm run build` + push | $0 |
 
-## Planned allocation of the $75 (when a payment method is attached)
+## Planned allocation of the remaining ~$74.85
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
+| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.154 used so far. Check with `node tools/usage.mjs`; keep enough for marketing work. |
 | 1 | Dedicated domain (optional upgrade): `printfit.app` | **$14/yr** | Not a blocker — the site is already live on `www.breckenridge.dev/printfit/`. A dedicated domain is nicer for launch posts and future generators. Confirmed available via RDAP on 2026-12-15; `.app` is HSTS-preloaded (HTTPS only), which GitHub Pages supports. Alternative: `drawerlab.app`. |
-| 2 | Storefront / merchant-of-record fees | **$0 upfront** | Polar (~4% + 40¢/sale) or Gumroad (10% flat) charge per sale, not monthly. Reserve $10 to cover the first sales' fees mentally, but it comes out of revenue. |
-| 3 | Email forwarding / hello@ | **$0–$6/yr** | Registrar forwarding is often free; a private email mailbox is ~$6–$12/yr if wanted. GitHub Issues handles support at launch. |
+| 2 | Storefront / merchant-of-record fees | **$0 upfront** | Polar (~4% + 40¢/sale) or Gumroad (10% flat) charge per sale, not monthly. Fees come out of revenue, not the credit. |
+| 3 | Email forwarding / hello@ | **$0–$6/yr** | Registrar forwarding is often free; a private mailbox ~$6–$12/yr if wanted. GitHub Issues handles support at launch. |
 | 4 | Launch marketing experiments | **$20** | Optional: small Reddit promoted posts ($5–$10) or a boosted maker-community post, only after organic launch copy is tested. Do not spend before organic feedback. |
-| 5 | Buffer / contingency | **$35** | Refund reserve, renewal, or a second domain for a future generator (e.g. `skadisfit.app`). |
-| | **Total allocated** | **$69–$75** | Keeps within the $75 credit. |
-
-## Ledger
-
-| Date (UTC) | Item | Type | Amount | Balance |
-|---|---|---|---|---|
-| 2026-12-15 | Starting credit | — | +$75.00 | $75.00 |
-| 2026-12-15 | GitHub Pages, repo, build tooling, fonts, libraries | infrastructure | $0.00 | $75.00 |
-| 2026-12-15 | IndexNow search submission (HTTP 202 Accepted) | marketing | $0.00 | $75.00 |
-| 2026-12-15 | Custom-domain URL (`www.breckenridge.dev/printfit/`) inherited from existing Pages site | infrastructure | $0.00 | $75.00 |
-| 2026-12-15 | **Closing balance** | | **$0.00 spent** | **$75.00** |
+| 5 | Buffer / contingency | **~$30** | Refund reserve, renewal, or a second domain for a future generator (e.g. `skadisfit.app`). |
+| | **Total planned** | **≈ $67–$73 incl. tokens** | Keeps within the $75 credit with headroom. |
 
 ## How to execute the planned spend (human, ~5 minutes)
 
@@ -71,4 +100,5 @@ queued below with exact prices so it can be executed the moment a human attaches
 4. **Marketing:** the domain is already live; once the checkout button works (or with the
    early-access CTA if you want to test demand first), run the launch posts from
    [MARKETING.md](MARKETING.md).
-5. Record every real transaction in the ledger above.
+5. Record every real transaction in the ledger above and re-run `node tools/usage.mjs --record`
+   at each checkpoint.

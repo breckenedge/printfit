@@ -25,7 +25,8 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://www.breckenridge.dev/printfit/ |
-| $75 budget | $0 spent, $75 preserved | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.1543 on model tokens (0.21%); $0 external; **$74.8457 remaining** | [BUDGET.md](BUDGET.md) |
+| OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Not done — requires a human or an account/payment instrument
 

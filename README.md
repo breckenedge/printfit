@@ -105,6 +105,7 @@ node tools/check-mesh.mjs       # watertightness + volume/orientation checks
 node tools/qa-functional.mjs    # 48 headless-Chrome end-to-end checks (server must be running)
 node tools/make-media.mjs       # regenerate OG image + README screenshot (server running)
 node tools/make-samples.mjs     # regenerate sample STLs
+node tools/usage.mjs            # OpenRouter token spend vs. the $75 budget (reads harness credential; key never printed)
 ```
 
 Headless QA scripts use the installed Chrome/Edge via `puppeteer-core` (dev dependency).
