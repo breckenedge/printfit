@@ -34,7 +34,7 @@ export class HookViewer {
       this.available = false
       return
     }
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     this.renderer.outputColorSpace = SRGBColorSpace
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = PCFShadowMap
@@ -51,11 +51,15 @@ export class HookViewer {
     this.controls.zoomSpeed = 0.9
     this.controls.minPolarAngle = 0.05
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02
+    this.needsRender = true
+    this.controls.addEventListener('change', () => {
+      this.needsRender = true
+    })
 
     this.scene.add(new HemisphereLight(0xdbe7ff, 0x141c2e, 1.25))
     this.key = new DirectionalLight(0xffffff, 2.6)
     this.key.castShadow = true
-    this.key.shadow.mapSize.set(2048, 2048)
+    this.key.shadow.mapSize.set(1024, 1024)
     this.key.shadow.bias = -0.0008
     this.key.shadow.normalBias = 0.5
     this.scene.add(this.key)
@@ -93,12 +97,16 @@ export class HookViewer {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.needsRender = true
   }
 
   _tick() {
     this.raf = requestAnimationFrame(this._tick)
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    if (this.needsRender) {
+      this.needsRender = false
+      this.renderer.render(this.scene, this.camera)
+    }
   }
 
   setStl(buffer, opts = {}) {
@@ -149,6 +157,7 @@ export class HookViewer {
     this.shadowPlane.scale.set(span * 1.5, span * 1.5, 1)
 
     if (opts.refit !== false) this.fitView()
+    this.needsRender = true
   }
 
   fitView() {
@@ -167,6 +176,7 @@ export class HookViewer {
     this.controls.minDistance = dist * 0.3
     this.controls.maxDistance = dist * 2.6
     this.controls.update()
+    this.needsRender = true
   }
 
   dispose() {

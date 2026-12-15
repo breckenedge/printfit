@@ -16,12 +16,15 @@ mkdirSync(join(docs, 'assets'), { recursive: true })
 mkdirSync(join(docs, 'fonts'), { recursive: true })
 
 const result = await build({
-  entryPoints: [join(root, 'src/main.js')],
+  entryPoints: { app: join(root, 'src/main.js') },
   bundle: true,
   minify: true,
-  format: 'iife',
-  target: ['chrome100', 'firefox100', 'safari15.4', 'edge100'],
-  outfile: join(docs, 'assets/app.js'),
+  format: 'esm',
+  splitting: true,
+  target: ['es2020', 'chrome100', 'firefox100', 'safari15.4', 'edge100'],
+  outdir: join(docs, 'assets'),
+  entryNames: '[name]',
+  chunkNames: 'chunk-[hash]',
   legalComments: 'none',
   logLevel: 'warning',
 })

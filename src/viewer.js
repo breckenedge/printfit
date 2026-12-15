@@ -50,7 +50,7 @@ export class Viewer {
       return
     }
 
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     this.renderer.outputColorSpace = SRGBColorSpace
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = PCFShadowMap
@@ -70,6 +70,10 @@ export class Viewer {
     this.controls.minPolarAngle = 0.02
     this.controls.maxPolarAngle = Math.PI / 2 - 0.02
     this.controls.target.set(0, 30, 0)
+    this.needsRender = true
+    this.controls.addEventListener('change', () => {
+      this.needsRender = true
+    })
 
     // JSCAD coordinates (Z up) -> three world (Y up)
     this.root = new Group()
@@ -99,7 +103,7 @@ export class Viewer {
 
     this.key = new DirectionalLight(0xffffff, 2.6)
     this.key.castShadow = true
-    this.key.shadow.mapSize.set(2048, 2048)
+    this.key.shadow.mapSize.set(1024, 1024)
     this.key.shadow.bias = -0.0006
     this.key.shadow.normalBias = 0.6
     this.scene.add(this.key)
@@ -140,12 +144,16 @@ export class Viewer {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
+    this.needsRender = true
   }
 
   _tick() {
     this.raf = requestAnimationFrame(this._tick)
     this.controls.update()
-    this.renderer.render(this.scene, this.camera)
+    if (this.needsRender) {
+      this.needsRender = false
+      this.renderer.render(this.scene, this.camera)
+    }
   }
 
   _clearBins() {
@@ -265,6 +273,7 @@ export class Viewer {
     this.shadowPlane.scale.set(planeSize, planeSize, 1)
 
     if (opts.refit !== false) this.fitView()
+    this.needsRender = true
   }
 
   /** Fit the camera to the current layout. */
@@ -295,6 +304,7 @@ export class Viewer {
     this.controls.minDistance = dist * 0.25
     this.controls.maxDistance = dist * 2.6
     this.controls.update()
+    this.needsRender = true
   }
 
   dispose() {

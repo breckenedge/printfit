@@ -10,7 +10,6 @@ import {
   geometryToStl,
   geometryStats,
 } from './generator.js'
-import { Viewer } from './viewer.js'
 import { CONFIG } from './config.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -750,6 +749,27 @@ function setView(mode) {
 
 /* -------------------------------- init -------------------------------- */
 
+async function loadViewer() {
+  try {
+    const { Viewer } = await import('./viewer.js')
+    const v = new Viewer($('#viewer'))
+    if (!v.available) {
+      $('#canvasWrap').classList.add('no-webgl')
+      $('#viewerFallback').hidden = false
+      return
+    }
+    viewer = v
+    if (current) {
+      v.setLayout(current.L, current.buffers, { refit: true })
+      setView('iso')
+    }
+  } catch (err) {
+    $('#canvasWrap').classList.add('no-webgl')
+    $('#viewerFallback').hidden = false
+  }
+}
+
+
 async function init() {
   const entry = new URLSearchParams(location.search)
   const purchaseSuccess = entry.get('pro') === 'success'
@@ -775,12 +795,6 @@ async function init() {
     }
   }
 
-  viewer = new Viewer($('#viewer'))
-  if (!viewer.available) {
-    $('#canvasWrap').classList.add('no-webgl')
-    $('#viewerFallback').hidden = false
-  }
-
   renderPresets()
   bindControls()
   refreshProUI()
@@ -797,6 +811,9 @@ async function init() {
       licMsg('Purchase complete! Paste the license key from your receipt email to unlock Pro.', true)
     }
   }
+
+  // The 3D preview (three.js) is loaded as a separate chunk after the UI is ready.
+  loadViewer()
 
   // expose a tiny hook for debugging / tests
   window.__printfit = {

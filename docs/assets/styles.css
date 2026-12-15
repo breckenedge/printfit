@@ -22,13 +22,13 @@
   --bg-soft: #efece4;
   --ink: #101827;
   --ink-2: #3c4759;
-  --muted: #6d7687;
+  --muted: #59637a;
   --line: #e5e0d5;
   --line-strong: #d3ccbd;
   --card: #ffffff;
   --field: #fbfaf7;
   --accent: #f26a1b;
-  --accent-strong: #d9570c;
+  --accent-strong: #b4470a;
   --accent-soft: #fff1e6;
   --accent-line: #fbd2b4;
   --navy: #0c1322;
@@ -398,7 +398,7 @@ button {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #8a92a1;
+  color: #59637a;
   white-space: nowrap;
 }
 .mini-label {
@@ -407,7 +407,7 @@ button {
   font-weight: 650;
   letter-spacing: 0.075em;
   text-transform: uppercase;
-  color: #7c8595;
+  color: #59637a;
 }
 .presets-block {
   margin-bottom: 4px;
@@ -473,7 +473,7 @@ body:not(.is-pro) .chip .lock {
 }
 .group-hint {
   font-size: 11.5px;
-  color: #8a92a1;
+  color: #59637a;
 }
 .grid-3 {
   display: grid;
@@ -538,7 +538,7 @@ body:not(.is-pro) .chip .lock {
   transform: translateY(-50%);
   font-size: 11px;
   font-weight: 500;
-  color: #949ba8;
+  color: #5f697c;
   pointer-events: none;
 }
 .input-wrap.sm input {
@@ -555,7 +555,7 @@ body:not(.is-pro) .chip .lock {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.45;
-  color: #7b8494;
+  color: #59637a;
 }
 
 /* steppers */
@@ -648,7 +648,7 @@ input[type='range'] {
   display: flex;
   justify-content: space-between;
   font-size: 10.5px;
-  color: #949ba8;
+  color: #5f697c;
   letter-spacing: 0.02em;
   margin-top: -1px;
 }
@@ -682,7 +682,7 @@ input[type='range'] {
 }
 .toggle-sub {
   font-size: 11.5px;
-  color: #7b8494;
+  color: #59637a;
   line-height: 1.35;
 }
 .mini-lock {
@@ -778,7 +778,7 @@ body.is-pro .pro-group .pro-pill svg {
 .rh-field > span:first-child {
   font-size: 11px;
   font-weight: 500;
-  color: #7b8494;
+  color: #59637a;
 }
 
 /* fine tuning */
@@ -806,7 +806,7 @@ body.is-pro .pro-group .pro-pill svg {
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 500;
-  color: #8a92a1;
+  color: #59637a;
   line-height: 1;
 }
 .fine[open] summary::after {
@@ -994,7 +994,7 @@ body.is-pro .pro-group .pro-pill svg {
   font-weight: 650;
   letter-spacing: 0.075em;
   text-transform: uppercase;
-  color: #7f8898;
+  color: #59637a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1012,7 +1012,7 @@ body.is-pro .pro-group .pro-pill svg {
 .stat-sub {
   font-size: 11.5px;
   line-height: 1.35;
-  color: #7b8494;
+  color: #59637a;
 }
 
 /* actions */
@@ -1256,7 +1256,7 @@ body.is-pro .pro-group .pro-pill svg {
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 400;
-  color: #8a92a1;
+  color: #59637a;
 }
 .faq-list details[open] summary::after {
   content: '–';
@@ -1321,7 +1321,7 @@ body.is-pro .pro-group .pro-pill svg {
   width: 100%;
   margin: 0;
   font-size: 12px;
-  color: #8a92a1;
+  color: #59637a;
 }
 
 /* ------------------------------- modal ------------------------------- */
@@ -1469,7 +1469,7 @@ dialog.modal[open] {
   text-align: center;
   font-size: 12px;
   line-height: 1.5;
-  color: #7b8494;
+  color: #59637a;
 }
 .buy-note a {
   color: var(--accent-strong);

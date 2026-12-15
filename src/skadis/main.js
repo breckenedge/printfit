@@ -18,7 +18,6 @@ import {
   SKADIS,
 } from './generator.js'
 import { geometryToStl } from '../generator.js'
-import { HookViewer } from './viewer.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
@@ -308,6 +307,23 @@ async function copyLink() {
   }
 }
 
+async function loadViewer() {
+  try {
+    const { HookViewer } = await import('./viewer.js')
+    const v = new HookViewer($('#hookViewer'))
+    if (!v.available) {
+      $('#canvasWrap').classList.add('no-webgl')
+      $('#viewerFallback').hidden = false
+      return
+    }
+    viewer = v
+    if (current) v.setStl(current.mountedBuffer, { refit: true })
+  } catch (err) {
+    $('#canvasWrap').classList.add('no-webgl')
+    $('#viewerFallback').hidden = false
+  }
+}
+
 export function init() {
   const entry = readEntry()
   if (entry) {
@@ -316,12 +332,6 @@ export function init() {
       hook: { ...DEFAULTS, ...(entry.hook || {}) },
       shelf: { ...SHELF_DEFAULTS, ...(entry.shelf || {}) },
     }
-  }
-
-  viewer = new HookViewer($('#hookViewer'))
-  if (!viewer.available) {
-    $('#canvasWrap').classList.add('no-webgl')
-    $('#viewerFallback').hidden = false
   }
 
   renderPresets()
@@ -344,6 +354,7 @@ export function init() {
   $('#year').textContent = String(new Date().getFullYear())
 
   runUpdate(true)
+  loadViewer()
 
   window.__skadis = {
     get current() { return current },
