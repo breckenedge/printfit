@@ -34,7 +34,7 @@ blocked on a human.
 - Set the product description via API (2,513 chars — it had been empty on the product), trimmed the license-key benefit description to Polar's 42-char limit, and set the key prefix to `PF`.
 - Verified product, price, benefit, checkout link, success URL and return URL through the Polar API.
 - Skipped server Checkout/Customer-Portal/Webhook endpoints: static site, Polar-hosted checkout link + client-side license validation, nothing to sync (no backend, no secrets in the browser).
-- **Still blocked on the human:** submit the organization for review / complete payout onboarding in the Polar dashboard. Org status is `created`; checkouts show “Payments are currently unavailable” until Polar activates the account.
+- **Organization activated:** human submitted Polar onboarding (including `_polar-challenge` TXT verification; the record had to be added where the domain's Google-authoritative DNS is managed, not Squarespace). `polar organizations get` now shows `status: active`, `details_submitted_at: 2026-12-15T03:02:04Z`; website `https://www.breckenridge.dev/printfit/`, email `aaron@breckenridge.dev`. Public checkout client reports `org_status: active`, $9.00 USD, `?pro=success` — payments are unblocked. Remaining: the human's real $9 purchase test + pasting the emailed `PF…` key.
 
 ## Not done — requires a human or an account/payment instrument
 
