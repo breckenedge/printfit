@@ -74,6 +74,16 @@ with `node tools/usage.mjs --record`).
 | Analytics (launch) | None — privacy positioning; add later | $0 |
 | Source hosting / CI-less deploy | GitHub repo, `npm run build` + push | $0 |
 
+## Revenue ledger (separate from the $75 credit)
+
+| Date (UTC) | Order | Product | Gross subtotal | Tax (Polar MoR) | Status |
+|---|---|---|---|---|---|
+| 2026-12-15 03:03 | `71aa4097-…` (founder test purchase) | PrintFit - DrawerFit License | **$9.00** | $0.58 | paid; license key `PF-…` validated by the live app (1 validation) |
+
+Polar is merchant of record: sales tax/VAT is collected and remitted by Polar. Estimated Polar fee on this order: ~4% + $0.40 ≈ **$0.76**, so net proceeds ≈ **$8.24** before any payout fees. Revenue does not replenish the $75 OpenRouter credit; it is paid out to the operator's connected payout account.
+
+**First-sale takeaway:** unit economics confirmed live — one $9 order, $0 COGS, ~91% contribution margin before the MoR fee line, no support or infrastructure cost incurred.
+
 ## Planned allocation of the remaining ~$74.85
 
 | Priority | Item | Est. cost | Notes |

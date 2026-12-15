@@ -36,6 +36,12 @@ blocked on a human.
 - Skipped server Checkout/Customer-Portal/Webhook endpoints: static site, Polar-hosted checkout link + client-side license validation, nothing to sync (no backend, no secrets in the browser).
 - **Organization activated:** human submitted Polar onboarding (including `_polar-challenge` TXT verification; the record had to be added where the domain's Google-authoritative DNS is managed, not Squarespace). `polar organizations get` now shows `status: active`, `details_submitted_at: 2026-12-15T03:02:04Z`; website `https://www.breckenridge.dev/printfit/`, email `aaron@breckenridge.dev`. Public checkout client reports `org_status: active`, $9.00 USD, `?pro=success` — payments are unblocked. Remaining: the human's real $9 purchase test + pasting the emailed `PF…` key.
 
+## End-to-end purchase verified (2026-12-15T03:04Z)
+
+- **First live order:** `71aa4097-a59d-418e-b7c3-32948da276bb` — status `paid`, subtotal **$9.00**, tax $0.58 (Polar MoR), total $9.58, product `PrintFit - DrawerFit License`. (Founder test purchase from the live site.)
+- **License key issued:** `6b28f777-5129-4b37-817c-19d732971258`, status `granted`, prefix `PF-`, `validations: 1`, `last_validated_at: 2026-12-15T03:04:08Z` — i.e. the buyer pasted the Polar-emailed key into the live site, our client validated it against Polar, and the UI unlocked Pro. The full loop (checkout → success URL → key email → validate → unlock) works in production.
+- Next: launch posts from the operator's accounts (copy in [MARKETING.md](MARKETING.md)); optional dedicated domain; keep building (SkådisFit / SEO pages).
+
 ## Not done — requires a human or an account/payment instrument
 
 1. ~~Connect a checkout~~ **DONE (human-created Polar product, wired by me):** product
@@ -54,9 +60,7 @@ blocked on a human.
    ready in [MARKETING.md](MARKETING.md); posting needs logged-in community accounts and is
    subject to each community's self-promotion rules. IndexNow + GitHub + sitemap run
    automatically.
-4. **First real sale / test purchase** — checkout is live; the human should run one test
-   purchase (e.g. a 100%-off code) and verify the emailed Polar key unlocks Pro, then launch.
-   Everything else in the purchase funnel is implemented.
+4. ~~First real sale / test purchase~~ **DONE** — first paid order + Polar-issued key validated by the live app (see above). Remaining: launch posts from the operator's accounts, optional dedicated domain, ongoing support.
 5. **Analytics** — intentionally not added at launch to keep the "no tracking" promise; plan
    in [METRICS.md](METRICS.md).
 

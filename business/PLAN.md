@@ -153,6 +153,8 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 - Free infrastructure only; external spend $0. Token spend for the build + launch: **$0.154 of the $75 OpenRouter credit** (0.21%, checked via the key usage endpoint), $74.85 remaining (see [BUDGET.md](BUDGET.md)).
 - Business plan, budget, payments playbook, marketing kit, metrics plan.
 
+**First live sale (2026-12-15T03:03Z):** order paid ($9.00 + $0.58 tax), Polar license key (`PF-…`) issued and validated once by the live app → Pro unlocked. The product is fully operational end-to-end.
+
 **Next 30 days (needs a human with payment/posting access):**
 - Connect checkout + automated key delivery (10 minutes with [PAYMENTS.md](PAYMENTS.md)).
 - Optional: buy `printfit.app` (~$14) as a dedicated domain for launch posts (the site is already live on `www.breckenridge.dev/printfit/`).
