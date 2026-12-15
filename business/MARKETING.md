@@ -135,6 +135,8 @@ community standing. Do them in this order after connecting checkout/domain:
 
 **SkådisFit keywords:** skadis hook generator · ikea skadis hook stl · custom skadis pegboard hooks · skadis shelf stl · skadis shelf generator · skadis shelf bracket stl · parametric skadis hook · skadis pegboard dimensions.
 
+**Ideas guide keywords:** drawer organizer ideas · 3d printed drawer organizer ideas · diy drawer organizer 3d print · desk drawer organizer 3d print · junk drawer organizer stl · cutlery tray stl · garage small parts bins 3d print.
+
 **Primary keywords (landing page):** custom drawer organizer 3D print · drawer organizer
 generator · 3D printed drawer organizer · parametric drawer organizer · drawer dividers 3D
 print STL · organizer bins generator.
