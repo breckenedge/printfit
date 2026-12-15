@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.4403 tokens + $8.75 domain = **$9.1903 spent (12.3%)**; **$65.8097 remaining** (14:01Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.4758 tokens + $8.75 domain = **$9.2258 spent (12.3%)**; **$65.7742 remaining** (14:11Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,15 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## Domain migration — live at https://printfit.app/ (2026-12-15T14:11Z)
+
+- Operator bought `printfit.app` at Porkbun ($8.75 first year; WHOIS privacy confirmed via RDAP — no registrant entity shown; email forwarding `support@printfit.app → aaronbreckenridge@gmail.com` via Porkbun MX) and set the DNS records (apex A/AAAA → GitHub Pages, `www` CNAME → `breckenedge.github.io`).
+- Migrated everything to the new root domain: `site/CNAME`, GitHub Pages custom domain, HTTPS enforcement, canonical/OG/Twitter/JSON-LD, sitemap, robots, guides, config.siteUrl, README and business docs, regenerated OG image, Polar checkout-link success (`https://printfit.app/?pro=success`) and return (`https://printfit.app/`) URLs, Polar product description (2,479 chars, old URL removed).
+- HTTPS: Let's Encrypt cert `CN=printfit.app` valid 2026-12-15 → 2027-03-15; `https_enforced: true`; `www.printfit.app` → 301 → apex. (Cert provisioning only started after a custom-domain remove/re-add nudge; a final Pages build was re-run to clear the transient `errored` state.)
+- Redirects: `https://www.breckenridge.dev/printfit/` → 301 → `https://printfit.app/`; `https://breckenedge.github.io/printfit/` → 301 → `http://printfit.app/`. Blog repo untouched.
+- Verified live on https://printfit.app/: all routes/assets 200 (home, guides hub + 3 guides, app.js, CSS, fonts, OG image, favicon, robots, sitemap, sample STL, IndexNow key file); **48/48 headless E2E checks passed against production**; Pro modal Buy button opens the Polar checkout; bogus Polar key → friendly “wasn’t recognized” message; `?pro=success` auto-opens the unlock dialog; zero page errors. IndexNow resubmitted for host `printfit.app` → **HTTP 202**.
+- Open item for the operator: update Polar org website/support email in the dashboard (public API/CLI has no organization-profile update); optional `support@breckenridge.dev` alias.
 
 ## Not done — requires a human or an account/payment instrument
 
@@ -80,7 +89,7 @@ Constraint from the operator: no posting from their social accounts. With no car
   clipped UI, no missing fonts.
 - Live site verified over HTTPS at `https://printfit.app/`: the full 48-check E2E suite passed against production (including real ZIP/STL downloads, Pro unlock, and mobile), with zero console errors.
 - `npm audit`: 0 vulnerabilities (fflate bumped to 0.8.4).
-- IndexNow submission accepted (HTTP 202). The site now runs on its own domain `printfit.app` (Porkbun DNS → GitHub Pages; see domain migration below).
+- IndexNow submission accepted (HTTP 202 both for the old host and for `printfit.app`). The site now runs on its own domain `printfit.app` (Porkbun DNS → GitHub Pages, HTTPS enforced, Let's Encrypt cert valid to 2027-03-15; see domain migration above).
 
 ## Known limitations / honest notes
 
