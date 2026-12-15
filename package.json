@@ -17,7 +17,7 @@
     "@jscad/modeling": "^2.13.0",
     "@jscad/stl-serializer": "^2.1.23",
     "esbuild": "^0.25.10",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.3",
     "three": "^0.187.0"
   },
   "devDependencies": {
