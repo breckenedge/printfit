@@ -18,7 +18,8 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
 - [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS hook generator with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
-- [ ] Next: a Skådis print/mounting guide page if search impressions appear; more guides as data comes in.
+- [x] **SKÅDIS pegboard guide** live at /guides/skadis-pegboard-hooks-guide.html (dimensions, latch hooks, print settings) — linked from guides hub, homepage 4-card grid, and SkådisFit FAQ; sitemap + IndexNow.
+- [ ] Next: more guides / presets only if search impressions justify them.
 
 **Primary link:** https://printfit.app/
 **Assets:** `site/og.png` (1200×630 share card), `media/screenshot.png`, `site/og-preview.png`,

@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.5850 tokens + $8.75 domain = **$9.3350 spent (12.4%)**; **$65.6650 remaining** (14:28Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.6090 tokens + $8.75 domain = **$9.3590 spent (12.5%)**; **$65.6410 remaining** (14:38Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,13 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## SKÅDIS pegboard guide shipped (2026-12-15T14:38Z)
+
+- New SEO guide: **https://printfit.app/guides/skadis-pegboard-hooks-guide.html** — “IKEA SKÅDIS pegboard dimensions, hooks and print settings”: slot-pattern table + SVG lattice schematic (5 × 15 mm slots, 40 mm same-row pitch, 20 mm staggered rows, 5 mm board, 36 × 56 / 76 × 56 cm boards), latch-hook mounting steps, print settings table for hooks, SkådisFit presets, FAQ with FAQPage JSON-LD (+ Article, BreadcrumbList).
+- Internal linking: guides hub now lists 4 guides; homepage guides grid expanded to 4 cards (responsive 4/2/1 columns); SkådisFit FAQ links to the guide and the board-size mention was corrected to 36 × 56 cm and 76 × 56 cm (visible text + JSON-LD).
+- Sitemap updated (7 URLs), IndexNow HTTP 200 for the guide + hub + skadisfit + home; live pages 200; local HTML link checker: 8 files, 0 broken links; no console errors, no horizontal overflow.
+- Token cost of this step: ~$0.02 (cumulative $0.6090, 0.81% of $75).
 
 ## SkådisFit shipped — https://printfit.app/skadisfit/ (2026-12-15T14:24Z)
 
