@@ -60,10 +60,10 @@ with `node tools/usage.mjs --record`).
 | Date (UTC) | Item | Type | Amount | Balance |
 |---|---|---|---|---|
 | 2026-12-15 | Starting balance | — | +$75.00 | $75.00 |
-| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration (OpenRouter; checkpoint 14:11Z) | tokens | $0.4758 | $74.5242 |
-| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.7742 |
-| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.7742 |
-| | **Balance** | | **$9.2258 spent** | **$65.7742** |
+| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit (OpenRouter; checkpoint 14:24Z) | tokens | $0.5674 | $74.4326 |
+| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.6826 |
+| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.6826 |
+| | **Balance** | | **$9.3174 spent** | **$65.6826** |
 
 ## What the money went on
 

@@ -39,6 +39,16 @@ STL files never touch a server.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use
   license, unlocked with an offline-verifiable license key. The core generator stays free.
 
+### Also in this repo: SkådisFit
+
+A second free generator in the same bundle: **[SkådisFit](https://printfit.app/skadisfit/)** makes
+custom IKEA SKÅDIS pegboard hooks. It latches onto the real board pattern (5 × 15 mm slots, 40 mm
+column pitch, 20 mm staggered rows, 5 mm board), takes width / arm reach / arm thickness / tip
+rise / tip thickness / brace as inputs, adds a second latch peg automatically from 47 mm wide, and
+exports a binary STL pre-rotated to print flat on its side with **no supports**. Same machine as
+DrawerFit: JSCAD geometry, watertight mesh repair, three.js mounted preview, shareable URL,
+localStorage and presets. Tests: `tools/test-skadis.mjs`.
+
 ## How it works
 
 ```
