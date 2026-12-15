@@ -128,6 +128,12 @@ payload = {"v":1,"sub":"buyer@example.com","plan":"pro","iat":...}
 - Mint a key after a sale: `node tools/issue-license.mjs buyer@example.com`.
 - Verification happens in `crypto.subtle` in the browser, so unlocking works on a static host
   with no license server.
+- **Polar keys:** when `polarOrgId` (and optionally `polarBenefitId`) is set in
+  `src/config.js`, non-`PF1.` keys are validated against Polar's public
+  `customer-portal/license-keys/validate` endpoint. A validated Polar license is cached in
+  `localStorage`, so Pro stays unlocked offline after the first check. If the buyer returns
+  from checkout with `?pro=success`, the unlock dialog opens automatically with a prompt to
+  paste the key from their receipt.
 
 Checkout is not connected yet (no payment account was available at launch). The modal's
 current CTA is an early-access request, and the purchase button switches to a real checkout

@@ -587,7 +587,7 @@ async function onLicenseSubmit(e) {
   }
   pro = true
   proPayload = res.payload
-  storeLicense(key)
+  storeLicense(key, res.payload)
   input.value = ''
   licMsg('')
   refreshProUI()
@@ -611,12 +611,20 @@ function removeLicense() {
 }
 
 async function restorePro() {
-  const key = getStoredLicense()
-  if (!key) return
-  const res = await verifyLicense(key)
+  const stored = getStoredLicense()
+  if (!stored || !stored.key) return
+  // A previously verified license (offline PF1 key or a Polar key validated online)
+  // stays unlocked offline; otherwise re-verify the stored key.
+  if (stored.payload && stored.payload.v === 1 && stored.payload.plan === 'pro') {
+    pro = true
+    proPayload = stored.payload
+    return
+  }
+  const res = await verifyLicense(stored.key)
   if (res.valid) {
     pro = true
     proPayload = res.payload
+    storeLicense(stored.key, res.payload)
   } else {
     clearStoredLicense()
   }
@@ -729,6 +737,8 @@ function setView(mode) {
 /* -------------------------------- init -------------------------------- */
 
 async function init() {
+  const entry = new URLSearchParams(location.search)
+  const purchaseSuccess = entry.get('pro') === 'success'
   await restorePro()
 
   const fromUrl = paramsFromQuery()
@@ -764,6 +774,15 @@ async function init() {
   syncInputs({ force: true })
   runUpdate(true)
   setView('iso')
+
+  if (purchaseSuccess) {
+    if (pro) {
+      showToast('Pro is already unlocked on this browser. Thank you!')
+    } else {
+      openProModal()
+      licMsg('Purchase complete! Paste the license key from your receipt email to unlock Pro.', true)
+    }
+  }
 
   // expose a tiny hook for debugging / tests
   window.__printfit = {

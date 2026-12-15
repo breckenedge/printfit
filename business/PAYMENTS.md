@@ -30,16 +30,16 @@ products, and has a license-keys feature that can deliver a key by email on purc
      to the buyer).
 3. Copy the product's **checkout link** (Polar "Share checkout link").
 4. Paste it into `src/config.js` → `checkoutUrl`. Run `npm run build` and push.
-5. **Licensing:** two options:
-   - **Manual (works today):** Polar's license key is its own format, not a `PF1.…` key.
-     After a sale, run `node tools/issue-license.mjs buyer@email.com` and send the buyer the
-     `PF1.…` key by replying to their receipt / Polar customer email. Paste it into the
-     product description: "Your PrintFit unlock key arrives by email within a few hours."
-   - **Automated (next step):** add a tiny webhook (Cloudflare Worker / GitHub Action /
-     serverless function) that on `order.paid` calls the same signing code as
-     `tools/issue-license.mjs` and sends the `PF1.…` key via Resend/Postmark, or verify Polar's
-     own license key via their API from the static site. Keep the private key out of the
-     browser.
+5. **Licensing (recommended — automatic):** add a **License keys** benefit to the product. The
+   app now validates Polar-issued keys directly against Polar's public
+   `POST /v1/customer-portal/license-keys/validate` endpoint (CORS is open; no secret needed).
+   Put the Polar **Organization ID** and the license-key **Benefit ID** into `src/config.js`
+   (`polarOrgId`, `polarBenefitId`) and rebuild. Buyers get their key by email automatically
+   and unlock by pasting it into the dialog; the validated license is cached for offline use.
+   The offline `PF1.…` path (manual signing with `tools/issue-license.mjs`) still works as a
+   fallback. For the checkout's **Success URL** use
+   `https://www.breckenridge.dev/printfit/?pro=success` (auto-opens the unlock dialog) and for
+   the **Return URL** use `https://www.breckenridge.dev/printfit/`.
 6. Test with a real purchase (Polar test mode or a 100%-off code) and confirm the key
    unlocks in the modal.
 
