@@ -1,72 +1,91 @@
-# Metrics — what to measure and how
+# Metrics — how PrintFit measures impact
 
-No analytics are installed (privacy is part of the pitch). Add a lightweight, privacy-friendly
-counter only when there is traffic to measure — or read GitHub Pages/Cloudflare logs if the
-site moves behind Cloudflare.
+**Rewritten 2026-12-15T14:54Z after the gap was called out:** until this point the business
+shipped features and pages with no instrumentation and no baseline. That stops here.
 
-## Recommended setup (pick one, ~10 minutes)
+## Baseline at instrumentation time (2026-12-15T14:53Z)
 
-- **GoatCounter** (free for non-commercial, ~$5/mo for commercial): one tiny script, no
-  cookies, public dashboard. Paste the script tag before `</body>` in `site/index.html`,
-  rebuild.
-- **Plausible / Fathom** (paid, ~$9+/mo): cookieless, simple; same integration.
-- **Cloudflare Web Analytics** (free) if the domain is later proxied through Cloudflare.
-
-Do **not** add Google Analytics; it undermines the "no tracking" claim in the FAQ. If you ever
-do, update the FAQ first.
-
-## Events to instrument (data-* attributes or small `track()` wrapper in `src/main.js`)
-
-| Event | Fires when | Why |
-|---|---|---|
-| `pageview` | load | total traffic; source via referrer |
-| `generate` | first successful `runUpdate` | JS works / tool actually loads |
-| `download_single` | "Download 1 bin" clicked | test-fit intent |
-| `download_zip` | "Download all N bins" clicked | **North Star** — real outcome |
-| `preset_select` | preset chip clicked | which use cases resonate |
-| `pro_modal_open` | Pro modal opened (button or locked control) | interest in Pro |
-| `pro_early_access_click` | early-access CTA clicked (pre-checkout) | purchase intent before payments |
-| `pro_purchase` | store webhook / manual log | revenue |
-| `pro_unlock` | valid license applied (fire to store only if privacy-safe) | activation |
-| `share_copy` | Copy link clicked | virality loop |
-
-Without analytics, one can still use the GoatCounter "events" feature or simply append a
-harmless query param? No — prefer a real counter when it's time. Until then, the GitHub
-issue responses and store sales are the only data.
-
-## North Star and targets
-
-**North Star: weekly ZIP downloads** — people leaving with a full set of bins.
-
-| Horizon | Weekly ZIP downloads | Monthly Pro sales | Notes |
+| Signal | Value | Source | Notes |
 |---|---|---|---|
-| Launch month | 50–150 | 0–5 | mostly community traffic |
-| Month 2–3 | 200–600 | 5–25 | SEO pages indexed, Printables/MakerWorld links live |
-| Month 6 | 800–2,000 | 20–60 | one additional generator shipped |
+| Site page views | **not measured before 14:54Z** | — | No analytics existed until this change |
+| GitHub repo traffic (14 days) | **0 views · 0 clones** | GitHub traffic API | Not a proxy for site traffic, but shows no repo-driven discovery |
+| Polar checkout sessions | 3 created · **1 succeeded** | Polar CLI | The 2 `open` sessions (02:14Z, 02:19Z) predate payments being enabled — **not** real abandonment |
+| Paid orders | **1** (founder test purchase) | Polar CLI | $9.00 subtotal + $0.58 tax = $9.58; not organic demand |
+| License keys / validations | 1 granted · 2 validations | Polar CLI | validations at 03:04Z and 14:42Z |
+| GitHub stars / forks / issues | 0 / 0 / 0 | GitHub API | |
 
-Conversion assumptions to validate: 1–2% of ZIP downloaders buy Pro when the modal shows a
-clear value prop and checkout works.
+**Honest read:** distribution is effectively zero right now (no launch posts permitted, site
+is hours old and not yet indexed). The first counter read (14:54Z) contains **only our own QA
+hits** (home 1, skadisfit 1, ideas guide 1, ZIP 1, single 1, pro modal 1, shelf switch 1, shelf
+download 1). Any conversion rate calculated today is noise. The priority is demand and
+measurement, not more features.
 
-## Weekly review (10 minutes, same day each week)
+## What is measured now
 
-1. Traffic: visitors, sources (HN/Reddit/search/GitHub), top landing pages.
-2. Funnel: pageviews → generate → download_single → download_zip → pro_modal_open → purchase.
-3. Conversion rate = purchases / ZIP downloads; refunds; revenue vs. budget ledger.
-4. Qualitative: GitHub issues, emails, Reddit comments — what did people ask for? Add the top
-   request to the roadmap or FAQ.
-5. Pick one change for next week (copy, default, preset, or content page). Write it down.
+All site events go through `window.__pfTrack(name)` → `src/analytics.js` → aggregate counters
+at `abacus.jasoncameron.dev` (namespace `printfit-app`). No cookies, no identifiers, no
+referrer; skipped when `navigator.globalPrivacyControl === true`; failures are silent.
 
-## Things worth watching that aren't in analytics
+| Category | Counter keys | Trigger |
+|---|---|---|
+| Page views | `pv_home`, `pv_skadisfit`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
+| DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_copylink` | preset click, ZIP download, single STL, copy link |
+| Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Pro dialog opened, checkout button clicked, valid license applied |
+| SkådisFit actions | `ev_skadisfit_preset`, `ev_skadisfit_shelf_switch`, `ev_skadisfit_download_hook`, `ev_skadisfit_download_shelf`, `ev_skadisfit_copylink` | preset, type switch, hook/shelf STL downloads, copy link |
+| Money/funnel truth | checkouts created/succeeded, paid orders, revenue, tax, license keys granted, validations | Polar CLI (`polar checkouts/orders/license_keys list --json`) |
+| Repo discovery | views, clones (14 d) | GitHub traffic API via `gh` |
 
-- **GitHub stars/forks/issues** — proxy for developer/maker interest; quick feedback channel.
-- **Store search terms / refund notes** — what buyers expected.
-- **Printer-specific fit reports** — if "too tight"/"too loose" repeats for a printer model,
-  add a print-profile preset (e.g., "Bambu P1S snug fit") to the sidebar. That's both
-  support and a Pro/free feature idea.
-- **Generator demand** — if Skådis questions dominate, ship SkådisFit next.
+**Known limits:** the counter is a no-signup hobby service (no account/card was available, so
+GoatCounter/Plausible/Cloudflare Analytics couldn't be adopted unilaterally) — treat it as
+directional. Ad-blockers and GPC visitors aren't counted, and QA/browser tests inflate counts
+slightly. Swap to GoatCounter (free) or similar when the operator can create the account: the
+event hooks (`__pfTrack`) stay the same, only `analytics.js` changes.
 
-## Privacy promise
+## How to read it
 
-Whatever tool is added must stay consistent with the site: no personal data, no accounts, no
-file uploads, no cross-site tracking, no ads that read page content. The STL geometry keeps
-running locally in the browser.
+```bash
+node tools/metrics.mjs            # human-readable snapshot (site counters + Polar + GitHub)
+node tools/metrics.mjs --record   # also appends a row to business/private/metrics-log.csv
+node tools/metrics.mjs --json     # machine-readable
+```
+
+**Funnel:**
+`page views → tool engagement (presets) → output (STL/ZIP download) → Pro interest (modal) →
+buy click → Polar checkout succeeded → paid order → license validated`
+
+Useful ratios (only meaningful once PV is in the dozens+):
+- **Output rate** = (drawer ZIP + single + skådis hook/shelf downloads) ÷ total PV
+- **Pro interest** = `ev_pro_modal` ÷ PV; **Purchase intent** = `ev_pro_buy_click` ÷ `ev_pro_modal`
+- **Checkout completion** = checkouts succeeded ÷ checkouts created (Polar)
+- **Per-page value** = `pv_<page>` and whether that page drives tool opens/downloads
+
+## Decision rules (so features stop running ahead of evidence)
+
+1. **No new feature or page without a defined success metric and at least 7–14 days of data
+   on the previous batch** — unless it fixes a bug or a broken funnel step.
+2. **The bottleneck is demand.** With single-digit page views per day, the constraint is
+   traffic and discovery. New features cannot fix that. In-scope work: indexing, titles/meta
+   for real queries, conversion of existing pages, and anything the data flags.
+3. **Per page:** 0 PV after 14 days indexed → improve intent/title or demote from nav; PV but
+   no tool click → rewrite the CTA; strong PV → expand that topic.
+4. **Per funnel step:** `ev_drawer_zip` stays 0 while PV > 0 → check instrumentation/tool
+   errors first; `ev_pro_modal` > 0 with `ev_pro_buy_click` = 0 → modal/pricing/trust problem;
+   buy clicks > orders → Polar checkout friction.
+5. **Gate for more building:** 20+ organic page views/day for 7 consecutive days. Until then,
+   the growth levers are operator-side (free launch posts, a Google Search Console property,
+   optional small ads test) or waiting on indexing.
+6. **Weekly ritual (10 min):** `node tools/metrics.mjs --record`; review PV, output rate,
+   Pro-click rate, orders; write one decision; do one thing.
+
+## Highest-value measurement upgrade (needs ~2 min from the operator)
+
+**Google Search Console + Bing Webmaster Tools** (free): shows the queries that actually
+surface each page, impressions, CTR, and indexing status — data no on-page counter can give.
+Verification is either a DNS TXT record at Porkbun or a small HTML file in `docs/` (I can add
+the file if given the verification token). No code changes otherwise.
+
+## What this file will not do
+
+- Claim impact from ship counts. Progress = measured behavior: page views → downloads →
+  Pro interest → paid orders.
+- Cite conversion rates from < ~100 visits or from counters that include QA hits.

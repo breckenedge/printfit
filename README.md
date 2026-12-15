@@ -32,8 +32,10 @@ STL files never touch a server.
   bin to test-fit first.
 - **Shareable setups** — every tweak is mirrored into the URL, so a link reopens the exact
   drawer. Settings also persist in `localStorage`.
-- **Private by design** — static site, no backend, no analytics scripts, no fonts or JS
-  from third-party CDNs. Everything is self-hosted.
+- **Private by design** — static site, no backend, no accounts, no cookies or ad trackers, no
+  fonts or JS from third-party CDNs. Anonymous aggregate counters (one cookieless ping per page
+  view / key action, `src/analytics.js`; skipped under Global Privacy Control) are the only
+  third-party request.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped
   rows showcase.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use

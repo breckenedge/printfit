@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.6994 tokens + $8.75 domain = **$9.4494 spent (12.6%)**; **$65.5506 remaining** (14:49Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.7361 tokens + $8.75 domain = **$9.4861 spent (12.6%)**; **$65.5139 remaining** (14:54Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,16 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## Measurement gap closed — instrumentation + baseline (2026-12-15T14:54Z)
+
+- Operator feedback: “focusing on features without measuring impact.” Correct — no analytics existed and no baseline had been taken. Paused feature work; built measurement.
+- **Baseline audit:** GitHub repo traffic 0 views / 0 clones (14 d), 0 stars/forks/issues; Polar 3 checkout sessions (2 pre-activation opens + 1 succeeded), 1 paid order ($9.00 + $0.58 tax, founder test), 1 license key with 2 validations; site traffic previously unmeasured (≈ 0 known distribution; no social posting permitted).
+- **Instrumentation deployed:** `src/analytics.js` (served as `assets/analytics.js`) increments anonymous, cookieless counters on abacus.jasoncameron.dev (namespace `printfit-app`) — page views per path on every page (app + guides) and key actions: drawer preset/ZIP/single/copy, Pro modal/buy-click/unlock, skådis preset/shelf-switch/hook-&-shelf downloads/copy. No cookies/IDs/referrer; skipped under Global Privacy Control. Privacy copy updated in homepage trust card, FAQ and README.
+- **Reporting tool:** `tools/metrics.mjs` (site counters + Polar funnel via CLI + GitHub traffic; `--json`, `--record` → `business/private/metrics-log.csv`).
+- **Verified live:** loading home/ideas/skadisfit and clicking single download, ZIP download, Pro modal, shelf mode, shelf download produced exactly the expected counter increments (1 each); zero errors. Those QA hits are the first entries in the counter log — noted as non-user traffic.
+- **`business/METRICS.md` rewritten:** event dictionary, funnel definitions, baseline table, decision rules (no new feature/page without a metric + 7–14 days of data; gating threshold 20+ PV/day for 7 days), and the highest-value next measurement upgrade (Google Search Console / Bing Webmaster verification — needs a ~2-min operator step).
+- Token cost of this step: ~$0.04 (cumulative $0.7361, 0.98% of $75).
 
 ## “Drawer organizer ideas” guide shipped (2026-12-15T14:49Z)
 

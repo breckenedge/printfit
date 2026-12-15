@@ -3,15 +3,15 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-15T14:49Z)
+## Bottom line (checked 2026-12-15T14:54Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
-| Spent on model tokens so far (OpenRouter usage) | **$0.6994** (0.93%) |
+| Spent on model tokens so far (OpenRouter usage) | **$0.7361** (0.98%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| **Total spent** | **$9.4494** |
-| **Remaining** | **$65.5506** |
+| **Total spent** | **$9.4861** |
+| **Remaining** | **$65.5139** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -55,6 +55,7 @@ agreed.
 | 2026-12-15 14:38 | Growth phase 3: SKÅDIS pegboard guide + 4-card homepage guides grid + internal links | $0.6090 | $74.3910 |
 | 2026-12-15 14:45 | Growth phase 4: SkådisFit Shelf mode (engine, presets, UI, tests, deploy) | $0.6657 | $74.3343 |
 | 2026-12-15 14:49 | Growth phase 5: “Drawer organizer ideas” guide (8 verified preset layouts) + homepage 3×2 guides grid | $0.6994 | $74.3006 |
+| 2026-12-15 14:54 | Measurement phase: anonymous counters + app event hooks + tools/metrics.mjs + METRICS.md baseline/decision rules | $0.7361 | $74.2639 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
@@ -64,10 +65,10 @@ with `node tools/usage.mjs --record`).
 | Date (UTC) | Item | Type | Amount | Balance |
 |---|---|---|---|---|
 | 2026-12-15 | Starting balance | — | +$75.00 | $75.00 |
-| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit + Shelf mode, SKÅDIS guide, ideas guide (OpenRouter; checkpoint 14:49Z) | tokens | $0.6994 | $74.3006 |
-| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.5506 |
-| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.5506 |
-| | **Balance** | | **$9.4494 spent** | **$65.5506** |
+| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit + Shelf mode, SKÅDIS guide, ideas guide, measurement (OpenRouter; checkpoint 14:54Z) | tokens | $0.7361 | $74.2639 |
+| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.5139 |
+| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.5139 |
+| | **Balance** | | **$9.4861 spent** | **$65.5139** |
 
 ## What the money went on
 
@@ -83,11 +84,11 @@ with `node tools/usage.mjs --record`).
 | Storefront | Polar (merchant of record; per-sale fee ~4% + $0.40, paid from revenue) | $0 upfront |
 | Search submission | IndexNow + sitemap | $0 |
 
-## Planned allocation of the remaining ~$65.55
+## Planned allocation of the remaining ~$65.51
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
-| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.6994 used so far. Check with `node tools/usage.mjs`. |
+| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.7361 used so far. Check with `node tools/usage.mjs`. |
 | 1 | ~~Dedicated domain~~ **Done** | $8.75 paid | `printfit.app` live at https://printfit.app/ (credit card purchase deducted from the balance). |
 | 2 | Domain renewal reserve (2027-12-15) | **$14.93** | Keep aside so renewal is covered by revenue or this reserve. |
 | 3 | Optional paid-ads experiment (e.g. Reddit) | **≤ $20** | Only after a week of organic data and explicit operator approval; not spent yet. |
