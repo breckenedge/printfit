@@ -52,6 +52,13 @@ Constraint from the operator: no posting from their social accounts. With no car
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
 
+## Paid-test prep + SkådisFit canvas fix (2026-12-15T15:2xZ)
+
+- Operator: no social/HN posting (r/functionalprint prohibits it); prefers paid ads. Wrote **business/ADS-TEST.md**: Reddit Ads phase 1 ($5/day × 4 days = $20 hard cap, objective Traffic, maker communities), Google Search phase 2 (only if phase 1 shows downloads), exact copy, tagged URLs (`utm_source=ad_reddit` / `ad_google`), kill rules, results log. $20 is planned, **not spent**.
+- Created ad creatives (1200×628): `media/ads/ad-drawerfit-1200x628.png`, `media/ads/ad-skadisfit-1200x628.png` via `tools/make-ads.mjs`; preview capture `site/skadis-ad-preview.png`.
+- **Bug found while making the ad:** the SkådisFit canvas (`#hookViewer`) had no CSS sizing rule (the drawer canvas uses `#viewer`), so the 3D scene was rendered at buffer size and clipped/shifted inside the frame. Added `#hookViewer { width:100%; height:100%; … }` in `src/skadis.css`; verified the shelf preview is now centred and complete in the ad and on the page.
+- Counters are now automation-free (webdriver excluded) and utm-tagged; real organic PV today ≈ 0.
+
 ## Technical quality pass — measured with Lighthouse (2026-12-15T15:12Z)
 
 GSC + Bing sitemaps verified/submitted by the operator; search data needs days–weeks. Used the wait to audit and fix what can be measured now.

@@ -92,7 +92,7 @@ with `node tools/usage.mjs --record`).
 | 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.7848 used so far. Check with `node tools/usage.mjs`. |
 | 1 | ~~Dedicated domain~~ **Done** | $8.75 paid | `printfit.app` live at https://printfit.app/ (credit card purchase deducted from the balance). |
 | 2 | Domain renewal reserve (2027-12-15) | **$14.93** | Keep aside so renewal is covered by revenue or this reserve. |
-| 3 | Optional paid-ads experiment (e.g. Reddit) | **≤ $20** | Only after a week of organic data and explicit operator approval; not spent yet. |
+| 3 | Paid ads test (**Reddit Ads**, phase 1; Google Search only if phase 1 shows downloads) | **≤ $20 hard cap — not spent yet** | Operator chose paid ads over posting. Brief, creatives, copy, tagged URLs and kill rules: [ADS-TEST.md](ADS-TEST.md). Spend directly on the operator's card and deduct here. |
 | 4 | Storefront / MoR fees | **$0 upfront** | Polar takes ~4% + 40¢ per sale from revenue. |
 | 5 | Buffer / contingency | **~$29** | For future generators' domains or renewals. |
 | | **Total planned** | **≈ $65** | Within the remaining balance. |
