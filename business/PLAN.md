@@ -11,7 +11,7 @@ turns a drawer's inside measurements into a set of print-ready 3D-printable orga
 that fit to the millimetre — free, with no signup. A one-time **$9 Pro** license adds
 advanced controls (stepped row heights, finger scoop) and a commercial-use license.
 
-- **Live product:** https://breckenedge.github.io/printfit/
+- **Live product:** https://www.breckenridge.dev/printfit/ (GitHub Pages, served under the existing `breckenridge.dev` custom domain)
 - **Source:** https://github.com/breckenedge/printfit
 - **Category:** consumer maker tools / digital goods (STL generators)
 - **Business model:** freemium, one-time purchase, ~99% gross margin
@@ -104,8 +104,8 @@ small suite moat ("tools that make things fit") rather than a single model.
 | Price | $9 one-time (USD) |
 | Marginal cost per sale | ~$0.45–$0.90 in payment/MoR fees (Polar ~4%+40¢; Gumroad flat 10%) |
 | Contribution margin | ~$8.10–$8.55 (~90–95%) |
-| Fixed costs | $0 today (GitHub Pages, no backend); optional domain ~$14/yr |
-| Break-even | One sale covers the domain; zero sales still costs $0 |
+| Fixed costs | $0 today (GitHub Pages under the existing `breckenridge.dev` custom domain, no backend); optional dedicated domain ~$14/yr |
+| Break-even | Immediate — fixed costs are $0; one sale would cover an optional dedicated domain for a year |
 | Payback | Immediate |
 
 No subscription is planned at launch — the buyer intent is a one-time utility purchase and
@@ -149,13 +149,13 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 - Built and verified the complete DrawerFit product (33 unit tests, 48 E2E browser checks,
   mesh integrity across fixed + 40 random configs).
 - Pro gating + offline ECDSA license system + key issuance tool.
-- Deployed live on GitHub Pages; SEO/meta/OG/sitemap/robots in place; IndexNow submitted.
+- Deployed live on GitHub Pages at `https://www.breckenridge.dev/printfit/` (inherits the existing account custom domain; the github.io URL 301-redirects there); SEO/meta/OG/sitemap/robots in place; IndexNow submitted.
 - Free infrastructure only; $0 of the $75 credit spent (see [BUDGET.md](BUDGET.md)).
 - Business plan, budget, payments playbook, marketing kit, metrics plan.
 
 **Next 30 days (needs a human with payment/posting access):**
 - Connect checkout + automated key delivery (10 minutes with [PAYMENTS.md](PAYMENTS.md)).
-- Buy `printfit.app` (~$14) and point Pages at it (CNAME file + DNS).
+- Optional: buy `printfit.app` (~$14) as a dedicated domain for launch posts (the site is already live on `www.breckenridge.dev/printfit/`).
 - Post launch threads/posts; respond to feedback.
 - Ship `SkådisFit` generator if DrawerFit shows pull.
 - Add privacy-friendly analytics and set up a weekly metrics review.

@@ -25,7 +25,7 @@ products, and has a license-keys feature that can deliver a key by email on purc
    - Name: `PrintFit Pro`
    - Price: `$9` USD (one-time)
    - Description: "Unlock stepped row heights, finger scoop, and a commercial-use license
-     for the DrawerFit generator at breckenedge.github.io/printfit."
+     for the DrawerFit generator at www.breckenridge.dev/printfit."
    - Add a benefit of type **License keys** (Polar can generate a key per order and email it
      to the buyer).
 3. Copy the product's **checkout link** (Polar "Share checkout link").

@@ -32,9 +32,12 @@ blocked on a human.
 1. **Connect a checkout** (Polar/Gumroad/Lemon Squeezy): no account or payout details were
    available. Pro currently shows an early-access request instead of a buy button. Follow
    [PAYMENTS.md](PAYMENTS.md); it is a one-line config change + rebuild.
-2. **Buy the domain** `printfit.app` (~$14 from the $75; confirmed unregistered at session
-   time). No payment method was available. Site runs on `breckenedge.github.io/printfit/`
-   meanwhile; DNS steps in [BUDGET.md](BUDGET.md).
+2. **Dedicated domain (optional):** the site is already live on a real HTTPS custom domain —
+   `https://www.breckenridge.dev/printfit/` — served by GitHub Pages through the account's
+   existing `breckenridge.dev` custom domain (`breckenedge.github.io/printfit/` 301-redirects
+   there). A dedicated `printfit.app` (~$14, unregistered at session time) is therefore an
+   optional brand upgrade, not a launch blocker.
+   No DNS steps are needed now; the optional move is documented in [BUDGET.md](BUDGET.md).
 3. **Post launch content** from real accounts (HN, Reddit, X, Printables/MakerWorld). Copy is
    ready in [MARKETING.md](MARKETING.md); posting needs logged-in community accounts and is
    subject to each community's self-promotion rules. IndexNow + GitHub + sitemap run

@@ -14,8 +14,10 @@ free tiers for infrastructure. Spend nothing that isn't necessary to get the bus
 
 **Why $0 was spent:** the execution environment had no payment instrument, card, or wallet
 API I could use to transact, and none of the launch requirements actually needed money.
-Hosting (GitHub Pages), TLS, the domain-subpath URL, the build toolchain, fonts, and the
-libre software stack are all free. I deliberately did **not** fake a transaction or use the
+Hosting (GitHub Pages), TLS, the build toolchain, fonts, and the libre software stack are all
+free — and the launch URL even inherits the account's existing Pages custom domain, so the
+product went live on a real, HTTPS, brandable domain at **https://www.breckenridge.dev/printfit/**
+without buying anything. I deliberately did **not** fake a transaction or use the
 model-provider credentials for anything outside this session. Everything that costs money is
 queued below with exact prices so it can be executed the moment a human attaches a card.
 
@@ -23,7 +25,7 @@ queued below with exact prices so it can be executed the moment a human attaches
 
 | Need | Solution used | Cost |
 |---|---|---|
-| Hosting + HTTPS + CDN | GitHub Pages (`docs/` on `main`) | $0 |
+| Hosting + HTTPS + CDN + custom domain | GitHub Pages (`docs/` on `main`), served at `https://www.breckenridge.dev/printfit/` via the account's existing Pages custom domain | $0 |
 | Build + bundling | esbuild, JSCAD, three.js, fflate (MIT/Apache deps) | $0 |
 | Fonts | Inter + Space Grotesk variable, self-hosted via Fontsource | $0 |
 | 3D generation | Client-side JSCAD — no server/API | $0 |
@@ -37,7 +39,7 @@ queued below with exact prices so it can be executed the moment a human attaches
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
-| 1 | `.app` domain: `printfit.app` | **$14/yr** | Confirmed available via RDAP on 2026-12-15. `.app` is HSTS-preloaded (HTTPS only), which GitHub Pages supports. Alternative: `drawerlab.app` (also available at check). |
+| 1 | Dedicated domain (optional upgrade): `printfit.app` | **$14/yr** | Not a blocker — the site is already live on `www.breckenridge.dev/printfit/`. A dedicated domain is nicer for launch posts and future generators. Confirmed available via RDAP on 2026-12-15; `.app` is HSTS-preloaded (HTTPS only), which GitHub Pages supports. Alternative: `drawerlab.app`. |
 | 2 | Storefront / merchant-of-record fees | **$0 upfront** | Polar (~4% + 40¢/sale) or Gumroad (10% flat) charge per sale, not monthly. Reserve $10 to cover the first sales' fees mentally, but it comes out of revenue. |
 | 3 | Email forwarding / hello@ | **$0–$6/yr** | Registrar forwarding is often free; a private email mailbox is ~$6–$12/yr if wanted. GitHub Issues handles support at launch. |
 | 4 | Launch marketing experiments | **$20** | Optional: small Reddit promoted posts ($5–$10) or a boosted maker-community post, only after organic launch copy is tested. Do not spend before organic feedback. |
@@ -55,15 +57,17 @@ queued below with exact prices so it can be executed the moment a human attaches
 
 ## How to execute the planned spend (human, ~5 minutes)
 
-1. **Domain:** buy `printfit.app` at Cloudflare Registrar, Porkbun, or Namecheap (~$14). In
-   GitHub → repo `printfit` → Settings → Pages → Custom domain, enter `printfit.app`. Create a
-   `CNAME` file in `site/` containing `printfit.app` and rebuild; point DNS A/AAAA/ALIAS
-   records at GitHub Pages. Then update `siteUrl` in `src/config.js` and the absolute URLs in
-   `site/index.html` (canonical/OG/JSON-LD), `site/sitemap.xml`, and `site/robots.txt`; rebuild
-   and push. Update the URL in business docs.
+1. **Dedicated domain (optional):** the site is live at `https://www.breckenridge.dev/printfit/`
+   through the existing Pages custom domain, so nothing is required here. If you later want a
+   dedicated name, buy `printfit.app` (~$14) and move it to its own GitHub Pages site (CNAME
+   file + DNS); then update `siteUrl` in `src/config.js`, the absolute URLs in
+   `site/index.html`, `site/sitemap.xml`, and `site/robots.txt`, rebuild, and push. Note: the
+   `breckenedge.github.io/printfit/` URL 301-redirects to the custom domain, so keep links on
+   `https://www.breckenridge.dev/printfit/` until then.
 2. **Checkout:** follow [PAYMENTS.md](PAYMENTS.md) (~10 min, no upfront cost) and paste the
    checkout URL into `src/config.js` → rebuild.
 3. **Optional email:** enable registrar forwarding `hello@printfit.app → your inbox`.
-4. **Marketing:** only after the domain is live and the checkout button works, run the launch
-   posts from [MARKETING.md](MARKETING.md).
+4. **Marketing:** the domain is already live; once the checkout button works (or with the
+   early-access CTA if you want to test demand first), run the launch posts from
+   [MARKETING.md](MARKETING.md).
 5. Record every real transaction in the ledger above.

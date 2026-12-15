@@ -5,7 +5,7 @@
  */
 export const CONFIG = {
   version: '0.1.0',
-  siteUrl: 'https://breckenedge.github.io/printfit/',
+  siteUrl: 'https://www.breckenridge.dev/printfit/',
   repoUrl: 'https://github.com/breckenedge/printfit',
   // Paste your checkout link here to enable one-click Pro purchases.
   checkoutUrl: '',

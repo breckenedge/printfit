@@ -3,7 +3,7 @@
 **Positioning:** *Drawer organizers that fit to the millimetre — free in your browser.*
 A maker tool, not an ad. Lead with the free utility; mention Pro only when relevant.
 
-**Primary link:** https://breckenedge.github.io/printfit/
+**Primary link:** https://www.breckenridge.dev/printfit/
 **Assets:** `site/og.png` (1200×630 share card), `media/screenshot.png`, `site/og-preview.png`,
 `samples/*.stl` (ready-to-print examples).
 
@@ -13,7 +13,7 @@ A maker tool, not an ad. Lead with the free utility; mention Pro only when relev
 
 - [x] GitHub repo `breckenedge/printfit` with README, screenshot, MIT license, topics,
       description, and a pre-filled early-access issue link.
-- [x] GitHub Pages deployment at `https://breckenedge.github.io/printfit/` (HTTPS, free).
+- [x] GitHub Pages deployment at `https://www.breckenridge.dev/printfit/` (HTTPS, free, via the account's existing `breckenridge.dev` custom domain; the `breckenedge.github.io/printfit/` URL 301-redirects there). Use the `www.breckenridge.dev/printfit/` link everywhere.
 - [x] SEO: title/description targeting "drawer organizer generator / custom 3D printed drawer
       organizer"; canonical; Open Graph + Twitter card with custom OG image; JSON-LD
       `WebApplication`; 8-item FAQ targeting real queries; semantic headings; sitemap.xml;
@@ -43,7 +43,7 @@ community standing. Do them in this order after connecting checkout/domain:
    problem → 3D preview GIF → "free, no signup" → link → what I learned.
 5. **Maker Discords / Facebook groups** — share only where self-promo is allowed; answer
    measuring/tolerance questions and link the tool when genuinely useful.
-6. **Product Hunt** — optional; schedule once there's a custom domain and a few testimonials.
+6. **Product Hunt** — optional; schedule once checkout is live and there are a few testimonials (a dedicated `printfit.app` domain would also help here).
 7. **Local makerspaces / libraries with 3D printers** — a one-page printable flyer (QR code
    to the generator) could drive steady niche traffic.
 
@@ -65,7 +65,7 @@ community standing. Do them in this order after connecting checkout/domain:
 > no uploads, no server. I also added a mesh-repair pass so the exported STLs are watertight
 > rather than leaving the T-junctions you sometimes get from CSG booleans.
 >
-> Free, no signup: https://breckenedge.github.io/printfit/
+> Free, no signup: https://www.breckenridge.dev/printfit/
 >
 > There's a $9 one-time Pro tier (stepped row heights + finger scoop + commercial-use
 > license) that funds the next generators, but the core tool is fully usable for free.
@@ -87,7 +87,7 @@ community standing. Do them in this order after connecting checkout/domain:
 >   booleans kept leaving T-junctions)
 > - Presets for desk / kitchen / bathroom / garage; shareable URL for exact setups
 >
-> Free here: https://breckenedge.github.io/printfit/ (if links aren't allowed, it's
+> Free here: https://www.breckenridge.dev/printfit/ (if links aren't allowed, it's
 > "DrawerFit" — happy to DM it). Print one bin first to check your printer's fit — defaults
 > are 1.5 mm between bins and 2 mm top clearance.
 >
@@ -102,7 +102,7 @@ community standing. Do them in this order after connecting checkout/domain:
 > 3D preview, dividers, finger scoops, stepped rows, watertight STLs, ZIP export. All in your
 > browser, free, no signup.
 >
-> https://breckenedge.github.io/printfit/ #3Dprinting #maker
+> https://www.breckenridge.dev/printfit/ #3Dprinting #maker
 
 ### Short reply hook (for "how do I organize this drawer?" threads)
 
@@ -138,7 +138,7 @@ roundups that accept free tool submissions (e.g. "show HN" follow-ups, maker new
 | Day | Action |
 |---|---|
 | 0 (live) | Repo + Pages + sitemap + IndexNow + OG card (done). Verify site & downloads. |
-| 1–2 (human) | Connect checkout; buy domain + CNAME; update URLs; send an early-access note to any interested friends. |
+| 1–2 (human) | Connect checkout; optionally buy `printfit.app` as a dedicated domain; send an early-access note to any interested friends. |
 | 2–4 | Publish 1–2 sample bins on Printables/MakerWorld with a link. Show HN. Reply to every comment. |
 | 4–7 | Reddit posts (staggered, follow subreddit rules); X/Bluesky thread. |
 | Week 2 | Review metrics; fix the top friction point; ship one SEO page. |
