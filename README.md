@@ -72,7 +72,7 @@ drawer measurements ──► normalizeParams() ──► computeLayout()
   outlines built point-by-point, extruded, subtracted/union'd.
 - **Preview:** [`three.js`](https://threejs.org/) with flat-shaded lighting and shadows.
 - **ZIP:** [`fflate`](https://github.com/101arrowz/fflate).
-- **Build:** [`esbuild`](https://esbuild.github.io/) bundles everything into `docs/`.
+- **Build:** [`esbuild`](https://esbuild.github.io/) bundles into `docs/` as ESM with code splitting — the entry is ~28 KB, JSCAD is its own chunk, and the three.js viewer loads lazily after first paint.
 - **Hosting:** GitHub Pages serving `docs/` at https://printfit.app/ (free, HTTPS; dedicated domain at Porkbun with WHOIS privacy and `support@printfit.app` forwarding; no server to maintain).
 
 ### Mesh repair

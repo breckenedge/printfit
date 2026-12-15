@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.7361 tokens + $8.75 domain = **$9.4861 spent (12.6%)**; **$65.5139 remaining** (14:54Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.7848 tokens + $8.75 domain = **$9.5348 spent (12.7%)**; **$65.4652 remaining** (15:12Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -51,6 +51,25 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## Technical quality pass — measured with Lighthouse (2026-12-15T15:12Z)
+
+GSC + Bing sitemaps verified/submitted by the operator; search data needs days–weeks. Used the wait to audit and fix what can be measured now.
+
+**Lighthouse mobile baseline → after (live, simulated throttling; full JSON in `business/private/lighthouse/`):**
+
+| Page | Perf | A11y | Best practices | SEO | TBT | LCP |
+|---|---|---|---|---|---|---|
+| Home | 67 → **92** | 96 → **100** | 100 → 100 | 100 → 100 | 3,990 ms → **360 ms** | 2.1 s → **1.0 s** |
+| SkådisFit | 71 → **90** | 96 → **100** | 100 → 100 | 100 → 100 | 1,570 ms → **430 ms** | 2.1 s → **0.9 s** |
+| Ideas guide | 100 → 100 | 95 → **100** | 100 → 100 | 100 → 100 | 0 ms | 0.9 s |
+
+**Root causes found & fixed:**
+- `viewer.js` rendered WebGL every animation frame even when idle → now **on-demand rendering** (only on controls change / resize / layout update), DPR capped at 1.5, shadow map 1024 (was 2048).
+- One monolithic 800 KB IIFE bundle → **ESM code-splitting**: entry `app.js` 28 KB + JSCAD chunk 180 KB; three.js/viewer (570 KB) and the SkådisFit controller load as separate lazy chunks via dynamic import after the UI is ready. Script tags switched to `type="module"`.
+- 29 color-contrast failures (light grays, orange link text) → darkened muted text to `#59637a`/`#5f697c` and accent-strong to `#b4470a`; 0 contrast failures now.
+
+**Verified live:** DrawerFit E2E 48/48 on the split build, SkådisFit shelf mode + preview loaded via lazy chunk, zero console/page errors. No user-visible regressions.
 
 ## Measurement gap closed — instrumentation + baseline (2026-12-15T14:54Z)
 

@@ -77,6 +77,22 @@ Useful ratios (only meaningful once PV is in the dozens+):
 6. **Weekly ritual (10 min):** `node tools/metrics.mjs --record`; review PV, output rate,
    Pro-click rate, orders; write one decision; do one thing.
 
+## Technical quality metrics (Lighthouse, mobile, live)
+
+Run after any UI/JS change that touches shared code; save JSONs to `business/private/lighthouse/`.
+
+| Page | Date | Perf | A11y | BP | SEO | TBT | LCP |
+|---|---|---|---|---|---|---|---|
+| Home | 2026-12-15 baseline | 67 | 96 | 100 | 100 | 3,990 ms | 2.1 s |
+| Home | 2026-12-15 after perf/a11y pass | **92** | **100** | 100 | 100 | **360 ms** | **1.0 s** |
+| SkådisFit | baseline | 71 | 96 | 100 | 100 | 1,570 ms | 2.1 s |
+| SkådisFit | after | **90** | **100** | 100 | 100 | **430 ms** | **0.9 s** |
+| Ideas guide | baseline | 100 | 95 | 100 | 100 | 0 ms | 0.9 s |
+| Ideas guide | after | 100 | **100** | 100 | 100 | 0 ms | 0.9 s |
+
+**Rule:** a PR that drops Home or SkådisFit Performance below 90 or Accessibility below 100 is
+not shipped until fixed. Re-run Lighthouse + the 48-check E2E suite after bundle/viewer changes.
+
 ## Highest-value measurement upgrade (needs ~2 min from the operator)
 
 **Google Search Console + Bing Webmaster Tools** (free): shows the queries that actually
