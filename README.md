@@ -81,11 +81,12 @@ signed volume, and agreement with the CAD volume across fixed and randomized par
 src/
   generator.js   geometry engine + mesh repair + STL/stat helpers (pure JS, runs in Node)
   viewer.js      three.js preview scene
+  skadis/        SkådisFit engine, viewer and page controller
   main.js        UI controller, URL/localStorage state, ZIP export, Pro modal
   license.js     offline ECDSA P-256 license verification
   config.js      site URL, checkout URL, Pro price
   styles.css     site styles (self-hosted fonts)
-site/            static HTML, favicon, robots.txt, sitemap.xml, OG template
+site/            static HTML (index, guides/, skadisfit/), favicon, robots.txt, sitemap.xml, OG template
 docs/            built site — this is what GitHub Pages serves
 samples/         ready-to-print example STLs
 tools/           build/test/QA/media/license/key scripts
@@ -102,6 +103,7 @@ npm run build      # bundle to docs/
 npm run serve      # http://localhost:4173
 npm test           # geometry/layout unit tests
 node tools/check-mesh.mjs       # watertightness + volume/orientation checks
+node tools/test-skadis.mjs      # SkådisFit geometry + STL watertightness checks
 node tools/qa-functional.mjs    # 48 headless-Chrome end-to-end checks (server must be running)
 node tools/make-media.mjs       # regenerate OG image + README screenshot (server running)
 node tools/make-samples.mjs     # regenerate sample STLs
@@ -143,7 +145,7 @@ link as soon as `checkoutUrl` is set in `src/config.js`. See
 ## Roadmap
 
 - Connect checkout (Polar / Gumroad / Lemon Squeezy) and automated key delivery.
-- **SkådisFit** — parametric IKEA Skådis pegboard hooks, shelves, and bins.
+- **SkådisFit Pro controls** — extra hook profiles, batch mode, and shelf/shelf-bracket generators.
 - **DeskFit** — under-desk drawers and mountable holders.
 - Multi-zone drawer layouts (mixed bin sizes in one drawer).
 - Inch units and print-profile presets (nozzle-aware wall/floor suggestions).

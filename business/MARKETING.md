@@ -17,7 +17,8 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] “Try a sample STL” download on the homepage (`/samples/desk-drawer-bin-172x209x73mm.stl`).
 - [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
-- [ ] Next: SkådisFit generator + landing page; additional guides if search impressions appear.
+- [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS hook generator with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
+- [ ] Next: a Skådis print/mounting guide page if search impressions appear; more guides as data comes in.
 
 **Primary link:** https://printfit.app/
 **Assets:** `site/og.png` (1200×630 share card), `media/screenshot.png`, `site/og-preview.png`,
@@ -129,6 +130,8 @@ community standing. Do them in this order after connecting checkout/domain:
 ---
 
 ## SEO plan
+
+**SkådisFit keywords:** skadis hook generator · ikea skadis hook stl · custom skadis pegboard hooks · skadis shelf bracket stl · parametric skadis hook.
 
 **Primary keywords (landing page):** custom drawer organizer 3D print · drawer organizer
 generator · 3D printed drawer organizer · parametric drawer organizer · drawer dividers 3D

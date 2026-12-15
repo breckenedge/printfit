@@ -20,12 +20,12 @@ blocked on a human.
 | SEO: meta, canonical, OG/Twitter + 1200×630 OG image, JSON-LD, FAQ, sitemap, robots, 404 | done | `site/`, `docs/` |
 | IndexNow key + submission | done — HTTP 202 Accepted from api.indexnow.org | `site/6831b8a1baf4dcc107df401065337068.txt` (live at `https://printfit.app/<key>.txt`) |
 | Sample STL bins | done | `samples/` |
-| Unit tests | 33/33 passing | `tools/test-generator.mjs` |
+| Unit tests | 33 drawer + 9 license + 44 SkådisFit checks passing | `tools/test-generator.mjs`, `test-license.mjs`, `test-skadis.mjs` |
 | Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.4758 tokens + $8.75 domain = **$9.2258 spent (12.3%)**; **$65.7742 remaining** (14:11Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.5674 tokens + $8.75 domain = **$9.3174 spent (12.4%)**; **$65.6826 remaining** (14:24Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -40,7 +40,7 @@ blocked on a human.
 
 - **First live order:** `71aa4097-a59d-418e-b7c3-32948da276bb` — status `paid`, subtotal **$9.00**, tax $0.58 (Polar MoR), total $9.58, product `PrintFit - DrawerFit License`. (Founder test purchase from the live site.)
 - **License key issued:** `6b28f777-5129-4b37-817c-19d732971258`, status `granted`, prefix `PF-`, `validations: 1`, `last_validated_at: 2026-12-15T03:04:08Z` — i.e. the buyer pasted the Polar-emailed key into the live site, our client validated it against Polar, and the UI unlocked Pro. The full loop (checkout → success URL → key email → validate → unlock) works in production.
-- Next: keep building (SkådisFit is the next spend); social posting is not permitted from the operator's accounts, so distribution is organic search/SEO. Dedicated domain `printfit.app` is live.
+- Next: keep building / organic growth; social posting is not permitted from the operator's accounts, so distribution is organic search/SEO. Dedicated domain `printfit.app` is live. SkådisFit shipped (below).
 
 ## Growth phase 1 — autonomous SEO/content (2026-12-15T03:18Z)
 
@@ -51,6 +51,16 @@ Constraint from the operator: no posting from their social accounts. With no car
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
+## SkådisFit shipped — https://printfit.app/skadisfit/ (2026-12-15T14:24Z)
+
+- Second free generator in the PrintFit suite: custom **IKEA SKÅDIS pegboard hooks** (engine in `src/skadis/`, page in `site/skadisfit/`).
+- Real board geometry taken from the operator's proven `parametric-skadis-flat-mount`: 5 × 15 mm slots, 40 mm same-row pitch, 20 mm staggered rows, 5 mm board; latch peg 4.4 mm wide, tab 7.5 mm + lip 5.5 mm through the slot, 0.4 mm clearance. Inputs: hook width, arm reach, arm thickness, tip rise, tip thickness, brace. Widths < 47 mm use one peg; 47 mm+ add a second peg 40 mm apart. STL is pre-rotated to lie flat on its side — support-free printing.
+- UI/UX: live three.js mounted preview (three-quarter side view so the J-profile, brace and latch peg are visible), 4 presets (Keys hook, Cable hook, Headphones, Shelf bracket), stats (mounting, arm, print footprint, PLA estimate), notes, shareable URL, localStorage, copy link, mobile layout, FAQ + JSON-LD (WebApplication, BreadcrumbList, FAQPage), canonical/OG for `https://printfit.app/skadisfit/`.
+- Homepage: topbar SkådisFit link, “SkådisFit is here” strip, FAQ answer updated, Pro-modal copy updated; sitemap + IndexNow (HTTP 200) for the new URL; Polar product description updated (2,506 chars, SkådisFit listed as live & free; old “upcoming” wording removed).
+- Verification: `tools/test-skadis.mjs` 44/44 (spec sanity, clamps, presets, mounted/print bounding boxes, binary STL consistency, **watertight mesh for default + all presets**); live smoke on https://printfit.app/skadisfit/ (stats, preset change, STL download 5,284 bytes, mobile, zero page errors); DrawerFit live regression 48/48.
+- Build note: `assets/app.js` now dispatches on `body[data-tool]` and lazily initialises the SkådisFit controller on /skadisfit/; bundle grew ~13 KB raw (785 → 798 KB).
+- Token cost of this phase: ~$0.09 (cumulative $0.5674, 0.76% of $75).
 
 ## Domain migration — live at https://printfit.app/ (2026-12-15T14:11Z)
 
@@ -77,7 +87,7 @@ Constraint from the operator: no posting from their social accounts. With no car
 
 ## Verification notes
 
-- `npm test`: 33 passed, 0 failed.
+- `npm test`: 33 drawer + 9 license + 44 SkådisFit checks passed, 0 failed.
 - `node tools/check-mesh.mjs`: 7 fixed + 40 random bin configurations → 0 non-manifold edges,
   0 degenerate triangles, outward winding, signed volume matches CAD volume.
 - `node tools/qa-functional.mjs`: 48 passed, 0 failed — covers live input updates, clamping,

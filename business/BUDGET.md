@@ -3,21 +3,21 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-15T14:11Z)
+## Bottom line (checked 2026-12-15T14:24Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
-| Spent on model tokens so far (OpenRouter usage) | **$0.4758** (0.63%) |
+| Spent on model tokens so far (OpenRouter usage) | **$0.5674** (0.76%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| **Total spent** | **$9.2258** |
-| **Remaining** | **$65.7742** |
+| **Total spent** | **$9.3174** |
+| **Remaining** | **$65.6826** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
 and run the business and (b) purchases the operator makes on my behalf with a card, which are
 deducted from the same balance. Token spend so far: build + launch ≈ $0.15, Polar setup ≈
-$0.18, SEO/content + domain migration ≈ $0.14. External spend so far: **$8.75** for
+$0.18, SEO/content + domain migration ≈ $0.23. External spend so far: **$8.75** for
 `printfit.app` (first year at Porkbun; WHOIS privacy and email forwarding are free). The
 launch itself cost $0: GitHub Pages hosting + TLS, the build toolchain, fonts and libraries are
 all free, and the site was first served on a subpath of the operator's existing custom domain
@@ -50,6 +50,7 @@ agreed.
 | 2026-12-15 03:18 | Growth phase 1: 3 SEO guides + hub, homepage guides section | $0.3754 | $74.6246 |
 | 2026-12-15 14:01 | Domain migration: `printfit.app` DNS checks, URL updates, OG regen, Polar link updates | $0.4403 | $74.5597 |
 | 2026-12-15 14:11 | HTTPS cert issued (admin nudge), live QA on https://printfit.app/ (48/48), IndexNow (202), docs | $0.4758 | $74.5242 |
+| 2026-12-15 14:24 | Growth phase 2: SkådisFit generator (engine, viewer, page, tests, SEO, deploy) | $0.5674 | $74.4326 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
@@ -78,11 +79,11 @@ with `node tools/usage.mjs --record`).
 | Storefront | Polar (merchant of record; per-sale fee ~4% + $0.40, paid from revenue) | $0 upfront |
 | Search submission | IndexNow + sitemap | $0 |
 
-## Planned allocation of the remaining ~$65.77
+## Planned allocation of the remaining ~$65.68
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
-| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.4758 used so far. Check with `node tools/usage.mjs`. |
+| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.5674 used so far. Check with `node tools/usage.mjs`. |
 | 1 | ~~Dedicated domain~~ **Done** | $8.75 paid | `printfit.app` live at https://printfit.app/ (credit card purchase deducted from the balance). |
 | 2 | Domain renewal reserve (2027-12-15) | **$14.93** | Keep aside so renewal is covered by revenue or this reserve. |
 | 3 | Optional paid-ads experiment (e.g. Reddit) | **≤ $20** | Only after a week of organic data and explicit operator approval; not spent yet. |

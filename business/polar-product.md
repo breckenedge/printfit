@@ -19,7 +19,7 @@ WHAT YOU GET WITH PRO
 • Stepped row heights — give each row its own height (for example a low 50 mm front row and a tall 88 mm back row) so everything stays visible and easy to grab. Bins in each row are generated at that row's height.
 • Finger scoop — adds a curved notch to the front wall of every bin, perfect for scooping screws, clips, cutlery and stationery.
 • Commercial-use license — sell the organizers you print, or use them in your workshop or business. The free tier is for personal use.
-• Every future Pro feature and generator — including the upcoming SkådisFit IKEA Skådis pegboard generator and new DrawerFit controls. One payment, no subscription.
+• Every future Pro feature and generator — including new DrawerFit controls and Pro features for SkådisFit (the IKEA SKÅDIS pegboard hook generator, free today). One payment, no subscription.
 
 WHAT STAYS FREE
 The DrawerFit core generator stays free: custom-fit bin sizing, columns and rows, dividers, wall/floor/corner radius controls, live 3D preview, presets, shareable setup links, and unlimited STL and ZIP downloads.
