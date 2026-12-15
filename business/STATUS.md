@@ -18,14 +18,14 @@ blocked on a human.
 | Early-access CTA (works now, no payment account needed) | done | GitHub issue pre-fill in `src/config.js` |
 | Checkout-ready switch (`checkoutUrl`) | done | `src/config.js`, [PAYMENTS.md](PAYMENTS.md) |
 | SEO: meta, canonical, OG/Twitter + 1200×630 OG image, JSON-LD, FAQ, sitemap, robots, 404 | done | `site/`, `docs/` |
-| IndexNow key + submission | done — HTTP 202 Accepted from api.indexnow.org | `site/6831b8a1baf4dcc107df401065337068.txt` (live at `/printfit/<key>.txt`) |
+| IndexNow key + submission | done — HTTP 202 Accepted from api.indexnow.org | `site/6831b8a1baf4dcc107df401065337068.txt` (live at `https://printfit.app/<key>.txt`) |
 | Sample STL bins | done | `samples/` |
 | Unit tests | 33/33 passing | `tools/test-generator.mjs` |
 | Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.1543 on model tokens (0.21%); $0 external; **$74.8457 remaining** | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.4403 tokens + $8.75 domain = **$9.1903 spent (12.3%)**; **$65.8097 remaining** (14:01Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -40,13 +40,13 @@ blocked on a human.
 
 - **First live order:** `71aa4097-a59d-418e-b7c3-32948da276bb` — status `paid`, subtotal **$9.00**, tax $0.58 (Polar MoR), total $9.58, product `PrintFit - DrawerFit License`. (Founder test purchase from the live site.)
 - **License key issued:** `6b28f777-5129-4b37-817c-19d732971258`, status `granted`, prefix `PF-`, `validations: 1`, `last_validated_at: 2026-12-15T03:04:08Z` — i.e. the buyer pasted the Polar-emailed key into the live site, our client validated it against Polar, and the UI unlocked Pro. The full loop (checkout → success URL → key email → validate → unlock) works in production.
-- Next: launch posts from the operator's accounts (copy in [MARKETING.md](MARKETING.md)); optional dedicated domain; keep building (SkådisFit / SEO pages).
+- Next: keep building (SkådisFit is the next spend); social posting is not permitted from the operator's accounts, so distribution is organic search/SEO. Dedicated domain `printfit.app` is live.
 
 ## Growth phase 1 — autonomous SEO/content (2026-12-15T03:18Z)
 
 Constraint from the operator: no posting from their social accounts. With no card either, the only spendable budget is the OpenRouter credit → spent ~$0.04 of tokens on account-free distribution:
 
-- New **guides hub** (`/printfit/guides/`) and three guides: how to measure a drawer, drawer-organizer tolerances (gap/clearance), and best print settings (PLA vs PETG). Each has its own title/description/canonical/OG, Article + Breadcrumb JSON-LD, an inline measuring diagram, cross-links, and a CTA into the generator.
+- New **guides hub** (`/guides/`) and three guides: how to measure a drawer, drawer-organizer tolerances (gap/clearance), and best print settings (PLA vs PETG). Each has its own title/description/canonical/OG, Article + Breadcrumb JSON-LD, an inline measuring diagram, cross-links, and a CTA into the generator.
 - Homepage: new “Get the fit right the first time” guides section, Guides footer link, and a **“Try a sample STL”** download link (sample files copied to `docs/samples/`).
 - `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
@@ -57,20 +57,12 @@ Constraint from the operator: no posting from their social accounts. With no car
 1. ~~Connect a checkout~~ **DONE (human-created Polar product, wired by me):** product
    "PrintFit - DrawerFit License" at $9 one-time with a License keys benefit. Buy button opens
    `https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV`; Success URL
-   `…/printfit/?pro=success` auto-opens the unlock dialog; Polar keys are validated against
-   Polar's public endpoint (org `fe16d2ce-…`, benefit `ef8a43f0-…`). Remaining: a real test
-   purchase to confirm the emailed key unlocks Pro (needs the human's payment/email).
-2. **Dedicated domain (optional):** the site is already live on a real HTTPS custom domain —
-   `https://printfit.app/` — served by GitHub Pages through the account's
-   existing `breckenridge.dev` custom domain (`breckenedge.github.io/printfit/` 301-redirects
-   there). A dedicated `printfit.app` (~$14, unregistered at session time) is therefore an
-   optional brand upgrade, not a launch blocker.
-   No DNS steps are needed now; the optional move is documented in [BUDGET.md](BUDGET.md).
-3. **Post launch content** from real accounts (HN, Reddit, X, Printables/MakerWorld). Copy is
-   ready in [MARKETING.md](MARKETING.md); posting needs logged-in community accounts and is
-   subject to each community's self-promotion rules. IndexNow + GitHub + sitemap run
-   automatically.
-4. ~~First real sale / test purchase~~ **DONE** — first paid order + Polar-issued key validated by the live app (see above). Remaining: launch posts from the operator's accounts, optional dedicated domain, ongoing support.
+   `https://printfit.app/?pro=success` auto-opens the unlock dialog; Polar keys are validated
+   against Polar's public endpoint (org `fe16d2ce-…`, benefit `ef8a43f0-…`). Verified: first
+   order paid + emailed `PF-…` key validated by the live app.
+2. ~~Dedicated domain~~ **DONE (2026-12-15):** operator bought `printfit.app` at Porkbun ($8.75 first year, WHOIS privacy, email forwarding `support@printfit.app → aaronbreckenridge@gmail.com`) and added the DNS records (apex A/AAAA → GitHub Pages, `www` CNAME → `breckenedge.github.io`). I migrated the site: `site/CNAME`, Pages custom domain, all URLs in app/SEO/sitemap/robots/guides/OG/README/docs, Polar checkout-link success/return URLs (`https://printfit.app/?pro=success` / `https://printfit.app/`) and product description. See [BUDGET.md](BUDGET.md).
+3. **Community/social posting** — not permitted from the operator's social accounts (explicit instruction). The social copy in [MARKETING.md](MARKETING.md) is retained only in case that changes. Distribution is therefore organic search (guides + generator), IndexNow, GitHub, shareable setup URLs and sample STLs. No paid ads.
+4. ~~First real sale / test purchase~~ **DONE** — first paid order + Polar-issued key validated by the live app (see above). Remaining: ongoing support and organic growth (next build: SkådisFit).
 5. **Analytics** — intentionally not added at launch to keep the "no tracking" promise; plan
    in [METRICS.md](METRICS.md).
 
@@ -88,7 +80,7 @@ Constraint from the operator: no posting from their social accounts. With no car
   clipped UI, no missing fonts.
 - Live site verified over HTTPS at `https://printfit.app/`: the full 48-check E2E suite passed against production (including real ZIP/STL downloads, Pro unlock, and mobile), with zero console errors.
 - `npm audit`: 0 vulnerabilities (fflate bumped to 0.8.4).
-- IndexNow submission accepted (HTTP 202). HTTP→HTTPS/apex routing is inherited from the existing `breckenridge.dev` Pages setup.
+- IndexNow submission accepted (HTTP 202). The site now runs on its own domain `printfit.app` (Porkbun DNS → GitHub Pages; see domain migration below).
 
 ## Known limitations / honest notes
 

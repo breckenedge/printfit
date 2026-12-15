@@ -11,10 +11,10 @@ shareable generator URLs, sample STLs. No paid ads: no payment instrument exists
 spendable balance is the OpenRouter credit, allocated to product/content tokens (see BUDGET.md).
 
 ### Done autonomously in growth phase 1
-- [x] Guide hub + 3 SEO guides live: `/printfit/guides/`, `how-to-measure-a-drawer.html`,
+- [x] Guide hub + 3 SEO guides live: `/guides/`, `how-to-measure-a-drawer.html`,
       `drawer-organizer-tolerance-guide.html`, `best-3d-print-settings-drawer-organizers.html`.
 - [x] Homepage guides section + internal links + Guides footer link.
-- [x] “Try a sample STL” download on the homepage (`/printfit/samples/desk-drawer-bin-172x209x73mm.stl`).
+- [x] “Try a sample STL” download on the homepage (`/samples/desk-drawer-bin-172x209x73mm.stl`).
 - [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
 - [ ] Next: SkådisFit generator + landing page; additional guides if search impressions appear.
@@ -29,7 +29,7 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 
 - [x] GitHub repo `breckenedge/printfit` with README, screenshot, MIT license, topics,
       description, and a pre-filled early-access issue link.
-- [x] GitHub Pages deployment at `https://printfit.app/` (HTTPS, free, via the account's existing `breckenridge.dev` custom domain; the `breckenedge.github.io/printfit/` URL 301-redirects there). Use the `printfit.app/` link everywhere.
+- [x] GitHub Pages deployment at **`https://printfit.app/`** (HTTPS, free; dedicated domain bought at Porkbun with WHOIS privacy, email forwarding `support@printfit.app`; the `breckenedge.github.io/printfit/` URL 301-redirects there). Use the `https://printfit.app/` link everywhere.
 - [x] SEO: title/description targeting "drawer organizer generator / custom 3D printed drawer
       organizer"; canonical; Open Graph + Twitter card with custom OG image; JSON-LD
       `WebApplication`; 8-item FAQ targeting real queries; semantic headings; sitemap.xml;

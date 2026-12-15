@@ -11,7 +11,7 @@ turns a drawer's inside measurements into a set of print-ready 3D-printable orga
 that fit to the millimetre — free, with no signup. A one-time **$9 Pro** license adds
 advanced controls (stepped row heights, finger scoop) and a commercial-use license.
 
-- **Live product:** https://printfit.app/ (GitHub Pages, served under the existing `breckenridge.dev` custom domain)
+- **Live product:** https://printfit.app/ (GitHub Pages, dedicated domain at Porkbun, HTTPS)
 - **Source:** https://github.com/breckenedge/printfit
 - **Category:** consumer maker tools / digital goods (STL generators)
 - **Business model:** freemium, one-time purchase, ~99% gross margin
@@ -104,7 +104,7 @@ small suite moat ("tools that make things fit") rather than a single model.
 | Price | $9 one-time (USD) |
 | Marginal cost per sale | ~$0.45–$0.90 in payment/MoR fees (Polar ~4%+40¢; Gumroad flat 10%) |
 | Contribution margin | ~$8.10–$8.55 (~90–95%) |
-| Fixed costs | $0 today (GitHub Pages under the existing `breckenridge.dev` custom domain, no backend); optional dedicated domain ~$14/yr |
+| Fixed costs | **$8.75** first-year domain (`printfit.app` at Porkbun; renews $14.93/yr from 2027-12-15) + $0 hosting (GitHub Pages), $0 backend |
 | Break-even | Immediate — fixed costs are $0; one sale would cover an optional dedicated domain for a year |
 | Payback | Immediate |
 
@@ -149,7 +149,7 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 - Built and verified the complete DrawerFit product (33 unit tests, 48 E2E browser checks,
   mesh integrity across fixed + 40 random configs).
 - Pro gating + offline ECDSA license system + key issuance tool.
-- Deployed live on GitHub Pages at `https://printfit.app/` (inherits the existing account custom domain; the github.io URL 301-redirects there); SEO/meta/OG/sitemap/robots in place; IndexNow submitted.
+- Deployed live on GitHub Pages at **https://printfit.app/** (dedicated domain at Porkbun, WHOIS privacy, support@printfit.app forwarding; the github.io URL 301-redirects there); SEO/meta/OG/sitemap/robots/guides in place; IndexNow submitted.
 - Free infrastructure only; external spend $0. Token spend for the build + launch: **$0.154 of the $75 OpenRouter credit** (0.21%, checked via the key usage endpoint), $74.85 remaining (see [BUDGET.md](BUDGET.md)).
 - Business plan, budget, payments playbook, marketing kit, metrics plan.
 
@@ -157,7 +157,7 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 
 **Next 30 days (needs a human with payment/posting access):**
 - Connect checkout + automated key delivery (10 minutes with [PAYMENTS.md](PAYMENTS.md)).
-- Optional: buy `printfit.app` (~$14) as a dedicated domain for launch posts (the site is already live on `printfit.app/`).
+- ~~Buy `printfit.app`~~ **Done** — dedicated domain bought by the operator for $8.75 and the site migrated (all URLs/checkout links updated).
 - Post launch threads/posts; respond to feedback.
 - Ship `SkådisFit` generator if DrawerFit shows pull.
 - Add privacy-friendly analytics and set up a weekly metrics review.
