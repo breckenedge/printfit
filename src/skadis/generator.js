@@ -1,15 +1,14 @@
 /*
  * PrintFit / SkådisFit — geometry engine
  *
- * Generates a printable IKEA SKÅDIS hook: a back plate with a proven latch
- * hook (profile taken from the operator's parametric-skadis-flat-mount, which
- * uses the real board geometry: 5 x 15 mm slots, 40 mm column pitch, 20 mm
- * row pitch with a 20 mm stagger; board thickness 5 mm), plus a configurable
- * J-arm and optional brace.
+ * Generates printable IKEA SKÅDIS accessories: a J-hook or a small shelf.
+ * Both share a back plate and the proven latch-hook profile from the
+ * operator's parametric-skadis-flat-mount (real board geometry: 5 x 15 mm
+ * slots, 40 mm column pitch, 20 mm row pitch with a 20 mm stagger, 5 mm board).
  *
- * Mounted coordinates (as previewed): x = hook width, y = up, z = toward the
- * board (plate back at z = T, latch hook up to z2, arm projects to -z).
- * Print coordinates (STL export): rotate so the side face lies on the bed,
+ * Mounted coordinates (as previewed): x = width, y = up, z = toward the board
+ * (plate back at z = T, latch pegs up to z2, accessory projects toward -z).
+ * Print coordinates (STL export): rotated so the side face lies on the bed,
  * profile flat, width becomes height — no supports needed.
  */
 import jscad from '@jscad/modeling'
@@ -38,8 +37,9 @@ export const SKADIS = {
   plateH: 24,
   armY: 13,
   hookYb: 8,
-  twoPegMinWidth: 47,
 }
+
+/* ------------------------------- hooks ------------------------------- */
 
 export const DEFAULTS = {
   width: 20,
@@ -54,15 +54,8 @@ export const PRESETS = [
   { id: 'keys', name: 'Keys hook', hint: 'Short hook for keys, lanyards and small tools', values: { width: 18, projection: 32, armThickness: 7, tipRise: 14, tipThickness: 5, brace: 0 } },
   { id: 'cables', name: 'Cable hook', hint: 'Tall tip for coiled cables', values: { width: 16, projection: 30, armThickness: 6, tipRise: 22, tipThickness: 4, brace: 0 } },
   { id: 'headphones', name: 'Headphones', hint: 'Wider, deeper hook with a brace', values: { width: 26, projection: 58, armThickness: 9, tipRise: 28, tipThickness: 7, brace: 6 } },
-  { id: 'shelf', name: 'Shelf bracket', hint: 'Two pegs 40 mm apart — use two as shelf brackets', values: { width: 72, projection: 65, armThickness: 12, tipRise: 20, tipThickness: 8, brace: 5 } },
+  { id: 'shelf', name: 'Shelf bracket', hint: 'Two pegs 40 mm apart — pair with a board or shelf', values: { width: 72, projection: 65, armThickness: 12, tipRise: 20, tipThickness: 8, brace: 5 } },
 ]
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-const num = (v, fb) => {
-  const n = typeof v === 'number' ? v : parseFloat(v)
-  return Number.isFinite(n) ? n : fb
-}
-const r1 = (v) => Math.round(v * 10) / 10
 
 export const LIMITS = {
   width: [14, 120],
@@ -71,6 +64,52 @@ export const LIMITS = {
   tipRise: [2, 45],
   tipThickness: [3, 12],
   brace: [0, 30],
+}
+
+/* ------------------------------- shelves ------------------------------- */
+
+export const SHELF_DEFAULTS = {
+  width: 72,
+  depth: 80,
+  shelfTop: 50,
+  floorThickness: 4,
+  lipHeight: 12,
+  lipThickness: 4,
+  brace: 10,
+}
+
+export const SHELF_PRESETS = [
+  { id: 'shelf-small', name: 'Small shelf', hint: 'One or two pegs — keys, figures, small plants', values: { width: 72, depth: 70, shelfTop: 50, floorThickness: 4, lipHeight: 12, lipThickness: 4, brace: 10 } },
+  { id: 'shelf-wide', name: 'Wide shelf', hint: 'Four pegs across for heavier or wider loads', values: { width: 152, depth: 100, shelfTop: 60, floorThickness: 5, lipHeight: 14, lipThickness: 5, brace: 16 } },
+  { id: 'shelf-ledge', name: 'Display ledge', hint: 'Narrow shelf with a tall front lip', values: { width: 72, depth: 50, shelfTop: 40, floorThickness: 4, lipHeight: 28, lipThickness: 4, brace: 8 } },
+]
+
+export const SHELF_LIMITS = {
+  width: [24, 200],
+  depth: [30, 160],
+  shelfTop: [20, 140],
+  floorThickness: [3, 10],
+  lipHeight: [0, 40],
+  lipThickness: [3, 8],
+  brace: [0, 40],
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const num = (v, fb) => {
+  const n = typeof v === 'number' ? v : parseFloat(v)
+  return Number.isFinite(n) ? n : fb
+}
+const r1 = (v) => Math.round(v * 10) / 10
+
+/**
+ * Latch-peg x positions for a given width. Pegs sit in one slot row, 40 mm
+ * apart, centred on the accessory: 1 peg under 47 mm, 2 pegs at 47 mm,
+ * a third from 87 mm, a fourth from 127 mm, etc. (max 5).
+ */
+export function pegPositions(width) {
+  const n = Math.max(1, Math.min(5, 1 + Math.floor((width / 2 - 3.5) / (SKADIS.colPitch / 2))))
+  const span = (n - 1) * SKADIS.colPitch
+  return Array.from({ length: n }, (_, i) => -span / 2 + i * SKADIS.colPitch)
 }
 
 /** Clamp raw input (numbers or strings) into a valid hook spec. */
@@ -98,11 +137,42 @@ export function normalizeParams(raw = {}) {
     p.brace = r1(maxBrace)
     notes.push('Brace shortened so it stays inside the plate and arm.')
   }
-  const twoPegs = p.width >= S.twoPegMinWidth
-  p.pegs = twoPegs ? 2 : 1
-  p.pegSpan = twoPegs ? S.colPitch : 0
+  const pegXs = pegPositions(p.width)
+  p.pegs = pegXs.length
+  p.pegXs = pegXs
+  p.pegSpan = (p.pegs - 1) * S.colPitch
   return { params: p, notes }
 }
+
+/** Clamp raw input into a valid shelf spec. */
+export function normalizeShelfParams(raw = {}) {
+  const notes = []
+  const S = SKADIS
+  const p = {}
+  for (const key of Object.keys(SHELF_LIMITS)) {
+    const lim = SHELF_LIMITS[key]
+    p[key] = r1(clamp(num(raw[key], SHELF_DEFAULTS[key]), lim[0], lim[1]))
+  }
+  // Keep at least 8 mm of shelf in front of the lip.
+  if (p.lipThickness > p.depth - 8) {
+    p.lipThickness = r1(Math.max(SHELF_LIMITS.lipThickness[0], p.depth - 8))
+    notes.push('Lip thickness reduced to keep at least 8 mm of shelf.')
+  }
+  // Gusset under the shelf must stay above the plate bottom and inside the shelf.
+  const sb = p.shelfTop - p.floorThickness
+  const maxBrace = Math.max(0, Math.min(sb - 1, p.depth - p.lipThickness, SHELF_LIMITS.brace[1]))
+  if (p.brace > maxBrace) {
+    p.brace = r1(maxBrace)
+    notes.push('Brace shortened so it stays inside the plate and shelf.')
+  }
+  const pegXs = pegPositions(p.width)
+  p.pegs = pegXs.length
+  p.pegXs = pegXs
+  p.pegSpan = (p.pegs - 1) * S.colPitch
+  return { params: p, notes }
+}
+
+/* ------------------------------ geometry ------------------------------ */
 
 /** Closed polygon with counter-clockwise winding. */
 function poly(points) {
@@ -116,52 +186,13 @@ function poly(points) {
   return geoms2.fromPoints(pts)
 }
 
-/** Build the hook in mounted orientation (y up, z toward the board). */
-export function buildSkadisHook(raw) {
-  const { params: p } = normalizeParams(raw)
+/** Latch-peg profile points in (z, y) for a tab resting at height yb. */
+function latchProfile(yb) {
   const S = SKADIS
   const T = S.plateT
-  const W = p.width
-
-  // Back plate
-  const plate = primitives.cuboid({ size: [W, S.plateH, T], center: [0, S.plateH / 2, T / 2] })
-  const pieces = [plate]
-
-  // Arm + upturned tip: profile in (u = outward, v = height), extruded along width.
-  const y0 = S.armY - p.armThickness / 2
-  const y1 = S.armY + p.armThickness / 2
-  const P = p.projection
-  const tt = p.tipThickness
-  const armPts = [
-    [0, y0],
-    [P, y0],
-    [P, y0 + p.tipRise],
-    [P - tt, y0 + p.tipRise],
-    [P - tt, y1],
-    [0, y1],
-  ]
-  const armBase = extrusions.extrudeLinear({ height: W }, poly(armPts))
-  // (u, v, w) -> (x = w - W/2, y = v, z = -u)
-  const arm = transforms.translate([-W / 2, 0, 0], transforms.rotateY(Math.PI / 2, armBase))
-  pieces.push(arm)
-
-  // Optional triangular brace under the arm
-  if (p.brace > 0.05) {
-    const b = p.brace
-    const bracePts = [
-      [0, y0],
-      [b, y0],
-      [0, y0 - b],
-    ]
-    const braceBase = extrusions.extrudeLinear({ height: W }, poly(bracePts))
-    pieces.push(transforms.translate([-W / 2, 0, 0], transforms.rotateY(Math.PI / 2, braceBase)))
-  }
-
-  // Latch hooks — profile from the proven skadis_flat_mount design, in (z, y).
   const z1 = T + S.gap
   const z2 = z1 + S.lipT
-  const yb = S.hookYb
-  const hookPts = [
+  return [
     [T - 0.01, yb],
     [T - 0.01, yb + S.tabH + 1],
     [T + 1, yb + S.tabH],
@@ -173,37 +204,152 @@ export function buildSkadisHook(raw) {
     [z1, yb - S.lipCatch],
     [z1, yb],
   ]
-  const pegXs = p.pegs === 2 ? [-S.colPitch / 2, S.colPitch / 2] : [0]
+}
+
+/** Extrude a profile drawn in (u = outward, v = height) across the full width. */
+function profileExtrude(points, width) {
+  const base = extrusions.extrudeLinear({ height: width }, poly(points))
+  // (u, v, w) -> (x = w - W/2, y = v, z = -u)
+  return transforms.translate([-width / 2, 0, 0], transforms.rotateY(Math.PI / 2, base))
+}
+
+/** Latch pegs at the given x positions, attached behind the plate. */
+function addLatches(pieces, pegXs, yb) {
+  const S = SKADIS
   for (const xPeg of pegXs) {
-    const base = extrusions.extrudeLinear({ height: S.tabW }, poly(hookPts))
+    const base = extrusions.extrudeLinear({ height: S.tabW }, poly(latchProfile(yb)))
     // (u, v, w) -> (x = -w, y = v, z = u); centre on xPeg
-    const hook = transforms.translate([xPeg + S.tabW / 2, 0, 0], transforms.rotateY(-Math.PI / 2, base))
-    pieces.push(hook)
+    pieces.push(transforms.translate([xPeg + S.tabW / 2, 0, 0], transforms.rotateY(-Math.PI / 2, base)))
+  }
+}
+
+/** Build a J-hook in mounted orientation (y up, z toward the board). */
+export function buildSkadisHook(raw) {
+  const { params: p } = normalizeParams(raw)
+  const S = SKADIS
+  const T = S.plateT
+  const W = p.width
+
+  const pieces = [primitives.cuboid({ size: [W, S.plateH, T], center: [0, S.plateH / 2, T / 2] })]
+
+  // Arm + upturned tip
+  const y0 = S.armY - p.armThickness / 2
+  const y1 = S.armY + p.armThickness / 2
+  const P = p.projection
+  const tt = p.tipThickness
+  pieces.push(
+    profileExtrude(
+      [
+        [0, y0],
+        [P, y0],
+        [P, y0 + p.tipRise],
+        [P - tt, y0 + p.tipRise],
+        [P - tt, y1],
+        [0, y1],
+      ],
+      W,
+    ),
+  )
+
+  // Optional triangular brace under the arm
+  if (p.brace > 0.05) {
+    pieces.push(
+      profileExtrude(
+        [
+          [0, y0],
+          [p.brace, y0],
+          [0, y0 - p.brace],
+        ],
+        W,
+      ),
+    )
   }
 
+  addLatches(pieces, p.pegXs, S.hookYb)
   return booleans.union(...pieces)
 }
 
-/**
- * Print orientation: the side face lies on the bed (z = 0..width), the hook
- * profile is flat, so there are no overhangs and no supports are needed.
- */
-export function buildSkadisHookPrint(raw) {
-  const { params: p } = normalizeParams(raw)
-  const mounted = buildSkadisHook(raw)
-  return transforms.translate([0, 0, p.width / 2], transforms.rotateY(-Math.PI / 2, mounted))
+/** Build a shelf in mounted orientation (flat shelf projecting from a back plate). */
+export function buildSkadisShelf(raw) {
+  const { params: p } = normalizeShelfParams(raw)
+  const S = SKADIS
+  const T = S.plateT
+  const W = p.width
+  const Hp = p.shelfTop
+  const sb = Hp - p.floorThickness
+  const D = p.depth
+
+  const pieces = [primitives.cuboid({ size: [W, Hp, T], center: [0, Hp / 2, T / 2] })]
+
+  // Floor + optional front lip
+  const pts = [
+    [0, sb],
+    [D, sb],
+  ]
+  if (p.lipHeight > 0.05) {
+    pts.push([D, Hp + p.lipHeight], [D - p.lipThickness, Hp + p.lipHeight], [D - p.lipThickness, Hp])
+  } else {
+    pts.push([D, Hp])
+  }
+  pts.push([0, Hp])
+  pieces.push(profileExtrude(pts, W))
+
+  // Optional gusset under the shelf
+  if (p.brace > 0.05) {
+    pieces.push(
+      profileExtrude(
+        [
+          [0, sb],
+          [p.brace, sb],
+          [0, sb - p.brace],
+        ],
+        W,
+      ),
+    )
+  }
+
+  // Latch pegs sit near the top of the plate, just under the shelf
+  addLatches(pieces, p.pegXs, Hp - S.tabH - 4)
+  return booleans.union(...pieces)
 }
 
-/** Print-ready binary STL buffer, stats, and the normalized spec. */
+function toPrint(geom, width) {
+  // (x, y, z) -> (-z, y, x); shift so the width axis sits on z = 0
+  return transforms.translate([0, 0, width / 2], transforms.rotateY(-Math.PI / 2, geom))
+}
+
+/** Hook in print orientation (flat on its side, z = 0..width). */
+export function buildSkadisHookPrint(raw) {
+  const { params: p } = normalizeParams(raw)
+  return toPrint(buildSkadisHook(raw), p.width)
+}
+
+/** Shelf in print orientation (flat on its side, z = 0..width). */
+export function buildSkadisShelfPrint(raw) {
+  const { params: p } = normalizeShelfParams(raw)
+  return toPrint(buildSkadisShelf(raw), p.width)
+}
+
+/** Print-ready binary STL buffer, stats, and normalized spec for a hook. */
 export function buildSkadisStl(raw) {
   const { params, notes } = normalizeParams(raw)
   const printGeom = buildSkadisHookPrint(raw)
-  const buffer = geometryToStl(printGeom)
-  const stats = geometryStats(printGeom)
-  return { params, notes, buffer, stats }
+  return { params, notes, buffer: geometryToStl(printGeom), stats: geometryStats(printGeom) }
+}
+
+/** Print-ready binary STL buffer, stats, and normalized spec for a shelf. */
+export function buildSkadisShelfStl(raw) {
+  const { params, notes } = normalizeShelfParams(raw)
+  const printGeom = buildSkadisShelfPrint(raw)
+  return { params, notes, buffer: geometryToStl(printGeom), stats: geometryStats(printGeom) }
 }
 
 /** Short filename for a hook variant. */
 export function hookFilename(p) {
   return `skadisfit-hook-${p.width.toFixed(0)}x${p.projection.toFixed(0)}x${p.armThickness.toFixed(0)}mm-${p.pegs}peg.stl`
+}
+
+/** Short filename for a shelf variant. */
+export function shelfFilename(p) {
+  return `skadisfit-shelf-${p.width.toFixed(0)}x${p.depth.toFixed(0)}x${p.shelfTop.toFixed(0)}mm-${p.pegs}peg.stl`
 }

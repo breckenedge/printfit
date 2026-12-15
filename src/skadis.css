@@ -1,7 +1,42 @@
 /* SkådisFit page additions — layered on styles.css */
 
+.presets[hidden],
+#hookPane[hidden],
+#shelfPane[hidden] {
+  display: none;
+}
+
 .hero-compact {
   padding: 40px 0 26px;
+}
+
+.type-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 14px;
+  background: #efebe2;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.type-switch button {
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+.type-switch button:hover {
+  color: var(--ink);
+}
+.type-switch button.is-active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(16, 24, 39, 0.12), 0 0 0 1px rgba(16, 24, 39, 0.04);
 }
 
 .print-note {

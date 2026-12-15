@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SkådisFit — Custom IKEA SKÅDIS Pegboard Hook Generator (Free STL) | PrintFit</title>
-  <meta name="description" content="Generate print-ready hooks for IKEA SKÅDIS pegboards. Choose hook width, arm reach, upturned tip and brace — sized to the real 5 × 15 mm slot pattern, printed flat with no supports. Free, in your browser.">
+  <title>SkådisFit — Custom IKEA SKÅDIS Hook &amp; Shelf Generator (Free STL) | PrintFit</title>
+  <meta name="description" content="Generate print-ready IKEA SKÅDIS hooks and shelves. Pick width, reach or depth, heights and lips — sized to the real 5 × 15 mm slot pattern, printed flat with no supports. Free, in your browser.">
   <link rel="canonical" href="https://printfit.app/skadisfit/">
   <meta name="theme-color" content="#f7f5f0">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SkådisFit — custom hooks for IKEA SKÅDIS pegboards">
-  <meta property="og:description" content="Pick width, reach, tip and brace; download a print-ready STL. Real SKÅDIS slot geometry, prints flat, no supports. Free.">
+  <meta property="og:title" content="SkådisFit — custom hooks and shelves for IKEA SKÅDIS pegboards">
+  <meta property="og:description" content="Hooks or shelves, sized to the real SKÅDIS slot pattern. Live 3D preview, print-ready STL, no supports, free.">
   <meta property="og:url" content="https://printfit.app/skadisfit/">
   <meta property="og:image" content="https://printfit.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
         "url": "https://printfit.app/skadisfit/",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Any (browser)",
-        "description": "Free browser-based generator for custom 3D-printable IKEA SKÅDIS pegboard hooks.",
+        "description": "Free browser-based generator for custom 3D-printable IKEA SKÅDIS pegboard hooks and shelves.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "publisher": { "@type": "Organization", "name": "PrintFit", "url": "https://printfit.app/" }
       },
@@ -42,23 +42,23 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "Will this hook fit an IKEA SKÅDIS pegboard?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. SkådisFit uses the real SKÅDIS pattern: 5 × 15 mm vertical slots on a staggered lattice, 40 mm between slots in the same row and 20 mm between rows with a 20 mm sideways offset. The latch peg is 4.4 mm wide with 13 mm of tab and lip through the slot, so it drops into standard SKÅDIS boards (36 × 56 cm and 76 × 56 cm)." }
+            "name": "Will SkådisFit hooks and shelves fit an IKEA SKÅDIS pegboard?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. SkådisFit uses the real SKÅDIS pattern: 5 × 15 mm vertical slots on a staggered lattice, 40 mm between slots in the same row and 20 mm between rows with a 20 mm sideways offset, in a 5 mm board. The latch pegs are 4.4 mm wide with 13 mm of tab and lip through the slot, so everything fits standard SKÅDIS boards (36 × 56 cm and 76 × 56 cm)." }
           },
           {
             "@type": "Question",
-            "name": "How do SkådisFit hooks attach to the board?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Push the latch peg or pegs straight into the slot or slots, then slide the hook down until it locks. A lip behind the board stops it pulling out — no screws or tools. Hooks 47 mm or wider use two pegs 40 mm apart in the same slot row." }
+            "name": "How do SkådisFit hooks and shelves attach to the board?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Push the latch peg or pegs straight into the slot or slots, then slide the piece down until it locks. A lip behind the board stops it pulling out — no screws or tools. One peg is used under 47 mm of width; wider pieces get a peg every 40 mm: two pegs at 47 mm, three at 87 mm, four at 127 mm and five at 167 mm, all in the same slot row." }
           },
           {
             "@type": "Question",
-            "name": "Do SkådisFit hooks need supports to print?",
-            "acceptedAnswer": { "@type": "Answer", "text": "No. The STL is pre-rotated so the hook lies flat on its side: the full side face sits on the bed and the profile is flat. Print with a 0.4 mm nozzle, 0.2 mm layers, 3 perimeters, 10–15% infill and no supports. Use 4–5 perimeters and more infill for heavy loads." }
+            "name": "Do SkådisFit hooks and shelves need supports to print?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. The STL is pre-rotated so the piece lies flat on its side: the full side face sits on the bed and the profile is flat. Print hooks with 3 perimeters and 10–15% infill; print shelves with 4 perimeters and 20–25% infill. Use PETG or more perimeters for heavy loads." }
           },
           {
             "@type": "Question",
-            "name": "Can I use SkådisFit hooks as shelf brackets?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Hooks 47 mm or wider get two pegs 40 mm apart in the same slot row. Print two identical shelf-bracket hooks (for example the Shelf bracket preset) and rest a shelf or board across the arms; the upturned tips keep it from sliding off." }
+            "name": "Can SkådisFit make shelves as well as hooks?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Switch the type to Shelf to generate a back plate with a flat shelf, optional front lip, optional gusset and automatic latch pegs — from 72 mm wide one-peg/two-peg shelves up to 200 mm wide with five pegs. The J-hook mode also includes a two-peg Shelf bracket preset if you want to rest a board across two hooks." }
           }
         ]
       }
@@ -86,70 +86,134 @@
 
   <main>
     <section class="hero hero-compact">
-      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> SkådisFit · free IKEA SKÅDIS hook generator</p>
-      <h1>Custom hooks for your <span class="hl">SKÅDIS board.</span></h1>
-      <p class="lede">Choose a width, reach, upturned tip and brace — SkådisFit builds a hook on the real SKÅDIS slot pattern and exports a print-ready STL that lies flat on the bed. No CAD, no supports, no signup.</p>
+      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> SkådisFit · free IKEA SKÅDIS hook &amp; shelf generator</p>
+      <h1>Custom hooks and shelves for your <span class="hl">SKÅDIS board.</span></h1>
+      <p class="lede">Choose a J-hook or a shelf, dial in the width, reach, depth, lips and braces — SkådisFit builds it on the real SKÅDIS slot pattern and exports a print-ready STL that lies flat on the bed. No CAD, no supports, no signup.</p>
     </section>
 
-    <section class="app" id="app" aria-label="SkådisFit hook generator">
-      <aside class="controls" aria-label="Hook settings">
+    <section class="app" id="app" aria-label="SkådisFit generator">
+      <aside class="controls" aria-label="Settings">
         <div class="controls-head">
-          <h2 class="controls-title">Shape your hook</h2>
+          <h2 class="controls-title">Shape your piece</h2>
           <span class="units-note">all units in mm</span>
+        </div>
+
+        <div class="type-switch" role="group" aria-label="Accessory type">
+          <button type="button" id="typeHook" class="is-active" aria-pressed="true">J-hook</button>
+          <button type="button" id="typeShelf" aria-pressed="false">Shelf</button>
         </div>
 
         <div class="presets-block">
           <span class="mini-label">Start from a preset</span>
-          <div class="presets" id="presets" role="group" aria-label="Hook presets"></div>
+          <div class="presets" id="hookPresets" role="group" aria-label="Hook presets"></div>
+          <div class="presets" id="shelfPresets" role="group" aria-label="Shelf presets" hidden></div>
         </div>
 
-        <div class="group">
-          <div class="group-head">
-            <h3 class="group-title">Size</h3>
-            <span class="group-hint">Width along the board</span>
+        <!-- Hook controls -->
+        <div id="hookPane">
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Size</h3>
+              <span class="group-hint">Width along the board</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Hook width</span>
+                <span class="input-wrap"><input id="width" type="number" inputmode="decimal" step="1" value="20" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Arm reach</span>
+                <span class="input-wrap"><input id="projection" type="number" inputmode="decimal" step="1" value="45" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">47&nbsp;mm or wider adds a second latch peg 40&nbsp;mm away in the same slot row; every extra 40&nbsp;mm adds another (up to five).</p>
           </div>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">Hook width</span>
-              <span class="input-wrap"><input id="width" type="number" inputmode="decimal" step="1" value="20" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">Arm reach</span>
-              <span class="input-wrap"><input id="projection" type="number" inputmode="decimal" step="1" value="45" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
+
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Profile</h3>
+              <span class="group-hint">Thickness, tip and brace</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Arm thickness</span>
+                <span class="input-wrap"><input id="armThickness" type="number" inputmode="decimal" step="0.5" value="8" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Tip rise</span>
+                <span class="input-wrap"><input id="tipRise" type="number" inputmode="decimal" step="1" value="14" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <label class="field">
+                <span class="field-label">Tip thickness</span>
+                <span class="input-wrap"><input id="tipThickness" type="number" inputmode="decimal" step="0.5" value="5" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Brace size</span>
+                <span class="input-wrap"><input id="brace" type="number" inputmode="decimal" step="1" value="8" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">The tip curls up to keep items from sliding off. A brace adds a triangular gusset under the arm — set it to 0 for a slimmer hook.</p>
           </div>
-          <p class="field-note">47&nbsp;mm or wider adds a second latch peg 40&nbsp;mm away in the same slot row — stronger, and ideal for shelf brackets.</p>
         </div>
 
-        <div class="group">
-          <div class="group-head">
-            <h3 class="group-title">Profile</h3>
-            <span class="group-hint">Thickness, tip and brace</span>
+        <!-- Shelf controls -->
+        <div id="shelfPane" hidden>
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Shelf</h3>
+              <span class="group-hint">Width, depth and height</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Shelf width</span>
+                <span class="input-wrap"><input id="sWidth" type="number" inputmode="decimal" step="1" value="72" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Shelf depth</span>
+                <span class="input-wrap"><input id="sDepth" type="number" inputmode="decimal" step="1" value="80" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <label class="field">
+                <span class="field-label">Shelf top height</span>
+                <span class="input-wrap"><input id="sShelfTop" type="number" inputmode="decimal" step="1" value="50" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Floor thickness</span>
+                <span class="input-wrap"><input id="sFloorT" type="number" inputmode="decimal" step="0.5" value="4" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">The shelf top height is measured from the bottom of the back plate. Pegs are added automatically: 47&nbsp;mm wide uses two, 87&nbsp;mm three, 127&nbsp;mm four, 167&nbsp;mm five.</p>
           </div>
-          <div class="grid-2">
-            <label class="field">
-              <span class="field-label">Arm thickness</span>
-              <span class="input-wrap"><input id="armThickness" type="number" inputmode="decimal" step="0.5" value="8" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">Tip rise</span>
-              <span class="input-wrap"><input id="tipRise" type="number" inputmode="decimal" step="1" value="14" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
+
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Lip &amp; brace</h3>
+              <span class="group-hint">Keep things from sliding off</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Front lip height</span>
+                <span class="input-wrap"><input id="sLipH" type="number" inputmode="decimal" step="1" value="12" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Lip thickness</span>
+                <span class="input-wrap"><input id="sLipT" type="number" inputmode="decimal" step="0.5" value="4" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <label class="field">
+                <span class="field-label">Brace size</span>
+                <span class="input-wrap"><input id="sBrace" type="number" inputmode="decimal" step="1" value="10" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">Set the front lip to 0 for a flat shelf. A brace adds a full-width gusset under the shelf against the back plate — worth keeping for deeper shelves.</p>
           </div>
-          <div class="grid-2" style="margin-top:10px">
-            <label class="field">
-              <span class="field-label">Tip thickness</span>
-              <span class="input-wrap"><input id="tipThickness" type="number" inputmode="decimal" step="0.5" value="5" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
-            <label class="field">
-              <span class="field-label">Brace size</span>
-              <span class="input-wrap"><input id="brace" type="number" inputmode="decimal" step="1" value="8" autocomplete="off"><span class="unit">mm</span></span>
-            </label>
-          </div>
-          <p class="field-note">The tip curls up to keep items from sliding off. A brace adds a triangular gusset under the arm — set it to 0 for a slimmer hook.</p>
         </div>
 
-        <div class="print-note">
+        <div class="print-note" id="printNote">
           <strong>Printing:</strong> the STL is pre-rotated so the hook lies flat on its side — print as oriented, without supports. 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill (more for heavy loads).
         </div>
 
@@ -157,13 +221,13 @@
 
         <details class="fine">
           <summary>About the SKÅDIS pattern</summary>
-          <p class="field-note">Slots are 5 × 15&nbsp;mm on a staggered lattice: 40&nbsp;mm between slots in the same row, 20&nbsp;mm between rows, with every other row offset 20&nbsp;mm sideways. The board is 5&nbsp;mm thick. SkådisFit's latch peg is dimensioned for that pattern with clearance for FDM printing.</p>
+          <p class="field-note">Slots are 5 × 15&nbsp;mm on a staggered lattice: 40&nbsp;mm between slots in the same row, 20&nbsp;mm between rows, with every other row offset 20&nbsp;mm sideways. The board is 5&nbsp;mm thick. SkådisFit's latch pegs are dimensioned for that pattern with clearance for FDM printing.</p>
         </details>
       </aside>
 
-      <section class="preview" aria-label="Hook preview and download">
+      <section class="preview" aria-label="Preview and download">
         <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="hookViewer" aria-label="3D preview of your SKÅDIS hook, shown mounted"></canvas>
+          <canvas id="hookViewer" aria-label="3D preview of your SKÅDIS piece, shown mounted"></canvas>
           <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Mounted preview</div>
           <div class="view-switch" role="group" aria-label="Camera view">
             <button type="button" id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
@@ -184,9 +248,9 @@
             <span class="stat-sub" id="stPegsSub"></span>
           </div>
           <div class="stat">
-            <span class="stat-label">Arm</span>
-            <span class="stat-value" id="stArmVal">—</span>
-            <span class="stat-sub" id="stArmSub"></span>
+            <span class="stat-label" id="stSizeLabel">Arm</span>
+            <span class="stat-value" id="stSizeVal">—</span>
+            <span class="stat-sub" id="stSizeSub"></span>
           </div>
           <div class="stat">
             <span class="stat-label">Print footprint</span>
@@ -205,14 +269,14 @@
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
             <span>Download STL</span>
           </button>
-          <button type="button" class="btn btn-ghost btn-lg" id="btnCopyLink" title="Copy a link that reopens this exact hook">
+          <button type="button" class="btn btn-ghost btn-lg" id="btnCopyLink" title="Copy a link that reopens this exact setup">
             <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
             <span>Copy link</span>
           </button>
         </div>
         <p class="tip">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
-          <span>The preview shows the hook mounted. The downloaded STL is rotated to lie flat on its side — print it as oriented. Print one hook to check the fit before running a batch.</span>
+          <span>The preview shows the piece mounted. The downloaded STL is rotated to lie flat on its side — print it as oriented. Print one piece to check the fit before running a batch.</span>
         </p>
       </section>
     </section>
@@ -221,17 +285,17 @@
       <div class="trust-item">
         <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v16H4zM9 4v16M15 4v16M4 9h16M4 15h16"/></svg></div>
         <h3>Real SKÅDIS geometry</h3>
-        <p>5 × 15&nbsp;mm slots, 40&nbsp;mm column pitch, 20&nbsp;mm staggered rows and the 5&nbsp;mm board thickness — the latch peg is dimensioned for the actual IKEA board, with FDM clearance built in.</p>
+        <p>5 × 15&nbsp;mm slots, 40&nbsp;mm column pitch, 20&nbsp;mm staggered rows and the 5&nbsp;mm board thickness — the latch pegs are dimensioned for the actual IKEA board, with FDM clearance built in.</p>
       </div>
       <div class="trust-item">
         <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 17h16M4 7h16M7 4v16M17 4v16"/></svg></div>
         <h3>Prints flat, no supports</h3>
-        <p>The STL is pre-rotated so the full side face sits on the bed and the profile lies flat. No supports, no rafts, no tricky overhangs — it prints on any FDM machine.</p>
+        <p>Every STL is pre-rotated so the full side face sits on the bed and the profile lies flat. No supports, no rafts, no tricky overhangs — it prints on any FDM machine.</p>
       </div>
       <div class="trust-item">
         <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></div>
-        <h3>One hook or two pegs</h3>
-        <p>Hooks up to 46.9&nbsp;mm wide clip into a single slot. From 47&nbsp;mm up, a second peg joins 40&nbsp;mm away in the same row — plenty of grip for wide hooks and shelf brackets.</p>
+        <h3>One to five pegs</h3>
+        <p>Pieces under 47&nbsp;mm clip into one slot. Wider pieces add a peg every 40&nbsp;mm — two pegs at 47&nbsp;mm, three at 87&nbsp;mm, four at 127&nbsp;mm and five at 167&nbsp;mm — for grip and stability.</p>
       </div>
     </section>
 
@@ -243,17 +307,17 @@
           <li class="step">
             <span class="step-num">1</span>
             <h3>Print flat</h3>
-            <p>Slice the STL as exported: 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill, no supports. PLA is fine for light loads; use PETG or more perimeters for heavier gear.</p>
+            <p>Slice the STL as exported: no supports. Hooks: 3 perimeters, 10–15% infill. Shelves: 4 perimeters, 20–25% infill. PLA is fine for light loads; use PETG or more perimeters for heavier gear.</p>
           </li>
           <li class="step">
             <span class="step-num">2</span>
             <h3>Push into the slots</h3>
-            <p>Hold the hook with the arm pointing away from the board and push the latch peg(s) straight into the 5 × 15&nbsp;mm slot(s). The peg is slightly narrower than the slot, so it slides in easily.</p>
+            <p>Hold the piece with the hook or shelf pointing away from the board and push the latch peg(s) straight into the 5 × 15&nbsp;mm slot(s). Each peg is slightly narrower than the slot, so it slides in easily.</p>
           </li>
           <li class="step">
             <span class="step-num">3</span>
             <h3>Slide down to lock</h3>
-            <p>Lower the hook until it stops. The lip behind the board catches the slot edge and keeps the hook from pulling out. Hang your gear — no screws, no tools.</p>
+            <p>Lower the piece until it stops. The lips behind the board catch the slot edges and keep it from pulling out. Hang your gear or set things on the shelf — no screws, no tools.</p>
           </li>
         </ol>
       </div>
@@ -265,24 +329,24 @@
         <h2 class="section-title">SkådisFit questions, answered</h2>
         <div class="faq-list">
           <details open>
-            <summary>Will this hook fit an IKEA SKÅDIS pegboard?</summary>
-            <p>Yes. SkådisFit uses the real SKÅDIS pattern: 5 × 15&nbsp;mm vertical slots on a staggered lattice, 40&nbsp;mm between slots in the same row and 20&nbsp;mm between rows with a 20&nbsp;mm sideways offset. The latch peg is 4.4&nbsp;mm wide with 13&nbsp;mm of tab and lip through the slot, so it drops into standard SKÅDIS boards (36 × 56&nbsp;cm and 76 × 56&nbsp;cm).</p>
+            <summary>Will SkådisFit hooks and shelves fit an IKEA SKÅDIS pegboard?</summary>
+            <p>Yes. SkådisFit uses the real SKÅDIS pattern: 5 × 15&nbsp;mm vertical slots on a staggered lattice, 40&nbsp;mm between slots in the same row and 20&nbsp;mm between rows with a 20&nbsp;mm sideways offset, in a 5&nbsp;mm board. The latch pegs are 4.4&nbsp;mm wide with 13&nbsp;mm of tab and lip through the slot, so everything fits standard SKÅDIS boards (36 × 56&nbsp;cm and 76 × 56&nbsp;cm). See the <a href="../guides/skadis-pegboard-hooks-guide.html">SKÅDIS pegboard guide</a> for the full dimension table.</p>
           </details>
           <details>
-            <summary>How do SkådisFit hooks attach to the board?</summary>
-            <p>Push the latch peg — or both pegs on hooks 47&nbsp;mm and wider — straight into the slot(s), then slide the hook down until it locks. A lip behind the board stops it pulling out. No screws, no tools.</p>
+            <summary>How do SkådisFit hooks and shelves attach to the board?</summary>
+            <p>Push the latch peg — or all pegs on wider pieces — straight into the slot(s), then slide the piece down until it locks. A lip behind the board stops it pulling out. One peg is used under 47&nbsp;mm of width; wider pieces get a peg every 40&nbsp;mm: two pegs at 47&nbsp;mm, three at 87&nbsp;mm, four at 127&nbsp;mm and five at 167&nbsp;mm — all in the same slot row.</p>
           </details>
           <details>
-            <summary>Do SkådisFit hooks need supports to print?</summary>
-            <p>No. The STL is pre-rotated so the hook lies flat on its side: the full side face sits on the bed and the profile is flat. Print with a 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill and no supports. Use 4–5 perimeters and more infill for heavy loads — see the <a href="../guides/skadis-pegboard-hooks-guide.html">SKÅDIS pegboard guide</a> for the full slot dimensions and print settings.</p>
+            <summary>Do SkådisFit hooks and shelves need supports to print?</summary>
+            <p>No. The STL is pre-rotated so the piece lies flat on its side: the full side face sits on the bed and the profile is flat. Print hooks with 3 perimeters and 10–15% infill; print shelves with 4 perimeters and 20–25% infill. Use PETG or more perimeters for heavy loads — the <a href="../guides/skadis-pegboard-hooks-guide.html">SKÅDIS guide</a> has the full settings table.</p>
           </details>
           <details>
-            <summary>Can I use SkådisFit hooks as shelf brackets?</summary>
-            <p>Yes. Hooks 47&nbsp;mm or wider get two pegs 40&nbsp;mm apart in the same slot row. Print two identical <em>Shelf bracket</em> hooks and rest a shelf or board across the arms; the upturned tips keep it from sliding off. Pick a thicker arm, a brace and PETG for heavier shelves.</p>
+            <summary>Can SkådisFit make shelves as well as hooks?</summary>
+            <p>Yes. Switch the type to <strong>Shelf</strong> to generate a back plate with a flat shelf, optional front lip, optional gusset and automatic latch pegs — from shelf widths of 24&nbsp;mm up to 200&nbsp;mm. The <strong>J-hook</strong> mode also includes a two-peg <em>Shelf bracket</em> preset if you want to rest a board across two hooks.</p>
           </details>
           <details>
-            <summary>How much weight can one hook hold?</summary>
-            <p>Light and medium loads — keys, cables, headphones, hand tools, small bags — are no problem with the defaults. Strength scales with arm thickness, hook width, brace size, perimeters and material. For heavier items, raise the arm thickness to 10–12&nbsp;mm, keep the brace on, print with 4–5 perimeters and print in PETG.</p>
+            <summary>How much weight can one piece hold?</summary>
+            <p>Hooks are great for keys, cables, headphones, hand tools and small bags; shelves handle figures, small plants, jars, spools and light tools. Strength scales with thickness, width, peg count, brace size, perimeters and material. For heavier loads, thicken the arm or shelf floor, keep the brace on, print with 4–5 perimeters and use PETG.</p>
           </details>
         </div>
       </div>
