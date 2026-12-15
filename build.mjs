@@ -31,6 +31,7 @@ if (result.errors.length) process.exit(1)
 copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))
 copyFileSync(join(root, 'src/guides.css'), join(docs, 'assets/guides.css'))
 copyFileSync(join(root, 'src/skadis.css'), join(docs, 'assets/skadis.css'))
+copyFileSync(join(root, 'src/analytics.js'), join(docs, 'assets/analytics.js'))
 copyFileSync(
   join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
   join(docs, 'fonts/inter-latin-wght-normal.woff2'),

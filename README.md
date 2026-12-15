@@ -96,6 +96,7 @@ src/
   skadis/        SkådisFit engine, viewer and page controller
   main.js        UI controller, URL/localStorage state, ZIP export, Pro modal
   license.js     offline ECDSA P-256 license verification
+  analytics.js   anonymous cookieless counters (page views + key actions)
   config.js      site URL, checkout URL, Pro price
   styles.css     site styles (self-hosted fonts)
 site/            static HTML (index, guides/, skadisfit/), favicon, robots.txt, sitemap.xml, OG template
@@ -120,6 +121,7 @@ node tools/qa-functional.mjs    # 48 headless-Chrome end-to-end checks (server m
 node tools/make-media.mjs       # regenerate OG image + README screenshot (server running)
 node tools/make-samples.mjs     # regenerate sample STLs
 node tools/usage.mjs            # OpenRouter token spend vs. the $75 budget (reads harness credential; key never printed)
+node tools/metrics.mjs          # impact snapshot: site counters + Polar funnel + GitHub traffic (--json, --record)
 ```
 
 Headless QA scripts use the installed Chrome/Edge via `puppeteer-core` (dev dependency).

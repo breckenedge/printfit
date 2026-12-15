@@ -1,0 +1,177 @@
+#!/usr/bin/env node
+/*
+ * PrintFit metrics snapshot.
+ *
+ * Sources (no extra accounts needed):
+ *  - Site counters:   abacus.jasoncameron.dev (anonymous aggregate counters,
+ *                     namespace "printfit-app"; written by src/analytics.js)
+ *  - Polar funnel:    checkouts, paid orders and license-key validations via
+ *                     the authenticated Polar CLI ("polar auth login")
+ *  - GitHub traffic:  repo views/clones for the last 14 days via "gh"
+ *
+ * Usage: node tools/metrics.mjs [--json] [--record]
+ *   --record appends a snapshot row to business/private/metrics-log.csv
+ */
+import { execSync } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const args = new Set(process.argv.slice(2))
+const NS = 'printfit-app'
+const BASE = 'https://abacus.jasoncameron.dev/get/' + NS + '/'
+
+const PV_KEYS = [
+  ['home', 'pv_home'],
+  ['skadisfit', 'pv_skadisfit'],
+  ['guides hub', 'pv_guides'],
+  ['guide: measure', 'pv_guides-how-to-measure-a-drawer'],
+  ['guide: tolerance', 'pv_guides-drawer-organizer-tolerance-guide'],
+  ['guide: print settings', 'pv_guides-best-3d-print-settings-drawer-organizers'],
+  ['guide: SKADIS', 'pv_guides-skadis-pegboard-hooks-guide'],
+  ['guide: ideas', 'pv_guides-drawer-organizer-ideas'],
+]
+const EV_KEYS = [
+  ['drawer: preset clicked', 'ev_drawer_preset'],
+  ['drawer: ZIP download', 'ev_drawer_zip'],
+  ['drawer: single STL download', 'ev_drawer_single'],
+  ['drawer: copy link', 'ev_drawer_copylink'],
+  ['pro: modal opened', 'ev_pro_modal'],
+  ['pro: buy button clicked', 'ev_pro_buy_click'],
+  ['pro: license unlocked', 'ev_pro_unlock'],
+  ['skadis: preset clicked', 'ev_skadisfit_preset'],
+  ['skadis: shelf mode switched', 'ev_skadisfit_shelf_switch'],
+  ['skadis: hook STL download', 'ev_skadisfit_download_hook'],
+  ['skadis: shelf STL download', 'ev_skadisfit_download_shelf'],
+  ['skadis: copy link', 'ev_skadisfit_copylink'],
+]
+
+async function counter(key) {
+  try {
+    const r = await fetch(BASE + key, { signal: AbortSignal.timeout(12000) })
+    if (!r.ok) return null
+    const j = await r.json()
+    return typeof j?.value === 'number' ? j.value : null
+  } catch {
+    return null
+  }
+}
+
+function cli(cmd) {
+  try {
+    return execSync(cmd, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 })
+  } catch {
+    return null
+  }
+}
+
+function parseJson(text) {
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
+function listOf(j) {
+  if (!j) return []
+  const it = j.items || j
+  return Array.isArray(it) ? it : []
+}
+
+const pv = {}
+for (const [, key] of PV_KEYS) pv[key] = await counter(key)
+const ev = {}
+for (const [, key] of EV_KEYS) ev[key] = await counter(key)
+
+const orders = listOf(parseJson(cli('polar orders list --json')))
+const checkouts = listOf(parseJson(cli('polar checkouts list --json')))
+const keys = listOf(parseJson(cli('polar license_keys list --json')))
+const paid = orders.filter((o) => o.status === 'paid')
+const revenueCents = paid.reduce((n, o) => n + (o.subtotal_amount || 0), 0)
+const taxCents = paid.reduce((n, o) => n + (o.tax_amount || 0), 0)
+const succeededCheckouts = checkouts.filter((c) => c.status === 'succeeded').length
+const validations = keys.reduce((n, k) => n + (k.validations || 0), 0)
+const grantedKeys = keys.filter((k) => k.status === 'granted').length
+
+let gh = null
+const ghViews = parseJson(cli('gh api repos/breckenedge/printfit/traffic/views'))
+const ghClones = parseJson(cli('gh api repos/breckenedge/printfit/traffic/clones'))
+if (ghViews || ghClones) {
+  gh = { views: ghViews?.count ?? null, views_unique: ghViews?.uniques ?? null, clones: ghClones?.count ?? null, clones_unique: ghClones?.uniques ?? null }
+}
+
+const sum = (obj) => Object.values(obj).reduce((n, v) => n + (typeof v === 'number' ? v : 0), 0)
+const row = {
+  checked_at: new Date().toISOString(),
+  pv_total: sum(pv),
+  pv: pv,
+  events: ev,
+  ev_total: sum(ev),
+  polar: {
+    checkouts_total: checkouts.length,
+    checkouts_succeeded: succeededCheckouts,
+    orders_paid: paid.length,
+    revenue_subtotal_usd: revenueCents / 100,
+    tax_usd: taxCents / 100,
+    license_keys_granted: grantedKeys,
+    license_validations: validations,
+  },
+  github: gh,
+}
+
+if (args.has('--record')) {
+  const dir = resolve(root, 'business/private')
+  mkdirSync(dir, { recursive: true })
+  const file = resolve(dir, 'metrics-log.csv')
+  if (!existsSync(file)) {
+    appendFileSync(file, 'checked_at,pv_total,pv_home,pv_skadisfit,pv_guides,ev_drawer_zip,ev_drawer_single,ev_pro_modal,ev_pro_buy_click,ev_pro_unlock,ev_skadisfit_download_hook,ev_skadisfit_download_shelf,checkouts_total,checkouts_succeeded,orders_paid,revenue_subtotal_usd,license_validations\n')
+  }
+  const g = (k) => (typeof ev[k] === 'number' ? ev[k] : 0)
+  appendFileSync(
+    file,
+    [
+      row.checked_at,
+      row.pv_total,
+      pv.pv_home ?? 0,
+      pv.pv_skadisfit ?? 0,
+      pv.pv_guides ?? 0,
+      g('ev_drawer_zip'),
+      g('ev_drawer_single'),
+      g('ev_pro_modal'),
+      g('ev_pro_buy_click'),
+      g('ev_pro_unlock'),
+      g('ev_skadisfit_download_hook'),
+      g('ev_skadisfit_download_shelf'),
+      checkouts.length,
+      succeededCheckouts,
+      paid.length,
+      (revenueCents / 100).toFixed(2),
+      validations,
+    ].join(',') + '\n',
+  )
+}
+
+if (args.has('--json')) {
+  console.log(JSON.stringify(row, null, 2))
+} else {
+  const fmt = (v) => (v == null ? '—' : String(v))
+  console.log(`PrintFit metrics — ${row.checked_at}`)
+  console.log('\nSite page views (anonymous counters; includes our own QA hits; GPC/blockers not counted)')
+  for (const [label, key] of PV_KEYS) console.log(`  ${label.padEnd(24)} ${fmt(pv[key])}`)
+  console.log(`  ${'TOTAL'.padEnd(24)} ${fmt(row.pv_total)}`)
+  console.log('\nSite actions')
+  for (const [label, key] of EV_KEYS) console.log(`  ${label.padEnd(30)} ${fmt(ev[key])}`)
+  console.log('\nPolar funnel')
+  console.log(`  checkout sessions created   ${row.polar.checkouts_total}`)
+  console.log(`  checkout sessions succeeded ${row.polar.checkouts_succeeded}`)
+  console.log(`  paid orders                 ${row.polar.orders_paid}`)
+  console.log(`  revenue (subtotal, USD)     $${row.polar.revenue_subtotal_usd.toFixed(2)}  (+ $${row.polar.tax_usd.toFixed(2)} tax remitted by Polar)`)
+  console.log(`  license keys granted        ${row.polar.license_keys_granted}`)
+  console.log(`  license validations         ${row.polar.license_validations}`)
+  console.log('\nGitHub repo traffic (last 14 days)')
+  console.log(gh ? `  views ${fmt(gh.views)} (${fmt(gh.views_unique)} unique) · clones ${fmt(gh.clones)} (${fmt(gh.clones_unique)} unique)` : '  unavailable (gh auth/traffic scope)')
+  if (args.has('--record')) console.log('\nrecorded → business/private/metrics-log.csv')
+}

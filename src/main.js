@@ -22,6 +22,13 @@ const trimNum = (v) => String(Math.round(v * 10) / 10)
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1)
 
 const STATE_KEY = 'printfit:state:v1'
+const track = (name) => {
+  try {
+    window.__pfTrack?.(name)
+  } catch {
+    /* analytics is optional */
+  }
+}
 
 const ui = {
   rowHeightsOn: false,
@@ -417,6 +424,7 @@ function applyPreset(pr) {
     ui.rowHeightsOn = false
   }
   ui.activePreset = pr.id
+  track('ev_drawer_preset')
   syncInputs({ force: true })
   runUpdate(true)
   if (wantsPro && !pro) {
@@ -489,6 +497,7 @@ function downloadSingle() {
   const h = heights[0] // tallest variant (or the only one)
   const blob = new Blob([buffers.get(h)], { type: 'model/stl' })
   downloadBlob(blob, binFilename(L, h))
+  track('ev_drawer_single')
   showToast(`STL downloaded — ${f1(L.binW)} × ${f1(L.binD)} × ${f1(h)} mm.`)
 }
 
@@ -504,6 +513,7 @@ function downloadAll() {
   const zipped = zipSync(files, { level: 3 })
   const zipName = `printfit-drawerfit-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
   downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
+  track('ev_drawer_zip')
   showToast(`ZIP downloaded — ${L.count} STL files + print guide.`)
 }
 
@@ -511,6 +521,7 @@ async function copyLink() {
   const url = location.href
   try {
     await navigator.clipboard.writeText(url)
+    track('ev_drawer_copylink')
     showToast('Link copied. It reopens this exact drawer setup.')
   } catch {
     window.prompt('Copy this link:', url)
@@ -521,6 +532,7 @@ async function copyLink() {
 
 function openProModal() {
   const modal = $('#proModal')
+  track('ev_pro_modal')
   refreshBuyUI()
   if (typeof modal.showModal === 'function') {
     if (!modal.open) modal.showModal()
@@ -592,6 +604,7 @@ async function onLicenseSubmit(e) {
   licMsg('')
   refreshProUI()
   closeProModal()
+  track('ev_pro_unlock')
   showToast(`Pro unlocked — thank you, ${res.payload.sub}!`)
   syncInputs()
   scheduleUpdate(false)
@@ -714,6 +727,7 @@ function bindControls() {
   $('#viewReset').addEventListener('click', () => setView('iso'))
 
   $('#proBtn').addEventListener('click', openProModal)
+  $('#buyBtn').addEventListener('click', () => track('ev_pro_buy_click'))
   $('#proClose').addEventListener('click', closeProModal)
   $('#proModal').addEventListener('click', (e) => {
     if (e.target === $('#proModal')) closeProModal()

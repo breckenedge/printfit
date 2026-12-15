@@ -44,6 +44,13 @@ const SHELF_FIELDS = [
 const HOOK_QUERY = { w: 'width', p: 'projection', a: 'armThickness', r: 'tipRise', t: 'tipThickness', b: 'brace' }
 const SHELF_QUERY = { w: 'width', d: 'depth', h: 'shelfTop', f: 'floorThickness', l: 'lipHeight', lt: 'lipThickness', b: 'brace' }
 const STORAGE = 'printfit:skadis:v2'
+const track = (name) => {
+  try {
+    window.__pfTrack?.(name)
+  } catch {
+    /* analytics is optional */
+  }
+}
 
 let state = { type: 'hook', hook: { ...DEFAULTS }, shelf: { ...SHELF_DEFAULTS } }
 let activePreset = { hook: null, shelf: null }
@@ -153,6 +160,7 @@ function renderPresets() {
       btn.addEventListener('click', () => {
         state[type] = { ...(type === 'shelf' ? SHELF_DEFAULTS : DEFAULTS), ...pr.values }
         activePreset[type] = pr.id
+        track('ev_skadisfit_preset')
         runUpdate(true)
       })
       host.appendChild(btn)
@@ -286,12 +294,14 @@ function downloadStl() {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 5000)
+  track(current.type === 'shelf' ? 'ev_skadisfit_download_shelf' : 'ev_skadisfit_download_hook')
   showToast(`STL downloaded — ${current.filename}`)
 }
 
 async function copyLink() {
   try {
     await navigator.clipboard.writeText(location.href)
+    track('ev_skadisfit_copylink')
     showToast('Link copied. It reopens this exact setup.')
   } catch {
     window.prompt('Copy this link:', location.href)
@@ -325,6 +335,7 @@ export function init() {
   $('#typeShelf').addEventListener('click', () => {
     if (state.type === 'shelf') return
     state.type = 'shelf'
+    track('ev_skadisfit_shelf_switch')
     runUpdate(true)
   })
   $('#btnDownload').addEventListener('click', downloadStl)
