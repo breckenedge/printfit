@@ -3,7 +3,28 @@
  * Bins arrive as binary STL buffers per height variant. The scene root is
  * rotated so the rest of the app can stay in JSCAD coordinates (Z up).
  */
-import * as THREE from 'three'
+import {
+  WebGLRenderer,
+  SRGBColorSpace,
+  PCFShadowMap,
+  ACESFilmicToneMapping,
+  Scene,
+  PerspectiveCamera,
+  Group,
+  MeshStandardMaterial,
+  HemisphereLight,
+  DirectionalLight,
+  Mesh,
+  PlaneGeometry,
+  ShadowMaterial,
+  Vector3,
+  LineBasicMaterial,
+  BufferGeometry,
+  LineLoop,
+  LineDashedMaterial,
+  GridHelper,
+  MathUtils,
+} from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 
@@ -18,7 +39,7 @@ export class Viewer {
     this.layout = null
 
     try {
-      this.renderer = new THREE.WebGLRenderer({
+      this.renderer = new WebGLRenderer({
         canvas,
         antialias: true,
         alpha: true,
@@ -30,14 +51,14 @@ export class Viewer {
     }
 
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.outputColorSpace = SRGBColorSpace
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.shadowMap.type = PCFShadowMap
+    this.renderer.toneMapping = ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.08
 
-    this.scene = new THREE.Scene()
-    this.camera = new THREE.PerspectiveCamera(34, 1.4, 1, 12000)
+    this.scene = new Scene()
+    this.camera = new PerspectiveCamera(34, 1.4, 1, 12000)
     this.camera.position.set(700, 620, 800)
 
     this.controls = new OrbitControls(this.camera, canvas)
@@ -51,32 +72,32 @@ export class Viewer {
     this.controls.target.set(0, 30, 0)
 
     // JSCAD coordinates (Z up) -> three world (Y up)
-    this.root = new THREE.Group()
+    this.root = new Group()
     this.root.rotation.x = -Math.PI / 2
     this.scene.add(this.root)
 
-    this.binsGroup = new THREE.Group()
+    this.binsGroup = new Group()
     this.root.add(this.binsGroup)
 
-    this.helpersGroup = new THREE.Group()
+    this.helpersGroup = new Group()
     this.root.add(this.helpersGroup)
 
-    this.binMaterial = new THREE.MeshStandardMaterial({
+    this.binMaterial = new MeshStandardMaterial({
       color: BIN_COLOR,
       roughness: 0.5,
       metalness: 0.06,
     })
-    this.binMaterialAlt = new THREE.MeshStandardMaterial({
+    this.binMaterialAlt = new MeshStandardMaterial({
       color: BIN_COLOR_ALT,
       roughness: 0.5,
       metalness: 0.06,
     })
 
     // --- lights (world space) ---
-    this.hemi = new THREE.HemisphereLight(0xdbe7ff, 0x141c2e, 1.25)
+    this.hemi = new HemisphereLight(0xdbe7ff, 0x141c2e, 1.25)
     this.scene.add(this.hemi)
 
-    this.key = new THREE.DirectionalLight(0xffffff, 2.6)
+    this.key = new DirectionalLight(0xffffff, 2.6)
     this.key.castShadow = true
     this.key.shadow.mapSize.set(2048, 2048)
     this.key.shadow.bias = -0.0006
@@ -84,16 +105,16 @@ export class Viewer {
     this.scene.add(this.key)
     this.scene.add(this.key.target)
 
-    this.fill = new THREE.DirectionalLight(0xbfd4ff, 0.85)
+    this.fill = new DirectionalLight(0xbfd4ff, 0.85)
     this.scene.add(this.fill)
 
-    this.rim = new THREE.DirectionalLight(0xffd9b0, 0.55)
+    this.rim = new DirectionalLight(0xffd9b0, 0.55)
     this.scene.add(this.rim)
 
     // ground: soft shadow catcher + blueprint grid
-    this.shadowPlane = new THREE.Mesh(
-      new THREE.PlaneGeometry(1, 1),
-      new THREE.ShadowMaterial({ opacity: 0.34, color: 0x000000 }),
+    this.shadowPlane = new Mesh(
+      new PlaneGeometry(1, 1),
+      new ShadowMaterial({ opacity: 0.34, color: 0x000000 }),
     )
     this.shadowPlane.rotation.x = -Math.PI / 2
     this.shadowPlane.position.y = -0.25
@@ -176,7 +197,7 @@ export class Viewer {
       const geo = geometries.get(cell.height)
       if (!geo) continue
       const mat = heights.length > 1 && cell.row % 2 === 1 ? this.binMaterialAlt : this.binMaterial
-      const mesh = new THREE.Mesh(geo, mat)
+      const mesh = new Mesh(geo, mat)
       mesh.position.set(cell.x, cell.y, 0)
       mesh.castShadow = true
       mesh.receiveShadow = true
@@ -188,28 +209,28 @@ export class Viewer {
     const hw = p.drawerW / 2
     const hd = p.drawerD / 2
     const pts = [
-      new THREE.Vector3(-hw, -hd, 0.25),
-      new THREE.Vector3(hw, -hd, 0.25),
-      new THREE.Vector3(hw, hd, 0.25),
-      new THREE.Vector3(-hw, hd, 0.25),
+      new Vector3(-hw, -hd, 0.25),
+      new Vector3(hw, -hd, 0.25),
+      new Vector3(hw, hd, 0.25),
+      new Vector3(-hw, hd, 0.25),
     ]
-    const outlineGeo = new THREE.BufferGeometry().setFromPoints(pts)
-    const outlineMat = new THREE.LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.55 })
-    this.helpersGroup.add(new THREE.LineLoop(outlineGeo, outlineMat))
+    const outlineGeo = new BufferGeometry().setFromPoints(pts)
+    const outlineMat = new LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.55 })
+    this.helpersGroup.add(new LineLoop(outlineGeo, outlineMat))
 
     // Inner "usable area" outline if an outer margin is set
     if (p.margin > 0.01) {
       const uw = hw - p.margin
       const ud = hd - p.margin
       const pts2 = [
-        new THREE.Vector3(-uw, -ud, 0.25),
-        new THREE.Vector3(uw, -ud, 0.25),
-        new THREE.Vector3(uw, ud, 0.25),
-        new THREE.Vector3(-uw, ud, 0.25),
+        new Vector3(-uw, -ud, 0.25),
+        new Vector3(uw, -ud, 0.25),
+        new Vector3(uw, ud, 0.25),
+        new Vector3(-uw, ud, 0.25),
       ]
-      const g2 = new THREE.BufferGeometry().setFromPoints(pts2)
-      const m2 = new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 8, gapSize: 5, transparent: true, opacity: 0.8 })
-      const loop = new THREE.LineLoop(g2, m2)
+      const g2 = new BufferGeometry().setFromPoints(pts2)
+      const m2 = new LineDashedMaterial({ color: 0x64748b, dashSize: 8, gapSize: 5, transparent: true, opacity: 0.8 })
+      const loop = new LineLoop(g2, m2)
       loop.computeLineDistances()
       this.helpersGroup.add(loop)
     }
@@ -218,7 +239,7 @@ export class Viewer {
     const maxDim = Math.max(p.drawerW, p.drawerD)
     const gridSize = Math.ceil((maxDim * 1.9) / 50) * 50
     const gridDiv = Math.round(gridSize / 25)
-    this.grid = new THREE.GridHelper(gridSize, gridDiv, 0x3b4f78, 0x22304d)
+    this.grid = new GridHelper(gridSize, gridDiv, 0x3b4f78, 0x22304d)
     this.grid.position.y = -0.2
     this.grid.material.transparent = true
     this.grid.material.opacity = 0.5
@@ -251,20 +272,20 @@ export class Viewer {
     if (!this.available || !this.layout) return
     const p = this.layout.params
     const maxH = Math.max(...this.layout.rowHeights)
-    const target = new THREE.Vector3(0, Math.min(maxH * 0.3, 60), 0)
+    const target = new Vector3(0, Math.min(maxH * 0.3, 60), 0)
 
     // Bounding sphere of the drawer volume
     const radius = Math.sqrt(p.drawerW ** 2 + p.drawerD ** 2 + maxH ** 2) / 2
-    const vFov = THREE.MathUtils.degToRad(this.camera.fov)
+    const vFov = MathUtils.degToRad(this.camera.fov)
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect)
     const fov = Math.min(vFov, hFov)
     const dist = (radius / Math.sin(fov / 2)) * 0.94
 
     let dir
     if (mode === 'top') {
-      dir = new THREE.Vector3(0.0001, 1, 0.0001).normalize()
+      dir = new Vector3(0.0001, 1, 0.0001).normalize()
     } else {
-      dir = new THREE.Vector3(0.72, 0.68, 1.0).normalize()
+      dir = new Vector3(0.72, 0.68, 1.0).normalize()
     }
     this.controls.target.copy(target)
     this.camera.position.copy(target).addScaledVector(dir, dist)

@@ -39,7 +39,7 @@ copyFileSync(
 )
 
 // Static site files
-for (const f of ['index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'og.png', 'CNAME', '404.html']) {
+for (const f of ['index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'og.png', 'CNAME', '404.html', '6831b8a1baf4dcc107df401065337068.txt']) {
   const src = join(site, f)
   if (existsSync(src)) copyFileSync(src, join(docs, f))
 }

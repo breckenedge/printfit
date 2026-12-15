@@ -5,11 +5,9 @@
  * browser bundle. All dimensions are millimetres.
  */
 import jscad from '@jscad/modeling'
-import stlSerializer from '@jscad/stl-serializer'
 
 const { primitives, booleans, transforms, extrusions, measurements } = jscad
 const geoms2 = jscad.geometries.geom2
-const { serialize: serializeStl } = stlSerializer
 
 export const LIMITS = {
   drawerW: [80, 1200],
