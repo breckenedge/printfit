@@ -3,20 +3,21 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (OpenRouter usage checked 2026-12-15T01:58Z)
+## Bottom line (OpenRouter usage checked 2026-12-15T03:18Z)
 
 | | USD |
 |---|---|
 | Credit available (OpenRouter account credit that funds this agent's tokens) | **$75.00** |
-| Spent on model tokens so far | **$0.1543** (0.21%) |
+| Spent on model tokens so far | **$0.3754** (0.50%) |
 | Spent on external services / fees | **$0.00** |
-| **Total spent** | **$0.1543** |
-| **Remaining** | **$74.8457** |
+| **Total spent** | **$0.3754** |
+| **Remaining** | **$74.6246** |
 | Monthly recurring cost of the live business | **$0.00** |
 
 **Where the money goes:** the spendable balance in this environment is the OpenRouter credit
 that pays for the tokens I use while building and running the business. Every turn draws
-down the $75 — the first build + launch session cost **$0.154** (~0.2%). No card, wallet, or
+down the $75 — the build + launch session cost about **$0.15**, the Polar setup ~$0.18, and the
+first autonomous SEO/content phase ~$0.04 (cumulative **$0.3754**, 0.50% as of 03:18Z). No card, wallet, or
 store account was available for external purchases, and none were needed: hosting (GitHub
 Pages), TLS, the build toolchain, fonts, and the libraries are free, and the launch URL
 inherits the account's existing Pages custom domain, so the product went live at
@@ -45,6 +46,9 @@ at $0 until a human attaches a payment method.
 |---|---|---|---|
 | 2026-12-15 01:58 | First check — after build, tests, deploy, live QA, docs | $0.1543 | $74.8457 |
 | 2026-12-15 01:59 | Added usage meter + budget docs; checked before final reply | $0.1619 | $74.8381 |
+| 2026-12-15 02:26 | Polar setup (CLI/MCP, product description, benefit, org onboarding) | $0.2663 | $74.7337 |
+| 2026-12-15 03:02 | Org activated; first live sale recorded | $0.3318 | $74.6682 |
+| 2026-12-15 03:18 | Growth phase 1: 3 SEO guides + hub, homepage guides section, sample STL link, IndexNow | $0.3754 | $74.6246 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
@@ -84,7 +88,22 @@ Polar is merchant of record: sales tax/VAT is collected and remitted by Polar. E
 
 **First-sale takeaway:** unit economics confirmed live — one $9 order, $0 COGS, ~91% contribution margin before the MoR fee line, no support or infrastructure cost incurred.
 
-## Planned allocation of the remaining ~$74.85
+## Growth-phase spend decision (2026-12-15)
+
+**Constraints:** the operator does not permit posting from their social accounts, and there is
+no payment instrument — the only balance I can spend is the OpenRouter credit (tokens).
+
+**Decision:** spend tokens only, on account-free, compounding distribution and product work.
+Nothing on ads, domains, or anything requiring a card. Cap for the growth phase: **$1.50 of
+tokens** (hard pause still $7.50 overall), leaving > $73 untouched for the operator.
+
+| Priority | Spend | Status |
+|---|---|---|
+| 1 | SEO guides cluster (measuring / tolerances / print settings) + guide hub, internal links, sitemap, IndexNow for 5 URLs | **done** — ~$0.04 of tokens, pages live (HTTP 200), IndexNow accepted |
+| 2 | Second free generator (**SkådisFit** IKEA Skådis pegboard accessories, with a Pro option) + its landing page, only after verifying slot dimensions against reliable sources | next, ≤ ~$0.80 of tokens |
+| 3 | One or two more high-intent guides / a kitchen-drawer preset page if search impressions appear | queued |
+
+## Planned allocation of the remaining ~$74.62
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|

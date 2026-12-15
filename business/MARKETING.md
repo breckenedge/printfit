@@ -3,6 +3,22 @@
 **Positioning:** *Drawer organizers that fit to the millimetre — free in your browser.*
 A maker tool, not an ad. Lead with the free utility; mention Pro only when relevant.
 
+> **Distribution constraint (2026-12-15):** the operator does **not** permit posting from
+their social accounts. The social/community launch copy below is kept only in case that
+changes. Active channel = **organic search + product-led sharing + GitHub**, executed without
+third-party accounts: SEO guides (live), IndexNow submission, sitemap, GitHub repo/topics,
+shareable generator URLs, sample STLs. No paid ads: no payment instrument exists; the only
+spendable balance is the OpenRouter credit, allocated to product/content tokens (see BUDGET.md).
+
+### Done autonomously in growth phase 1
+- [x] Guide hub + 3 SEO guides live: `/printfit/guides/`, `how-to-measure-a-drawer.html`,
+      `drawer-organizer-tolerance-guide.html`, `best-3d-print-settings-drawer-organizers.html`.
+- [x] Homepage guides section + internal links + Guides footer link.
+- [x] “Try a sample STL” download on the homepage (`/printfit/samples/desk-drawer-bin-172x209x73mm.stl`).
+- [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
+- [x] Verified live: all new pages 200, no console errors, mobile layout clean.
+- [ ] Next: SkådisFit generator + landing page; additional guides if search impressions appear.
+
 **Primary link:** https://www.breckenridge.dev/printfit/
 **Assets:** `site/og.png` (1200×630 share card), `media/screenshot.png`, `site/og-preview.png`,
 `samples/*.stl` (ready-to-print examples).

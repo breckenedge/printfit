@@ -42,6 +42,16 @@ blocked on a human.
 - **License key issued:** `6b28f777-5129-4b37-817c-19d732971258`, status `granted`, prefix `PF-`, `validations: 1`, `last_validated_at: 2026-12-15T03:04:08Z` — i.e. the buyer pasted the Polar-emailed key into the live site, our client validated it against Polar, and the UI unlocked Pro. The full loop (checkout → success URL → key email → validate → unlock) works in production.
 - Next: launch posts from the operator's accounts (copy in [MARKETING.md](MARKETING.md)); optional dedicated domain; keep building (SkådisFit / SEO pages).
 
+## Growth phase 1 — autonomous SEO/content (2026-12-15T03:18Z)
+
+Constraint from the operator: no posting from their social accounts. With no card either, the only spendable budget is the OpenRouter credit → spent ~$0.04 of tokens on account-free distribution:
+
+- New **guides hub** (`/printfit/guides/`) and three guides: how to measure a drawer, drawer-organizer tolerances (gap/clearance), and best print settings (PLA vs PETG). Each has its own title/description/canonical/OG, Article + Breadcrumb JSON-LD, an inline measuring diagram, cross-links, and a CTA into the generator.
+- Homepage: new “Get the fit right the first time” guides section, Guides footer link, and a **“Try a sample STL”** download link (sample files copied to `docs/samples/`).
+- `sitemap.xml` now lists 5 URLs; **IndexNow** POST for all 5 → HTTP 200; live checks: guides/hub/guide pages/sample STL all 200, no console errors, no horizontal overflow, shared `assets/guides.css` live.
+- Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
+- Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
+
 ## Not done — requires a human or an account/payment instrument
 
 1. ~~Connect a checkout~~ **DONE (human-created Polar product, wired by me):** product
