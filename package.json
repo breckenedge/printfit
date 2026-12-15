@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node tools/test-generator.mjs && node tools/test-license.mjs",
+    "test": "node tools/test-generator.mjs && node tools/test-license.mjs && node tools/test-skadis.mjs",
     "keys": "node tools/generate-keys.mjs",
     "license": "node tools/issue-license.mjs",
     "serve": "node tools/serve.mjs"

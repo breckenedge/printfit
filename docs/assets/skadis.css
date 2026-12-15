@@ -1,0 +1,37 @@
+/* SkådisFit page additions — layered on styles.css */
+
+.hero-compact {
+  padding: 40px 0 26px;
+}
+
+.print-note {
+  margin-top: 14px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.print-note strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* The Skådis stats grid uses four equal-ish cells */
+[data-tool='skadis'] .stats {
+  grid-template-columns: 0.9fr 1.1fr 1.15fr 0.85fr;
+}
+[data-tool='skadis'] .actions .btn-primary {
+  flex: 1 1 220px;
+}
+
+@media (max-width: 720px) {
+  .hero-compact {
+    padding: 28px 0 20px;
+  }
+  [data-tool='skadis'] .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

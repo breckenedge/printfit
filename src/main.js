@@ -793,4 +793,8 @@ async function init() {
   }
 }
 
-init()
+if (document.body.dataset.tool === 'skadis') {
+  import('./skadis/main.js').then((m) => m.init())
+} else {
+  init()
+}

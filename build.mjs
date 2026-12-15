@@ -30,6 +30,7 @@ if (result.errors.length) process.exit(1)
 // CSS + fonts
 copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))
 copyFileSync(join(root, 'src/guides.css'), join(docs, 'assets/guides.css'))
+copyFileSync(join(root, 'src/skadis.css'), join(docs, 'assets/skadis.css'))
 copyFileSync(
   join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
   join(docs, 'fonts/inter-latin-wght-normal.woff2'),
@@ -46,6 +47,7 @@ for (const f of ['index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'og.p
 }
 // Guides + downloadable sample STLs
 if (existsSync(join(site, 'guides'))) cpSync(join(site, 'guides'), join(docs, 'guides'), { recursive: true })
+if (existsSync(join(site, 'skadisfit'))) cpSync(join(site, 'skadisfit'), join(docs, 'skadisfit'), { recursive: true })
 if (existsSync(join(root, 'samples'))) cpSync(join(root, 'samples'), join(docs, 'samples'), { recursive: true })
 writeFileSync(join(docs, '.nojekyll'), '')
 
