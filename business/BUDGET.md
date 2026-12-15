@@ -3,15 +3,15 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-15T14:24Z)
+## Bottom line (checked 2026-12-15T14:28Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
-| Spent on model tokens so far (OpenRouter usage) | **$0.5674** (0.76%) |
+| Spent on model tokens so far (OpenRouter usage) | **$0.5850** (0.78%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| **Total spent** | **$9.3174** |
-| **Remaining** | **$65.6826** |
+| **Total spent** | **$9.3350** |
+| **Remaining** | **$65.6650** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -51,6 +51,7 @@ agreed.
 | 2026-12-15 14:01 | Domain migration: `printfit.app` DNS checks, URL updates, OG regen, Polar link updates | $0.4403 | $74.5597 |
 | 2026-12-15 14:11 | HTTPS cert issued (admin nudge), live QA on https://printfit.app/ (48/48), IndexNow (202), docs | $0.4758 | $74.5242 |
 | 2026-12-15 14:24 | Growth phase 2: SkådisFit generator (engine, viewer, page, tests, SEO, deploy) | $0.5674 | $74.4326 |
+| 2026-12-15 14:28 | Polar org profile verified (website/support email updated by operator); docs | $0.5850 | $74.4150 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
@@ -60,10 +61,10 @@ with `node tools/usage.mjs --record`).
 | Date (UTC) | Item | Type | Amount | Balance |
 |---|---|---|---|---|
 | 2026-12-15 | Starting balance | — | +$75.00 | $75.00 |
-| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit (OpenRouter; checkpoint 14:24Z) | tokens | $0.5674 | $74.4326 |
-| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.6826 |
-| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.6826 |
-| | **Balance** | | **$9.3174 spent** | **$65.6826** |
+| 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit (OpenRouter; checkpoint 14:28Z) | tokens | $0.5850 | $74.4150 |
+| 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.6650 |
+| 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.6650 |
+| | **Balance** | | **$9.3350 spent** | **$65.6650** |
 
 ## What the money went on
 
@@ -79,11 +80,11 @@ with `node tools/usage.mjs --record`).
 | Storefront | Polar (merchant of record; per-sale fee ~4% + $0.40, paid from revenue) | $0 upfront |
 | Search submission | IndexNow + sitemap | $0 |
 
-## Planned allocation of the remaining ~$65.68
+## Planned allocation of the remaining ~$65.67
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
-| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.5674 used so far. Check with `node tools/usage.mjs`. |
+| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.5850 used so far. Check with `node tools/usage.mjs`. |
 | 1 | ~~Dedicated domain~~ **Done** | $8.75 paid | `printfit.app` live at https://printfit.app/ (credit card purchase deducted from the balance). |
 | 2 | Domain renewal reserve (2027-12-15) | **$14.93** | Keep aside so renewal is covered by revenue or this reserve. |
 | 3 | Optional paid-ads experiment (e.g. Reddit) | **≤ $20** | Only after a week of organic data and explicit operator approval; not spent yet. |
@@ -97,7 +98,7 @@ with `node tools/usage.mjs --record`).
 2. Operator added DNS at Porkbun: apex **A** → 185.199.108.153 / .109.153 / .110.153 / .111.153; apex **AAAA** → 2606:50c0:8000::153 / 8001::153 / 8002::153 / 8003::153; **CNAME** `www` → `breckenedge.github.io`; forwarding MX → `fwd1/fwd2.porkbun.com`.
 3. Applied: `site/CNAME` (`printfit.app`), GitHub Pages custom domain, all site/SEO/sitemap/robots/guides/README/business URLs → `https://printfit.app/`, regenerated OG image, Polar checkout-link success (`https://printfit.app/?pro=success`) and return (`https://printfit.app/`) URLs, Polar product description (2,479 chars). HTTPS cert (Let's Encrypt, CN=printfit.app, valid to 2027-03-15) was issued after a custom-domain remove/re-add nudge; `https_enforced` is on. IndexNow resubmitted for the new host → HTTP 202. Live QA on https://printfit.app/: **48/48 E2E passed**, all routes/assets 200, Pro checkout + Polar validation verified.
 4. Old URLs redirect automatically: `https://www.breckenridge.dev/printfit/` → 301 → `https://printfit.app/`; `https://breckenedge.github.io/printfit/` → 301 → `http://printfit.app/` (then HSTS to HTTPS); `https://www.printfit.app/` → 301 → `https://printfit.app/`. No changes to the blog repo were needed.
-5. Open item for the operator: Polar org profile still lists the old website/email (the public API/CLI does not expose organization profile updates) — in the Polar dashboard set website to `https://printfit.app/` and support email to `support@printfit.app`. Product description and checkout links are already updated.
+5. Polar org profile updated by the operator: website `https://printfit.app/`, support email `support@printfit.app` (Porkbun forwarding → `aaronbreckenridge@gmail.com`); org `active`. Verified via CLI. No open items.
 
 ## Still to spend (only with approval)
 

@@ -25,7 +25,7 @@ blocked on a human.
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
 | GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://printfit.app/ |
-| $75 budget | $0.5674 tokens + $8.75 domain = **$9.3174 spent (12.4%)**; **$65.6826 remaining** (14:24Z) | [BUDGET.md](BUDGET.md) |
+| $75 budget | $0.5850 tokens + $8.75 domain = **$9.3350 spent (12.4%)**; **$65.6650 remaining** (14:28Z) | [BUDGET.md](BUDGET.md) |
 | OpenRouter usage meter | done — `node tools/usage.mjs [--record|--json]` | `tools/usage.mjs`, log in `business/private/usage-log.csv` |
 
 ## Polar setup completed via setup-polar skill (2026-12-15)
@@ -69,7 +69,7 @@ Constraint from the operator: no posting from their social accounts. With no car
 - HTTPS: Let's Encrypt cert `CN=printfit.app` valid 2026-12-15 → 2027-03-15; `https_enforced: true`; `www.printfit.app` → 301 → apex. (Cert provisioning only started after a custom-domain remove/re-add nudge; a final Pages build was re-run to clear the transient `errored` state.)
 - Redirects: `https://www.breckenridge.dev/printfit/` → 301 → `https://printfit.app/`; `https://breckenedge.github.io/printfit/` → 301 → `http://printfit.app/`. Blog repo untouched.
 - Verified live on https://printfit.app/: all routes/assets 200 (home, guides hub + 3 guides, app.js, CSS, fonts, OG image, favicon, robots, sitemap, sample STL, IndexNow key file); **48/48 headless E2E checks passed against production**; Pro modal Buy button opens the Polar checkout; bogus Polar key → friendly “wasn’t recognized” message; `?pro=success` auto-opens the unlock dialog; zero page errors. IndexNow resubmitted for host `printfit.app` → **HTTP 202**.
-- Open item for the operator: update Polar org website/support email in the dashboard (public API/CLI has no organization-profile update); optional `support@breckenridge.dev` alias.
+- Polar org profile updated by the operator (2026-12-15): website `https://printfit.app/`, support email `support@printfit.app` (forwards via Porkbun to `aaronbreckenridge@gmail.com`); org status `active`. Verified via CLI.
 
 ## Not done — requires a human or an account/payment instrument
 
