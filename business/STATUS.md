@@ -18,13 +18,13 @@ blocked on a human.
 | Early-access CTA (works now, no payment account needed) | done | GitHub issue pre-fill in `src/config.js` |
 | Checkout-ready switch (`checkoutUrl`) | done | `src/config.js`, [PAYMENTS.md](PAYMENTS.md) |
 | SEO: meta, canonical, OG/Twitter + 1200×630 OG image, JSON-LD, FAQ, sitemap, robots, 404 | done | `site/`, `docs/` |
-| IndexNow key + submission | done after deploy | `site/6831b8a1baf4dcc107df401065337068.txt` |
+| IndexNow key + submission | done — HTTP 202 Accepted from api.indexnow.org | `site/6831b8a1baf4dcc107df401065337068.txt` (live at `/printfit/<key>.txt`) |
 | Sample STL bins | done | `samples/` |
 | Unit tests | 33/33 passing | `tools/test-generator.mjs` |
 | Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
 | Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
 | Business plan / budget / payments / marketing / metrics | done | `business/` |
-| GitHub repo + Pages deployment | pushed & verified | `breckenedge/printfit` |
+| GitHub repo + Pages deployment | live & verified over HTTPS | `breckenedge/printfit` → https://www.breckenridge.dev/printfit/ |
 | $75 budget | $0 spent, $75 preserved | [BUDGET.md](BUDGET.md) |
 
 ## Not done — requires a human or an account/payment instrument
@@ -60,7 +60,9 @@ blocked on a human.
   zero console/page errors.
 - Manual visual QA via headless Chrome at 1440×1000 and 390×844: no horizontal overflow, no
   clipped UI, no missing fonts.
-- Live site smoke-tested over HTTPS after deployment.
+- Live site verified over HTTPS at `https://www.breckenridge.dev/printfit/`: the full 48-check E2E suite passed against production (including real ZIP/STL downloads, Pro unlock, and mobile), with zero console errors.
+- `npm audit`: 0 vulnerabilities (fflate bumped to 0.8.4).
+- IndexNow submission accepted (HTTP 202). HTTP→HTTPS/apex routing is inherited from the existing `breckenridge.dev` Pages setup.
 
 ## Known limitations / honest notes
 

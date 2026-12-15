@@ -52,7 +52,8 @@ queued below with exact prices so it can be executed the moment a human attaches
 |---|---|---|---|---|
 | 2026-12-15 | Starting credit | — | +$75.00 | $75.00 |
 | 2026-12-15 | GitHub Pages, repo, build tooling, fonts, libraries | infrastructure | $0.00 | $75.00 |
-| 2026-12-15 | IndexNow search submission | marketing | $0.00 | $75.00 |
+| 2026-12-15 | IndexNow search submission (HTTP 202 Accepted) | marketing | $0.00 | $75.00 |
+| 2026-12-15 | Custom-domain URL (`www.breckenridge.dev/printfit/`) inherited from existing Pages site | infrastructure | $0.00 | $75.00 |
 | 2026-12-15 | **Closing balance** | | **$0.00 spent** | **$75.00** |
 
 ## How to execute the planned spend (human, ~5 minutes)
