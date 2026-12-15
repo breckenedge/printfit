@@ -1,0 +1,286 @@
+/*
+ * DrawerFit 3D preview — three.js scene with orbit controls.
+ * Bins arrive as binary STL buffers per height variant. The scene root is
+ * rotated so the rest of the app can stay in JSCAD coordinates (Z up).
+ */
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
+
+const BIN_COLOR = 0xff7a1f
+const BIN_COLOR_ALT = 0xff8f3f
+
+export class Viewer {
+  constructor(canvas) {
+    this.canvas = canvas
+    this.available = true
+    this.raf = 0
+    this.layout = null
+
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      })
+    } catch (err) {
+      this.available = false
+      return
+    }
+
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    this.renderer.shadowMap.enabled = true
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.08
+
+    this.scene = new THREE.Scene()
+    this.camera = new THREE.PerspectiveCamera(34, 1.4, 1, 12000)
+    this.camera.position.set(700, 620, 800)
+
+    this.controls = new OrbitControls(this.camera, canvas)
+    this.controls.enableDamping = true
+    this.controls.dampingFactor = 0.085
+    this.controls.enablePan = false
+    this.controls.rotateSpeed = 0.85
+    this.controls.zoomSpeed = 0.9
+    this.controls.minPolarAngle = 0.02
+    this.controls.maxPolarAngle = Math.PI / 2 - 0.02
+    this.controls.target.set(0, 30, 0)
+
+    // JSCAD coordinates (Z up) -> three world (Y up)
+    this.root = new THREE.Group()
+    this.root.rotation.x = -Math.PI / 2
+    this.scene.add(this.root)
+
+    this.binsGroup = new THREE.Group()
+    this.root.add(this.binsGroup)
+
+    this.helpersGroup = new THREE.Group()
+    this.root.add(this.helpersGroup)
+
+    this.binMaterial = new THREE.MeshStandardMaterial({
+      color: BIN_COLOR,
+      roughness: 0.5,
+      metalness: 0.06,
+    })
+    this.binMaterialAlt = new THREE.MeshStandardMaterial({
+      color: BIN_COLOR_ALT,
+      roughness: 0.5,
+      metalness: 0.06,
+    })
+
+    // --- lights (world space) ---
+    this.hemi = new THREE.HemisphereLight(0xdbe7ff, 0x141c2e, 1.25)
+    this.scene.add(this.hemi)
+
+    this.key = new THREE.DirectionalLight(0xffffff, 2.6)
+    this.key.castShadow = true
+    this.key.shadow.mapSize.set(2048, 2048)
+    this.key.shadow.bias = -0.0006
+    this.key.shadow.normalBias = 0.6
+    this.scene.add(this.key)
+    this.scene.add(this.key.target)
+
+    this.fill = new THREE.DirectionalLight(0xbfd4ff, 0.85)
+    this.scene.add(this.fill)
+
+    this.rim = new THREE.DirectionalLight(0xffd9b0, 0.55)
+    this.scene.add(this.rim)
+
+    // ground: soft shadow catcher + blueprint grid
+    this.shadowPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.ShadowMaterial({ opacity: 0.34, color: 0x000000 }),
+    )
+    this.shadowPlane.rotation.x = -Math.PI / 2
+    this.shadowPlane.position.y = -0.25
+    this.shadowPlane.receiveShadow = true
+    this.scene.add(this.shadowPlane)
+
+    this.stlLoader = new STLLoader()
+    this.grid = null
+
+    this._onResize = () => this.resize()
+    this.ro = new ResizeObserver(this._onResize)
+    this.ro.observe(canvas.parentElement || canvas)
+    this.resize()
+    this._tick = this._tick.bind(this)
+    this.raf = requestAnimationFrame(this._tick)
+  }
+
+  resize() {
+    if (!this.available) return
+    const parent = this.canvas.parentElement
+    const w = Math.max(1, parent.clientWidth)
+    const h = Math.max(1, parent.clientHeight)
+    this.renderer.setSize(w, h, false)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+  }
+
+  _tick() {
+    this.raf = requestAnimationFrame(this._tick)
+    this.controls.update()
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  _clearBins() {
+    for (const child of [...this.binsGroup.children]) {
+      this.binsGroup.remove(child)
+      if (child.geometry) child.geometry.dispose()
+    }
+  }
+
+  _clearHelpers() {
+    for (const child of [...this.helpersGroup.children]) {
+      this.helpersGroup.remove(child)
+      if (child.geometry) child.geometry.dispose()
+      if (child.material) child.material.dispose()
+    }
+    if (this.grid) {
+      this.scene.remove(this.grid)
+      this.grid.geometry.dispose()
+      this.grid.material.dispose()
+      this.grid = null
+    }
+  }
+
+  /**
+   * Render a layout.
+   * @param {object} layout from computeLayout()
+   * @param {Map<number, ArrayBuffer>} buffersByHeight binary STL per variant height
+   * @param {{ refit?: boolean }} opts refit camera to the whole drawer
+   */
+  setLayout(layout, buffersByHeight, opts = {}) {
+    if (!this.available) return
+    this.layout = layout
+    const p = layout.params
+
+    this._clearBins()
+    this._clearHelpers()
+
+    // Parse each unique height once, then instance it per cell.
+    const geometries = new Map()
+    for (const [height, buffer] of buffersByHeight) {
+      const geo = this.stlLoader.parse(buffer)
+      geo.computeVertexNormals()
+      geometries.set(height, geo)
+    }
+
+    const heights = [...geometries.keys()].sort((a, b) => a - b)
+    let i = 0
+    for (const cell of layout.cells) {
+      const geo = geometries.get(cell.height)
+      if (!geo) continue
+      const mat = heights.length > 1 && cell.row % 2 === 1 ? this.binMaterialAlt : this.binMaterial
+      const mesh = new THREE.Mesh(geo, mat)
+      mesh.position.set(cell.x, cell.y, 0)
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      this.binsGroup.add(mesh)
+      i++
+    }
+
+    // Drawer footprint outline
+    const hw = p.drawerW / 2
+    const hd = p.drawerD / 2
+    const pts = [
+      new THREE.Vector3(-hw, -hd, 0.25),
+      new THREE.Vector3(hw, -hd, 0.25),
+      new THREE.Vector3(hw, hd, 0.25),
+      new THREE.Vector3(-hw, hd, 0.25),
+    ]
+    const outlineGeo = new THREE.BufferGeometry().setFromPoints(pts)
+    const outlineMat = new THREE.LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.55 })
+    this.helpersGroup.add(new THREE.LineLoop(outlineGeo, outlineMat))
+
+    // Inner "usable area" outline if an outer margin is set
+    if (p.margin > 0.01) {
+      const uw = hw - p.margin
+      const ud = hd - p.margin
+      const pts2 = [
+        new THREE.Vector3(-uw, -ud, 0.25),
+        new THREE.Vector3(uw, -ud, 0.25),
+        new THREE.Vector3(uw, ud, 0.25),
+        new THREE.Vector3(-uw, ud, 0.25),
+      ]
+      const g2 = new THREE.BufferGeometry().setFromPoints(pts2)
+      const m2 = new THREE.LineDashedMaterial({ color: 0x64748b, dashSize: 8, gapSize: 5, transparent: true, opacity: 0.8 })
+      const loop = new THREE.LineLoop(g2, m2)
+      loop.computeLineDistances()
+      this.helpersGroup.add(loop)
+    }
+
+    // Blueprint grid under the drawer
+    const maxDim = Math.max(p.drawerW, p.drawerD)
+    const gridSize = Math.ceil((maxDim * 1.9) / 50) * 50
+    const gridDiv = Math.round(gridSize / 25)
+    this.grid = new THREE.GridHelper(gridSize, gridDiv, 0x3b4f78, 0x22304d)
+    this.grid.position.y = -0.2
+    this.grid.material.transparent = true
+    this.grid.material.opacity = 0.5
+    this.grid.material.depthWrite = false
+    this.scene.add(this.grid)
+
+    // Lights & shadow frustum scaled to the drawer
+    const R = Math.max(maxDim, p.drawerH * 2)
+    this.key.position.set(-R * 0.75, R * 1.55, R * 1.0)
+    this.key.target.position.set(0, 0, 0)
+    const sc = this.key.shadow.camera
+    sc.left = -R * 0.95
+    sc.right = R * 0.95
+    sc.top = R * 0.95
+    sc.bottom = -R * 0.95
+    sc.near = 1
+    sc.far = R * 5
+    sc.updateProjectionMatrix()
+    this.fill.position.set(R * 1.2, R * 0.7, -R * 0.6)
+    this.rim.position.set(R * 0.2, R * 0.5, -R * 1.3)
+
+    const planeSize = gridSize * 1.5
+    this.shadowPlane.scale.set(planeSize, planeSize, 1)
+
+    if (opts.refit !== false) this.fitView()
+  }
+
+  /** Fit the camera to the current layout. */
+  fitView(mode = 'iso') {
+    if (!this.available || !this.layout) return
+    const p = this.layout.params
+    const maxH = Math.max(...this.layout.rowHeights)
+    const target = new THREE.Vector3(0, Math.min(maxH * 0.3, 60), 0)
+
+    // Bounding sphere of the drawer volume
+    const radius = Math.sqrt(p.drawerW ** 2 + p.drawerD ** 2 + maxH ** 2) / 2
+    const vFov = THREE.MathUtils.degToRad(this.camera.fov)
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect)
+    const fov = Math.min(vFov, hFov)
+    const dist = (radius / Math.sin(fov / 2)) * 0.94
+
+    let dir
+    if (mode === 'top') {
+      dir = new THREE.Vector3(0.0001, 1, 0.0001).normalize()
+    } else {
+      dir = new THREE.Vector3(0.72, 0.68, 1.0).normalize()
+    }
+    this.controls.target.copy(target)
+    this.camera.position.copy(target).addScaledVector(dir, dist)
+    this.camera.near = Math.max(1, dist / 100)
+    this.camera.far = dist * 12
+    this.camera.updateProjectionMatrix()
+    this.controls.minDistance = dist * 0.25
+    this.controls.maxDistance = dist * 2.6
+    this.controls.update()
+  }
+
+  dispose() {
+    cancelAnimationFrame(this.raf)
+    this.ro?.disconnect()
+    this._clearBins()
+    this._clearHelpers()
+    this.renderer?.dispose()
+  }
+}

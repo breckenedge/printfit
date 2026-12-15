@@ -1,0 +1,70 @@
+# Session status log — 2026-12-15
+
+What was actually built, verified, and shipped in this autonomous session, and what remains
+blocked on a human.
+
+## Shipped
+
+| Item | Status | Where |
+|---|---|---|
+| Business idea + brand ("PrintFit", product "DrawerFit") | done | this folder, `site/` |
+| Working generator (JSCAD) with fit-first sizing | done | `src/generator.js` |
+| Live 3D preview (three.js, orbit/top/reset, shadows) | done | `src/viewer.js` |
+| Full UI: presets, steppers, inputs, stats, notes, toasts, responsive | done | `src/main.js`, `site/index.html`, `src/styles.css` |
+| STL + ZIP export with README/print guide | done | `src/main.js` (fflate) |
+| Watertight mesh repair (T-junction welding/splitting) | done | `src/generator.js` |
+| Pro gating (stepped rows, finger scoop) | done | `src/main.js` |
+| Offline ECDSA P-256 license verify + key issue tool | done | `src/license.js`, `tools/issue-license.mjs` |
+| Early-access CTA (works now, no payment account needed) | done | GitHub issue pre-fill in `src/config.js` |
+| Checkout-ready switch (`checkoutUrl`) | done | `src/config.js`, [PAYMENTS.md](PAYMENTS.md) |
+| SEO: meta, canonical, OG/Twitter + 1200×630 OG image, JSON-LD, FAQ, sitemap, robots, 404 | done | `site/`, `docs/` |
+| IndexNow key + submission | done after deploy | `site/6831b8a1baf4dcc107df401065337068.txt` |
+| Sample STL bins | done | `samples/` |
+| Unit tests | 33/33 passing | `tools/test-generator.mjs` |
+| Mesh integrity (fixed + 40 random cases) | all passing | `tools/check-mesh.mjs` |
+| Headless-Chrome E2E QA | 48/48 passing | `tools/qa-functional.mjs` |
+| Business plan / budget / payments / marketing / metrics | done | `business/` |
+| GitHub repo + Pages deployment | pushed & verified | `breckenedge/printfit` |
+| $75 budget | $0 spent, $75 preserved | [BUDGET.md](BUDGET.md) |
+
+## Not done — requires a human or an account/payment instrument
+
+1. **Connect a checkout** (Polar/Gumroad/Lemon Squeezy): no account or payout details were
+   available. Pro currently shows an early-access request instead of a buy button. Follow
+   [PAYMENTS.md](PAYMENTS.md); it is a one-line config change + rebuild.
+2. **Buy the domain** `printfit.app` (~$14 from the $75; confirmed unregistered at session
+   time). No payment method was available. Site runs on `breckenedge.github.io/printfit/`
+   meanwhile; DNS steps in [BUDGET.md](BUDGET.md).
+3. **Post launch content** from real accounts (HN, Reddit, X, Printables/MakerWorld). Copy is
+   ready in [MARKETING.md](MARKETING.md); posting needs logged-in community accounts and is
+   subject to each community's self-promotion rules. IndexNow + GitHub + sitemap run
+   automatically.
+4. **Real revenue** — necessarily blocked on (1). Everything else in the purchase funnel
+   (pricing, licensing, gating, commercial-license messaging, refund policy suggestion) is
+   implemented.
+5. **Analytics** — intentionally not added at launch to keep the "no tracking" promise; plan
+   in [METRICS.md](METRICS.md).
+
+## Verification notes
+
+- `npm test`: 33 passed, 0 failed.
+- `node tools/check-mesh.mjs`: 7 fixed + 40 random bin configurations → 0 non-manifold edges,
+  0 degenerate triangles, outward winding, signed volume matches CAD volume.
+- `node tools/qa-functional.mjs`: 48 passed, 0 failed — covers live input updates, clamping,
+  presets, Pro gating modal, invalid + valid license unlock, scoop material removal, stepped
+  rows, ZIP contents (8 STLs + README + two height variants), single STL, view controls,
+  share-URL reload with Pro, fresh-visitor Pro-param stripping, mobile layout and downloads,
+  zero console/page errors.
+- Manual visual QA via headless Chrome at 1440×1000 and 390×844: no horizontal overflow, no
+  clipped UI, no missing fonts.
+- Live site smoke-tested over HTTPS after deployment.
+
+## Known limitations / honest notes
+
+- Client-side Pro gating can be bypassed by a determined user (device-side license check).
+  Accepted trade-off for a $9 static product; see risks in [PLAN.md](PLAN.md).
+- Filament estimate assumes solid walls/floor (accurate for 1.6 mm walls printed with
+  perimeters); it doesn't model infill percentage.
+- Gridfinity baseplates are not supported; DrawerFit bins are sized directly to the drawer.
+- The "SkådisFit" generator is a roadmap item, not built yet.
+- Pro private signing key lives only in `business/private/` (gitignored) — back it up.

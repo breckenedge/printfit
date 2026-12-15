@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../docs/fonts/inter-latin-wght-normal.woff2') format('woff2-variations'); }
+  @font-face { font-family: 'Space Grotesk Variable'; font-weight: 300 700; src: url('../docs/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2-variations'); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  .og {
+    position: relative; width: 1200px; height: 630px; overflow: hidden;
+    background:
+      radial-gradient(900px 520px at 88% 4%, #ffe9d6 0%, rgba(255, 233, 214, 0) 62%),
+      radial-gradient(700px 400px at 0% 100%, #efe9dc 0%, rgba(239, 233, 220, 0) 60%),
+      #f6f4ef;
+    font-family: 'Inter Variable', sans-serif; color: #101827;
+  }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(16,24,39,.10) 1.2px, transparent 1.2px); background-size: 22px 22px; opacity: .5; }
+  .brand { position: absolute; top: 42px; left: 56px; display: flex; align-items: center; gap: 12px; }
+  .brand svg { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 8px 16px -6px rgba(16,24,39,.45); }
+  .brand .name { font-family: 'Space Grotesk Variable'; font-weight: 700; font-size: 29px; letter-spacing: -0.03em; }
+  .brand .tag { font-size: 12px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: #5f6979; background: #e9e4d9; padding: 5px 10px; border-radius: 999px; margin-left: 4px; }
+  .left { position: absolute; left: 56px; top: 146px; width: 545px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; background: #fff1e6; border: 1px solid #fbd2b4; color: #b44a0b; font-size: 14.5px; font-weight: 600; }
+  .eyebrow i { width: 8px; height: 8px; border-radius: 50%; background: #f26a1b; }
+  h1 { font-family: 'Space Grotesk Variable'; font-weight: 600; font-size: 53px; line-height: 1.02; letter-spacing: -0.04em; margin: 22px 0 18px; }
+  .hl { background: linear-gradient(180deg, transparent 62%, rgba(242,106,27,.28) 62%, rgba(242,106,27,.28) 93%, transparent 93%); padding: 0 4px 0 2px; }
+  .sub { font-size: 19px; line-height: 1.5; color: #3c4759; width: 450px; margin: 0; font-weight: 450; }
+  .sub b { color: #101827; font-weight: 650; }
+  .foot { position: absolute; left: 56px; bottom: 44px; display: flex; align-items: center; gap: 14px; font-size: 17px; font-weight: 600; color: #3c4759; }
+  .foot .url { color: #101827; font-family: 'Space Grotesk Variable'; font-size: 20px; letter-spacing: -0.01em; }
+  .foot .sep { width: 5px; height: 5px; border-radius: 50%; background: #f26a1b; }
+  .shot-wrap { position: absolute; right: -108px; top: 116px; width: 700px; transform: rotate(-3.2deg); }
+  .shot { border-radius: 26px; overflow: hidden; border: 9px solid rgba(255,255,255,.85); box-shadow: 0 50px 90px -34px rgba(8,13,24,.6), 0 10px 26px -12px rgba(8,13,24,.35); background: #0c1322; }
+  .shot img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+  <div class="og">
+    <div class="dots"></div>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101827"/><rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/><rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/></svg>
+      <span class="name">PrintFit</span>
+      <span class="tag">DrawerFit</span>
+    </div>
+    <div class="left">
+      <span class="eyebrow"><i></i> Free 3D-printable organizer generator</span>
+      <h1>Drawer organizers that <span class="hl">fit to the millimeter.</span></h1>
+      <p class="sub">Measure your drawer, pick a grid, download <b>print-ready STLs</b> — sized exactly to your space, right in your browser.</p>
+    </div>
+    <div class="foot">
+      <span class="url">breckenedge.github.io/printfit</span>
+      <span class="sep"></span>
+      <span>Free · No signup</span>
+    </div>
+    <div class="shot-wrap">
+      <div class="shot"><img src="og-preview.png" alt=""></div>
+    </div>
+  </div>
+</body>
+</html>

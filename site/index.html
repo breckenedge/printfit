@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DrawerFit — Custom 3D-Printable Drawer Organizer Generator | PrintFit</title>
+  <meta name="description" content="Turn your drawer's inside measurements into 3D-printable drawer organizer bins that fit to the millimetre. Free, browser-based STL generator — no CAD, no signup, no uploads.">
+  <link rel="canonical" href="https://breckenedge.github.io/printfit/">
+  <meta name="theme-color" content="#f7f5f0">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/styles.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DrawerFit — drawer organizers that fit like they were made for it">
+  <meta property="og:description" content="Measure your drawer, pick a grid, download print-ready STLs. Free browser-based generator by PrintFit.">
+  <meta property="og:url" content="https://breckenedge.github.io/printfit/">
+  <meta property="og:image" content="https://breckenedge.github.io/printfit/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DrawerFit — custom 3D-printable drawer organizers">
+  <meta name="twitter:description" content="Measure your drawer, pick a grid, download print-ready STLs. Free, in-browser, no signup.">
+  <meta name="twitter:image" content="https://breckenedge.github.io/printfit/og.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "DrawerFit by PrintFit",
+    "url": "https://breckenedge.github.io/printfit/",
+    "applicationCategory": "DesignApplication",
+    "operatingSystem": "Any (browser)",
+    "description": "Free browser-based generator for custom-fit 3D-printable drawer organizer bins. Enter drawer dimensions, choose a grid, download STL files.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": { "@type": "Organization", "name": "PrintFit", "url": "https://breckenedge.github.io/printfit/" }
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to the generator</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="PrintFit home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#101827"/>
+          <rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/>
+          <rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/>
+          <rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/>
+          <rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/>
+        </svg>
+        <span class="brand-name">PrintFit</span>
+        <span class="brand-tag">DrawerFit</span>
+      </a>
+      <nav class="topnav" aria-label="Main">
+        <a href="#how" class="toplink">How it works</a>
+        <a href="#faq" class="toplink">FAQ</a>
+        <a href="https://github.com/breckenedge/printfit" class="toplink" data-repo-link target="_blank" rel="noopener">GitHub</a>
+        <button class="btn btn-dark btn-sm" id="proBtn" type="button" aria-haspopup="dialog">
+          <svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Zm2 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>
+          <span id="proBtnText">Unlock Pro</span>
+          <span class="btn-price" aria-hidden="true">$9</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ HERO ============================ -->
+    <section class="hero">
+      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> DrawerFit · free 3D-printable organizer generator</p>
+      <h1>Drawer organizers that <span class="hl">fit to the millimeter.</span></h1>
+      <p class="lede">Measure your drawer, choose a grid, download print-ready STLs. Every bin is sized to your exact drawer in the browser — no CAD, no signup, no uploads.</p>
+    </section>
+
+    <!-- ============================ APP ============================ -->
+    <noscript><p class="noscript">DrawerFit needs JavaScript to generate models. Enable JavaScript in your browser to use the generator.</p></noscript>
+    <section class="app" id="app" aria-label="DrawerFit generator">
+      <!-- ---------- Controls ---------- -->
+      <aside class="controls" aria-label="Generator settings">
+        <div class="controls-head">
+          <h2 class="controls-title">Configure your bins</h2>
+          <span class="units-note">all units in mm</span>
+        </div>
+
+        <div class="presets-block">
+          <span class="mini-label">Start from a preset</span>
+          <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h3 class="group-title">Drawer</h3>
+            <span class="group-hint">Measure the inside</span>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span class="field-label">Width</span>
+              <span class="input-wrap"><input id="drawerW" type="number" inputmode="decimal" min="80" max="1200" step="1" value="520" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Depth</span>
+              <span class="input-wrap"><input id="drawerD" type="number" inputmode="decimal" min="80" max="1200" step="1" value="420" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Height</span>
+              <span class="input-wrap"><input id="drawerH" type="number" inputmode="decimal" min="20" max="400" step="1" value="80" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+          </div>
+          <p class="field-note">Width is left-to-right, depth is front-to-back. Use the smallest measurement if your drawer tapers.</p>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h3 class="group-title">Grid</h3>
+            <span class="group-hint">Bins auto-size to fill it</span>
+          </div>
+          <div class="grid-2">
+            <div class="stepper-field">
+              <span class="field-label" id="colsLabel">Columns</span>
+              <div class="stepper" role="group" aria-labelledby="colsLabel">
+                <button type="button" id="colsDec" aria-label="Fewer columns">−</button>
+                <span class="stepper-val" id="colsVal">3</span>
+                <button type="button" id="colsInc" aria-label="More columns">+</button>
+              </div>
+            </div>
+            <div class="stepper-field">
+              <span class="field-label" id="rowsLabel">Rows</span>
+              <div class="stepper" role="group" aria-labelledby="rowsLabel">
+                <button type="button" id="rowsDec" aria-label="Fewer rows">−</button>
+                <span class="stepper-val" id="rowsVal">2</span>
+                <button type="button" id="rowsInc" aria-label="More rows">+</button>
+              </div>
+            </div>
+          </div>
+          <div class="slider-field">
+            <div class="slider-head">
+              <label class="field-label" for="gap">Gap between bins</label>
+              <output class="slider-out" id="gapOut" for="gap">1.5 mm</output>
+            </div>
+            <input id="gap" type="range" min="0.4" max="6" step="0.1" value="1.5">
+            <div class="slider-scale"><span>snug</span><span>roomy</span></div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h3 class="group-title">Bin style</h3>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span class="field-label">Wall</span>
+              <span class="input-wrap"><input id="wall" type="number" inputmode="decimal" min="0.8" max="6" step="0.2" value="1.6" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Floor</span>
+              <span class="input-wrap"><input id="floor" type="number" inputmode="decimal" min="0.6" max="8" step="0.2" value="1.2" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Corner r</span>
+              <span class="input-wrap"><input id="cornerRadius" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="6" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+          </div>
+          <div class="grid-2">
+            <div class="stepper-field">
+              <span class="field-label" id="divXLabel">Dividers across</span>
+              <div class="stepper" role="group" aria-labelledby="divXLabel">
+                <button type="button" id="divXDec" aria-label="Fewer dividers across">−</button>
+                <span class="stepper-val" id="divXVal">0</span>
+                <button type="button" id="divXInc" aria-label="More dividers across">+</button>
+              </div>
+            </div>
+            <div class="stepper-field">
+              <span class="field-label" id="divYLabel">Dividers deep</span>
+              <div class="stepper" role="group" aria-labelledby="divYLabel">
+                <button type="button" id="divYDec" aria-label="Fewer dividers front to back">−</button>
+                <span class="stepper-val" id="divYVal">0</span>
+                <button type="button" id="divYInc" aria-label="More dividers front to back">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="group pro-group">
+          <div class="group-head">
+            <h3 class="group-title">Pro options</h3>
+            <span class="pro-pill" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="10" height="10" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Zm2 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>
+              PRO
+            </span>
+          </div>
+
+          <label class="toggle-row" for="scoop">
+            <span class="toggle-text">
+              <span class="toggle-title">Finger scoop</span>
+              <span class="toggle-sub">Curved notch in the front wall for easy scooping</span>
+            </span>
+            <input class="switch" id="scoop" type="checkbox">
+          </label>
+
+          <label class="toggle-row" for="rowHeightsToggle">
+            <span class="toggle-text">
+              <span class="toggle-title">Stepped row heights <span class="mini-lock" aria-hidden="true">pro</span></span>
+              <span class="toggle-sub" id="rowHeightsHint">2 rows, front to back</span>
+            </span>
+            <input class="switch" id="rowHeightsToggle" type="checkbox">
+          </label>
+          <div class="rh-editor" id="rowHeightsEditor" hidden></div>
+        </div>
+
+        <details class="fine">
+          <summary>Fine tuning</summary>
+          <div class="grid-2 fine-grid">
+            <label class="field">
+              <span class="field-label">Top clearance</span>
+              <span class="input-wrap"><input id="clearance" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="2" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Outer margin</span>
+              <span class="input-wrap"><input id="margin" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="0" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+          </div>
+          <p class="field-note">Top clearance keeps bins just under the drawer's top edge. Outer margin leaves space around the whole grid (for rails or rounded corners).</p>
+        </details>
+
+        <ul class="notes" id="notes" hidden aria-live="polite"></ul>
+      </aside>
+
+      <!-- ---------- Preview ---------- -->
+      <section class="preview" aria-label="3D preview and download">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
+          <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Live preview</div>
+          <div class="view-switch" role="group" aria-label="Camera view">
+            <button type="button" id="viewIso" class="is-active" title="Perspective view">3D</button>
+            <button type="button" id="viewTop" title="Top-down view">Top</button>
+            <button type="button" id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
+            </button>
+          </div>
+          <div class="viewer-fallback" id="viewerFallback" hidden>
+            <strong>3D preview isn't available in this browser.</strong>
+            <span>No problem — the generator still works. Download your STL below.</span>
+          </div>
+          <div class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
+        </div>
+
+        <div class="stats" aria-live="polite">
+          <div class="stat stat-wide">
+            <span class="stat-label">Each bin · W × D × H</span>
+            <span class="stat-value" id="statEachVal">—</span>
+            <span class="stat-sub" id="statEachSub"></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Bins in set</span>
+            <span class="stat-value" id="statBinsVal">—</span>
+            <span class="stat-sub" id="statBinsSub"></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Filament estimate</span>
+            <span class="stat-value" id="statFilamentVal">—</span>
+            <span class="stat-sub" id="statFilamentSub"></span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Drawer fill</span>
+            <span class="stat-value" id="statFillVal">—</span>
+            <span class="stat-sub" id="statFillSub"></span>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-lg" id="btnDownloadAll" data-mode="zip">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+            <span id="downloadAllLabel">Download all 6 bins (.zip)</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-lg" id="btnDownloadOne">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
+            <span id="downloadOneLabel">Download 1 bin (.stl)</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-lg" id="btnCopyLink" title="Copy a link that reopens this exact setup">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
+            <span>Copy link</span>
+          </button>
+        </div>
+        <p class="tip">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
+          <span>Print one bin first to check the fit — every bin in a uniform grid is identical, so it's a quick test before printing the full set.</span>
+        </p>
+      </section>
+    </section>
+
+    <!-- ============================ TRUST STRIP ============================ -->
+    <section class="trust" aria-label="Why PrintFit">
+      <div class="trust-item">
+        <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M8 12h8M12 8v8"/></svg></div>
+        <h3>Sized to fit, not eyeballed</h3>
+        <p>Every bin is calculated from your drawer's inside dimensions, the grid gap, and print clearance. No rescaling in a slicer, no gaps at the corners.</p>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3ZM9.5 12l1.8 1.8 3.4-3.6"/></svg></div>
+        <h3>Private by design</h3>
+        <p>Your measurements never leave your browser. The geometry is generated on your device — no accounts, no uploads, no tracking scripts.</p>
+      </div>
+      <div class="trust-item">
+        <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v6H6zM6 15h12v6H6zM9 9v6M15 9v6M3 6h3M18 6h3M3 18h3M18 18h3"/></svg></div>
+        <h3>Print-ready defaults</h3>
+        <p>Walls, floors and gaps default to values tuned for a 0.4&nbsp;mm nozzle. Files export as plain binary STL that every slicer accepts.</p>
+      </div>
+    </section>
+
+    <!-- ============================ HOW IT WORKS ============================ -->
+    <section class="section how" id="how">
+      <div class="section-inner">
+        <p class="section-eyebrow">How it works</p>
+        <h2 class="section-title">From empty drawer to organized in three steps</h2>
+        <ol class="steps">
+          <li class="step">
+            <span class="step-num">1</span>
+            <h3>Measure the inside</h3>
+            <p>Grab a tape measure and note the drawer's internal width (left to right), depth (front to back), and height. If the drawer tapers, use the smallest numbers.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">2</span>
+            <h3>Pick a grid and style</h3>
+            <p>Choose how many bins you want across and deep. Fold in dividers, adjust wall thickness, and watch the 3D preview update as you go.</p>
+          </li>
+          <li class="step">
+            <span class="step-num">3</span>
+            <h3>Download and print</h3>
+            <p>Grab one STL or the whole set as a ZIP with a print guide. Slice with 2–3 walls and 10–15% infill, print one bin to test, then print the rest.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================ FAQ ============================ -->
+    <section class="section faq" id="faq">
+      <div class="section-inner faq-inner">
+        <p class="section-eyebrow">FAQ</p>
+        <h2 class="section-title">Questions, answered</h2>
+        <div class="faq-list">
+          <details open>
+            <summary>How do I make a custom drawer organizer for 3D printing?</summary>
+            <p>Measure the inside of your drawer, enter the width, depth, and height into DrawerFit, and choose how many bins you want. The generator sizes every bin to fit your drawer, lets you preview the set in 3D, and exports binary STL files you can slice right away. Printing one bin first is a smart way to confirm the fit before committing filament to the whole set.</p>
+          </details>
+          <details>
+            <summary>How do I measure my drawer accurately?</summary>
+            <p>Pull the drawer out and measure the inside: width left to right, depth front to back, and height from the drawer floor to the top of the side wall. Many drawers taper toward the back or bottom, so measure in a couple of spots and use the smallest value. If there are slides or rails inside, either measure between them or set an outer margin so the grid clears them.</p>
+          </details>
+          <details>
+            <summary>What gap and clearance should I use between bins?</summary>
+            <p>The defaults — a 1.5&nbsp;mm gap between bins and 2&nbsp;mm of top clearance — work well on most well-tuned printers. If your printer runs tight, try a 1.0&nbsp;mm gap; if parts come out rough, try 2.0–2.5&nbsp;mm. Always print one bin first: it takes a fraction of the filament and tells you exactly how your printer handles the fit.</p>
+          </details>
+          <details>
+            <summary>What 3D printer settings should I use for drawer organizers?</summary>
+            <p>A 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layer height, 2–3 perimeters (the default 1.6&nbsp;mm wall is four 0.4&nbsp;mm lines), 10–15% infill — grid or gyroid — and no supports. Print bins as oriented in the STL, open side up. PLA and PETG both work well; PETG is a good pick for kitchen or garage drawers that see heat or heavy use.</p>
+          </details>
+          <details>
+            <summary>How much filament does a drawer organizer use?</summary>
+            <p>The filament estimate comes from the actual model volume, so it's close to what you'll use: the walls and floor are thin enough to print as solid perimeters, and infill has little effect on them. A typical desk-drawer bin lands in the 40–150&nbsp;g range depending on size and wall thickness; the live total for your set is shown above the download buttons. Thinner walls, a lower drawer, or fewer bins reduce it.</p>
+          </details>
+          <details>
+            <summary>Is DrawerFit free? Can I sell the organizers I print?</summary>
+            <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or unlock stepped row heights and finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
+          </details>
+          <details>
+            <summary>Does DrawerFit work with Gridfinity or IKEA Skådis?</summary>
+            <p>DrawerFit creates bins sized directly to your drawer, not to the Gridfinity 42&nbsp;mm grid — so it isn't a Gridfinity generator. A Skådis pegboard generator is on the PrintFit roadmap; the drawer generator will stay free.</p>
+          </details>
+          <details>
+            <summary>Do you store my measurements?</summary>
+            <p>No. Everything — geometry, preview, and STL export — runs in your browser. The only things saved are your latest settings and Pro license in this browser's local storage. Nothing is uploaded to a server.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#101827"/>
+          <rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/>
+          <rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/>
+          <rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/>
+          <rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/>
+        </svg>
+        <div>
+          <strong>PrintFit</strong>
+          <span>Tools that make things fit.</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/breckenedge/printfit" data-repo-link target="_blank" rel="noopener">Source on GitHub</a>
+        <a href="https://github.com/breckenedge/printfit/issues" data-issues-link target="_blank" rel="noopener">Feedback &amp; ideas</a>
+        <a href="#app">Back to generator</a>
+      </div>
+      <p class="footer-small">© <span id="year">2026</span> PrintFit · DrawerFit is free to use. Your files, your printer, your drawers.</p>
+    </div>
+  </footer>
+
+  <!-- ============================ PRO MODAL ============================ -->
+  <dialog class="modal" id="proModal" aria-labelledby="proTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="proClose" type="button" aria-label="Close">×</button>
+
+      <div id="proInactive">
+        <span class="modal-badge">PrintFit Pro</span>
+        <h2 class="modal-title" id="proTitle">More control. One payment.</h2>
+        <p class="modal-lede">The core generator stays free forever. Pro adds the extras makers kept asking for — and supports the next tools.</p>
+        <ul class="pro-features">
+          <li>
+            <span class="feat-check" aria-hidden="true">✓</span>
+            <span><strong>Stepped row heights</strong> — shorter front rows, taller back rows, so everything stays visible and easy to grab.</span>
+          </li>
+          <li>
+            <span class="feat-check" aria-hidden="true">✓</span>
+            <span><strong>Finger scoop</strong> — a curved notch in the front wall for scooping small parts.</span>
+          </li>
+          <li>
+            <span class="feat-check" aria-hidden="true">✓</span>
+            <span><strong>Commercial-use license</strong> — sell printed organizers or use them in your business.</span>
+          </li>
+          <li>
+            <span class="feat-check" aria-hidden="true">✓</span>
+            <span><strong>Everything Pro, forever</strong> — every future Pro control and generator, including Skådis pegboard tools.</span>
+          </li>
+        </ul>
+        <div class="price-row">
+          <span class="price">$9</span>
+          <span class="price-note">one-time · no subscription<br>free core stays free</span>
+        </div>
+        <a class="btn btn-primary btn-lg btn-block" id="buyBtn" href="#" target="_blank" rel="noopener">Get PrintFit Pro</a>
+        <p class="buy-note" id="buyNote"></p>
+
+        <form class="lic" id="licForm" novalidate>
+          <label for="licenseInput" class="lic-label">Already have a license key?</label>
+          <div class="lic-row">
+            <input id="licenseInput" type="text" placeholder="PF1.…" autocomplete="off" spellcheck="false" autocapitalize="off">
+            <button type="submit" class="btn btn-outline" id="licenseApply">Unlock</button>
+          </div>
+          <p class="lic-msg" id="licenseMsg" role="alert"></p>
+        </form>
+      </div>
+
+      <div id="proActive" hidden>
+        <span class="modal-badge is-active">Pro active</span>
+        <h2 class="modal-title" id="proTitleActive">This browser is unlocked.</h2>
+        <p class="modal-lede">Thanks for supporting PrintFit. Stepped row heights and finger scoops are now available in the panel.</p>
+        <div class="pro-active-card">
+          <span class="feat-check" aria-hidden="true">✓</span>
+          <div>
+            <strong>PrintFit Pro license</strong>
+            <span id="proEmail">—</span>
+            <span class="pro-meta" id="proMeta"></span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-block" id="proRemove">Remove license from this browser</button>
+        <p class="buy-note">Use the same key on your other computers. Lost your key? Reply to your receipt email or <a href="https://github.com/breckenedge/printfit/issues" data-issues-link target="_blank" rel="noopener">open an issue</a>.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

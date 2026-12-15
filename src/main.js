@@ -1,0 +1,777 @@
+/*
+ * PrintFit / DrawerFit — front-end controller
+ */
+import {
+  DEFAULTS,
+  PRESETS,
+  normalizeParams,
+  computeLayout,
+  buildLayoutGeometries,
+  geometryToStl,
+  geometryStats,
+} from './generator.js'
+import { Viewer } from './viewer.js'
+import { CONFIG } from './config.js'
+import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
+import { zipSync, strToU8 } from 'fflate'
+
+const $ = (sel, root = document) => root.querySelector(sel)
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const trimNum = (v) => String(Math.round(v * 10) / 10)
+const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1)
+
+const STATE_KEY = 'printfit:state:v1'
+
+const ui = {
+  rowHeightsOn: false,
+  activePreset: null,
+}
+let state = { ...DEFAULTS }
+let pro = false
+let proPayload = null
+let viewer = null
+let current = null
+let rafId = 0
+let pendingRefit = false
+let urlTimer = 0
+
+const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Zm2 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>`
+
+/* ------------------------------- state ------------------------------- */
+
+function effectiveRaw() {
+  const raw = { ...state }
+  if (!pro) {
+    raw.scoop = false
+    raw.rowHeights = null
+  }
+  if (!ui.rowHeightsOn) raw.rowHeights = null
+  return raw
+}
+
+function markCustom() {
+  ui.activePreset = null
+}
+
+function loadSaved() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null')
+    if (!raw || !raw.state) return null
+    return raw
+  } catch {
+    return null
+  }
+}
+
+function saveState() {
+  try {
+    const toSave = { state: { ...state }, rowHeightsOn: ui.rowHeightsOn && pro }
+    if (!pro) {
+      toSave.state.scoop = false
+      toSave.state.rowHeights = null
+    }
+    localStorage.setItem(STATE_KEY, JSON.stringify(toSave))
+  } catch {
+    /* storage may be unavailable (private mode) */
+  }
+}
+
+/* --------------------------- URL <-> params --------------------------- */
+
+const QUERY_MAP = {
+  w: 'drawerW',
+  d: 'drawerD',
+  h: 'drawerH',
+  c: 'cols',
+  r: 'rows',
+  g: 'gap',
+  wt: 'wall',
+  fl: 'floor',
+  cr: 'cornerRadius',
+  dx: 'divX',
+  dy: 'divY',
+  sc: 'scoop',
+  sr: 'scoopRadius',
+  cl: 'clearance',
+  m: 'margin',
+  rh: 'rowHeights',
+}
+const INT_KEYS = new Set(['cols', 'rows', 'divX', 'divY'])
+
+function paramsToQuery(raw) {
+  const p = normalizeParams(raw).params
+  const q = new URLSearchParams()
+  for (const [short, key] of Object.entries(QUERY_MAP)) {
+    const v = p[key]
+    if (key === 'rowHeights') {
+      if (Array.isArray(v)) q.set(short, v.map(trimNum).join(','))
+      continue
+    }
+    if (key === 'scoop') {
+      if (v) q.set(short, '1')
+      continue
+    }
+    if (key === 'scoopRadius') {
+      // only meaningful with the scoop on
+      if (p.scoop) q.set(short, trimNum(v))
+      continue
+    }
+    const def = DEFAULTS[key]
+    if (typeof v === 'number' && Math.abs(v - def) > (INT_KEYS.has(key) ? 0 : 0.049)) {
+      q.set(short, INT_KEYS.has(key) ? String(v) : trimNum(v))
+    }
+  }
+  return q.toString()
+}
+
+function paramsFromQuery() {
+  const q = new URLSearchParams(location.search)
+  const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
+  if (!hasAny) return null
+  const s = {}
+  for (const [short, key] of Object.entries(QUERY_MAP)) {
+    if (!q.has(short)) continue
+    const raw = q.get(short)
+    if (key === 'scoop') { s.scoop = raw === '1' || raw === 'true'; continue }
+    if (key === 'rowHeights') {
+      const arr = raw.split(',').map((x) => parseFloat(x))
+      if (arr.length && arr.every(Number.isFinite)) s.rowHeights = arr
+      continue
+    }
+    const n = parseFloat(raw)
+    if (Number.isFinite(n)) s[key] = n
+  }
+  return { state: s }
+}
+
+function syncUrl() {
+  clearTimeout(urlTimer)
+  urlTimer = setTimeout(() => {
+    try {
+      const url = new URL(location.href)
+      const q = paramsToQuery(effectiveRaw())
+      url.search = q ? `?${q}` : ''
+      url.hash = ''
+      history.replaceState(null, '', url.toString())
+    } catch {
+      /* file:// or sandboxed iframe */
+    }
+  }, 220)
+}
+
+/* ----------------------------- rendering ----------------------------- */
+
+function scheduleUpdate(refit = false) {
+  pendingRefit = pendingRefit || refit
+  if (rafId) return
+  rafId = requestAnimationFrame(() => {
+    rafId = 0
+    const refitNow = pendingRefit
+    pendingRefit = false
+    runUpdate(refitNow)
+  })
+}
+
+function runUpdate(refit) {
+  const L = computeLayout(effectiveRaw())
+  const variantGeoms = buildLayoutGeometries(L)
+  const buffers = new Map()
+  const stats = new Map()
+  for (const [h, g] of variantGeoms) {
+    buffers.set(h, geometryToStl(g))
+    stats.set(h, geometryStats(g))
+  }
+  current = { L, buffers, stats }
+  if (viewer && viewer.available) {
+    viewer.setLayout(L, buffers, { refit: !!refit })
+  }
+  renderStats(L, stats)
+  renderNotes(L)
+  syncInputs()
+  syncUrl()
+  saveState()
+}
+
+function renderStats(L, stats) {
+  const heights = L.variantHeights
+  const stepped = heights.length > 1
+
+  if (stepped) {
+    $('#statEachVal').textContent = `${f1(L.binW)} × ${f1(L.binD)} mm`
+    $('#statEachSub').textContent = `Heights ${L.rowHeights.map(f1).join(' / ')} mm, front → back`
+  } else {
+    $('#statEachVal').textContent = `${f1(L.binW)} × ${f1(L.binD)} × ${f1(heights[0])} mm`
+    $('#statEachSub').textContent = 'W × D × H, sized to your drawer'
+  }
+  $('#statBinsVal').textContent = String(L.count)
+  $('#statBinsSub').textContent = `${L.params.cols} × ${L.params.rows} grid`
+
+  let totalMm3 = 0
+  for (const cell of L.cells) totalMm3 += stats.get(cell.height)?.volume || 0
+  const totalG = (totalMm3 / 1000) * 1.24
+  const perG = L.count ? totalG / L.count : 0
+  $('#statFilamentVal').textContent = `≈ ${Math.round(totalG)} g`
+  $('#statFilamentSub').textContent = `≈ ${Math.round(perG)} g per bin · PLA, walls + floor`
+
+  $('#statFillVal').textContent = `${(L.fill * 100).toFixed(1)}%`
+  const slack = Math.min(L.slackW, L.slackD)
+  $('#statFillSub').textContent = slack > 0.05 ? `${f1(slack)} mm spare in the grid` : 'bins fill the drawer exactly'
+
+  const allLabel = $('#downloadAllLabel')
+  const oneBtn = $('#btnDownloadOne')
+  const allBtn = $('#btnDownloadAll')
+  if (L.count === 1) {
+    allLabel.textContent = 'Download STL'
+    oneBtn.hidden = true
+    allBtn.dataset.mode = 'single'
+  } else {
+    allLabel.textContent = `Download all ${L.count} bins (.zip)`
+    oneBtn.hidden = false
+    allBtn.dataset.mode = 'zip'
+  }
+}
+
+function renderNotes(L) {
+  const host = $('#notes')
+  if (!L.notes.length) {
+    host.hidden = true
+    host.innerHTML = ''
+    return
+  }
+  host.hidden = false
+  host.innerHTML = L.notes.map((n) => `<li>${n}</li>`).join('')
+}
+
+/* ------------------------------ inputs ------------------------------ */
+
+const NUM_BINDINGS = {
+  drawerW: 'drawerW',
+  drawerD: 'drawerD',
+  drawerH: 'drawerH',
+  wall: 'wall',
+  floor: 'floor',
+  cornerRadius: 'cornerRadius',
+  clearance: 'clearance',
+  margin: 'margin',
+}
+
+function bindNumber(id, key, { refit = false } = {}) {
+  const el = document.getElementById(id)
+  el.addEventListener('input', () => {
+    const v = parseFloat(el.value)
+    if (!Number.isFinite(v)) return
+    state[key] = v
+    markCustom()
+    scheduleUpdate(refit)
+  })
+  el.addEventListener('change', () => {
+    const p = normalizeParams(effectiveRaw()).params
+    state[key] = p[key]
+    markCustom()
+    el.value = trimNum(p[key])
+    scheduleUpdate(refit)
+  })
+}
+
+function bindStepper(key, min, maxKey) {
+  $(`#${key}Dec`).addEventListener('click', () => step(key, -1, min, maxKey))
+  $(`#${key}Inc`).addEventListener('click', () => step(key, 1, min, maxKey))
+}
+
+function step(key, delta, min, maxKey) {
+  const p = normalizeParams(effectiveRaw()).params
+  const cur = p[key]
+  const max = p[maxKey]
+  const next = clamp(cur + delta, min, max)
+  if (next === cur) return
+  if (key === 'rows' && ui.rowHeightsOn && Array.isArray(state.rowHeights)) {
+    const arr = state.rowHeights.slice()
+    while (arr.length < next) arr.push(arr[arr.length - 1] ?? p.binH)
+    state.rowHeights = arr.slice(0, next)
+  }
+  state[key] = next
+  markCustom()
+  scheduleUpdate(false)
+}
+
+function setStepper(key, value, min, max) {
+  $(`#${key}Val`).textContent = String(value)
+  $(`#${key}Dec`).disabled = value <= min
+  $(`#${key}Inc`).disabled = value >= max
+}
+
+function onRowHeightInput() {
+  const inputs = $$('#rowHeightsEditor input')
+  const p = normalizeParams(effectiveRaw()).params
+  state.rowHeights = inputs.map((inp) => {
+    const v = parseFloat(inp.value)
+    return Number.isFinite(v) ? v : p.binH
+  })
+  markCustom()
+  scheduleUpdate(false)
+}
+
+function renderRowHeightsEditor(p) {
+  const host = $('#rowHeightsEditor')
+  if (!ui.rowHeightsOn) {
+    host.hidden = true
+    host.innerHTML = ''
+    host.dataset.rows = ''
+    return
+  }
+  host.hidden = false
+  if (host.dataset.rows !== String(p.rows)) {
+    host.dataset.rows = String(p.rows)
+    host.innerHTML = ''
+    for (let i = 0; i < p.rows; i++) {
+      const label =
+        p.rows === 2
+          ? i === 0
+            ? 'Front row'
+            : 'Back row'
+          : `Row ${i + 1}${i === 0 ? ' (front)' : i === p.rows - 1 ? ' (back)' : ''}`
+      const field = document.createElement('label')
+      field.className = 'rh-field'
+      field.innerHTML = `<span>${label}</span><span class="input-wrap sm"><input type="number" inputmode="decimal" step="0.5" data-rh="${i}" aria-label="${label} height"><span class="unit">mm</span></span>`
+      host.appendChild(field)
+    }
+    $$('#rowHeightsEditor input').forEach((inp) => {
+      inp.addEventListener('input', onRowHeightInput)
+      inp.addEventListener('change', onRowHeightInput)
+    })
+  }
+  const arr = Array.isArray(state.rowHeights) ? state.rowHeights : null
+  $$('#rowHeightsEditor input').forEach((inp) => {
+    if (inp === document.activeElement) return
+    const i = +inp.dataset.rh
+    const v = arr && arr[i] != null ? arr[i] : p.binH
+    inp.value = trimNum(v)
+  })
+}
+
+function syncInputs({ force = false } = {}) {
+  const p = normalizeParams(effectiveRaw()).params
+
+  for (const [id, key] of Object.entries(NUM_BINDINGS)) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    if (!force && el === document.activeElement) continue
+    el.value = trimNum(p[key])
+  }
+
+  const gapEl = $('#gap')
+  if (force || gapEl !== document.activeElement) gapEl.value = String(p.gap)
+  $('#gapOut').textContent = `${p.gap.toFixed(1)} mm`
+
+  setStepper('cols', p.cols, 1, p.maxCols)
+  setStepper('rows', p.rows, 1, p.maxRows)
+  setStepper('divX', p.divX, 0, p.maxDivX)
+  setStepper('divY', p.divY, 0, p.maxDivY)
+
+  const scoopEl = $('#scoop')
+  scoopEl.checked = !!p.scoop && pro
+  scoopEl.setAttribute('aria-disabled', String(!pro))
+
+  const rhToggle = $('#rowHeightsToggle')
+  rhToggle.checked = ui.rowHeightsOn && pro
+  rhToggle.disabled = p.rows < 2
+  $('#rowHeightsHint').textContent = p.rows < 2 ? 'Needs 2+ rows' : `${p.rows} rows, front to back`
+
+  renderRowHeightsEditor(p)
+
+  $$('.chip').forEach((c) => c.classList.toggle('is-active', c.dataset.preset === ui.activePreset))
+  document.body.classList.toggle('is-pro', pro)
+}
+
+/* ------------------------------ presets ------------------------------ */
+
+function renderPresets() {
+  const wrap = $('#presets')
+  wrap.innerHTML = ''
+  for (const pr of PRESETS) {
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'chip'
+    btn.dataset.preset = pr.id
+    btn.title = pr.hint
+    btn.innerHTML = `<span>${pr.name}</span>${pr.pro ? LOCK_SVG : ''}`
+    btn.addEventListener('click', () => applyPreset(pr))
+    wrap.appendChild(btn)
+  }
+}
+
+function applyPreset(pr) {
+  const next = { ...DEFAULTS, ...pr.values }
+  const wantsPro = !!(pr.values.scoop || pr.values.rowHeights)
+  if (!pro) {
+    next.scoop = false
+    next.rowHeights = null
+  }
+  state = next
+  if (Array.isArray(next.rowHeights)) {
+    state.rowHeights = next.rowHeights.slice()
+    ui.rowHeightsOn = pro
+  } else {
+    state.rowHeights = null
+    ui.rowHeightsOn = false
+  }
+  ui.activePreset = pr.id
+  syncInputs({ force: true })
+  runUpdate(true)
+  if (wantsPro && !pro) {
+    showToast('Pro options in this preset were skipped. Unlock Pro to use stepped rows and finger scoops.')
+  }
+}
+
+/* ------------------------------ downloads ------------------------------ */
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.rel = 'noopener'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}
+
+function readmeText(L) {
+  const p = L.params
+  const heights = L.variantHeights
+  const lines = [
+    'PrintFit — DrawerFit',
+    '====================',
+    `Generated ${new Date().toISOString().slice(0, 10)} · ${CONFIG.siteUrl}`,
+    '',
+    'Settings',
+    '--------',
+    `Drawer inside: ${f1(p.drawerW)} × ${f1(p.drawerD)} × ${f1(p.drawerH)} mm`,
+    `Grid: ${p.cols} columns × ${p.rows} rows · gap ${f1(p.gap)} mm · outer margin ${f1(p.margin)} mm`,
+    `Each bin: ${f1(L.binW)} × ${f1(L.binD)} mm, ${heights.length > 1 ? 'row heights ' + L.rowHeights.map(f1).join(' / ') + ' mm (front to back)' : f1(L.binH) + ' mm tall'}`,
+    `Wall ${f1(p.wall)} mm · floor ${f1(p.floor)} mm · corner radius ${f1(p.cornerRadius)} mm`,
+    `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'}`,
+    '',
+    `Files (${L.cells.length})`,
+    '-------',
+  ]
+  for (const c of L.cells) {
+    lines.push(`- ${binFilename(L, c.height, c.row, c.col)}`)
+  }
+  lines.push(
+    '',
+    'Print tips',
+    '----------',
+    '- Print ONE bin first to check the fit before printing the rest.',
+    '- 0.4 mm nozzle, 0.2 mm layers, 2–3 walls, 10–15% infill (grid or gyroid).',
+    '- Thin walls print as solid perimeters, so the filament estimate is close to real usage.',
+    '- Print as oriented: no supports needed.',
+    '- The grid is sized so every bin fits your drawer with a little spare room.',
+    '',
+    'License: personal use. PrintFit Pro includes a commercial-use license.',
+    'Questions or feedback: ' + CONFIG.repoUrl + '/issues',
+    '',
+  )
+  return lines.join('\n')
+}
+
+function binFilename(L, height, row, col) {
+  const stem = `printfit-bin-${f1(L.binW)}x${f1(L.binD)}x${f1(height)}mm`
+  return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
+}
+
+function downloadSingle() {
+  if (!current) return
+  const { L, buffers } = current
+  const heights = [...buffers.keys()].sort((a, b) => b - a)
+  const h = heights[0] // tallest variant (or the only one)
+  const blob = new Blob([buffers.get(h)], { type: 'model/stl' })
+  downloadBlob(blob, binFilename(L, h))
+  showToast(`STL downloaded — ${f1(L.binW)} × ${f1(L.binD)} × ${f1(h)} mm.`)
+}
+
+function downloadAll() {
+  if (!current) return
+  const { L, buffers } = current
+  if (L.count === 1) return downloadSingle()
+  const files = {}
+  for (const c of L.cells) {
+    files[binFilename(L, c.height, c.row, c.col)] = new Uint8Array(buffers.get(c.height))
+  }
+  files['README.txt'] = strToU8(readmeText(L))
+  const zipped = zipSync(files, { level: 3 })
+  const zipName = `printfit-drawerfit-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
+  downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
+  showToast(`ZIP downloaded — ${L.count} STL files + print guide.`)
+}
+
+async function copyLink() {
+  const url = location.href
+  try {
+    await navigator.clipboard.writeText(url)
+    showToast('Link copied. It reopens this exact drawer setup.')
+  } catch {
+    window.prompt('Copy this link:', url)
+  }
+}
+
+/* ---------------------------- pro / modal ---------------------------- */
+
+function openProModal() {
+  const modal = $('#proModal')
+  refreshBuyUI()
+  if (typeof modal.showModal === 'function') {
+    if (!modal.open) modal.showModal()
+  } else {
+    modal.setAttribute('open', '')
+  }
+}
+
+function closeProModal() {
+  const modal = $('#proModal')
+  if (modal.open) modal.close()
+  else modal.removeAttribute('open')
+}
+
+function refreshBuyUI() {
+  const buy = $('#buyBtn')
+  const note = $('#buyNote')
+  if (!buy) return
+  if (CONFIG.checkoutUrl) {
+    buy.href = CONFIG.checkoutUrl
+    buy.innerHTML = `Get PrintFit Pro — $${CONFIG.proPrice} <span aria-hidden="true">→</span>`
+    note.textContent = 'Secure checkout opens in a new tab. Your license key arrives by email — paste it below to unlock instantly.'
+  } else {
+    buy.href = CONFIG.earlyAccessIssueUrl
+    buy.innerHTML = 'Request early access — free Pro at launch'
+    note.textContent = `Checkout opens soon. Early-access requests get PrintFit Pro (normally $${CONFIG.proPrice}) free when payments go live.`
+  }
+}
+
+function refreshProUI() {
+  document.body.classList.toggle('is-pro', pro)
+  $('#proModal').setAttribute('aria-labelledby', pro ? 'proTitleActive' : 'proTitle')
+  const btn = $('#proBtn')
+  btn.classList.toggle('is-pro', pro)
+  $('#proBtnText').textContent = pro ? 'Pro unlocked' : 'Unlock Pro'
+  $('#proInactive').hidden = pro
+  $('#proActive').hidden = !pro
+  if (pro) {
+    $('#proEmail').textContent = proPayload?.sub || 'this browser'
+    $('#proMeta').textContent = `License · ${proPayload?.plan === 'pro' ? 'Pro' : 'Pro'} · ${proPayload?.sub || ''}`
+  }
+  refreshBuyUI()
+}
+
+function licMsg(text, ok = false) {
+  const el = $('#licenseMsg')
+  el.textContent = text
+  el.classList.toggle('is-ok', ok)
+}
+
+async function onLicenseSubmit(e) {
+  e.preventDefault()
+  const input = $('#licenseInput')
+  const key = input.value.trim()
+  const btn = $('#licenseApply')
+  licMsg('')
+  if (!key) { licMsg('Paste a license key first.'); return }
+  btn.disabled = true
+  const res = await verifyLicense(key)
+  btn.disabled = false
+  if (!res.valid) {
+    licMsg(res.reason)
+    return
+  }
+  pro = true
+  proPayload = res.payload
+  storeLicense(key)
+  input.value = ''
+  licMsg('')
+  refreshProUI()
+  closeProModal()
+  showToast(`Pro unlocked — thank you, ${res.payload.sub}!`)
+  syncInputs()
+  scheduleUpdate(false)
+}
+
+function removeLicense() {
+  pro = false
+  proPayload = null
+  clearStoredLicense()
+  ui.rowHeightsOn = false
+  state.rowHeights = null
+  state.scoop = false
+  refreshProUI()
+  syncInputs()
+  scheduleUpdate(false)
+  showToast('Pro license removed from this browser.')
+}
+
+async function restorePro() {
+  const key = getStoredLicense()
+  if (!key) return
+  const res = await verifyLicense(key)
+  if (res.valid) {
+    pro = true
+    proPayload = res.payload
+  } else {
+    clearStoredLicense()
+  }
+}
+
+/* ------------------------------- toasts ------------------------------- */
+
+function showToast(msg, ms = 3600) {
+  const host = $('#toasts')
+  if (!host) return
+  const el = document.createElement('div')
+  el.className = 'toast'
+  el.setAttribute('role', 'status')
+  el.textContent = msg
+  host.appendChild(el)
+  requestAnimationFrame(() => el.classList.add('is-in'))
+  setTimeout(() => {
+    el.classList.remove('is-in')
+    setTimeout(() => el.remove(), 300)
+  }, ms)
+}
+
+/* -------------------------------- bind -------------------------------- */
+
+function bindControls() {
+  for (const [id, key] of Object.entries(NUM_BINDINGS)) {
+    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin'].includes(key) })
+  }
+
+  const gapEl = $('#gap')
+  gapEl.addEventListener('input', () => {
+    state.gap = parseFloat(gapEl.value)
+    markCustom()
+    scheduleUpdate(false)
+  })
+
+  bindStepper('cols', 1, 'maxCols')
+  bindStepper('rows', 1, 'maxRows')
+  bindStepper('divX', 0, 'maxDivX')
+  bindStepper('divY', 0, 'maxDivY')
+
+  const scoopEl = $('#scoop')
+  scoopEl.addEventListener('click', (e) => {
+    if (!pro) {
+      e.preventDefault()
+      openProModal()
+    }
+  })
+  scoopEl.addEventListener('change', () => {
+    if (!pro) { scoopEl.checked = false; return }
+    state.scoop = scoopEl.checked
+    markCustom()
+    scheduleUpdate(false)
+  })
+
+  const rhToggle = $('#rowHeightsToggle')
+  rhToggle.addEventListener('click', (e) => {
+    if (!pro) {
+      e.preventDefault()
+      openProModal()
+      return
+    }
+    const p = normalizeParams(effectiveRaw()).params
+    if (p.rows < 2) {
+      e.preventDefault()
+      showToast('Add a second row first — stepped heights work per row.')
+    }
+  })
+  rhToggle.addEventListener('change', () => {
+    if (!pro) { rhToggle.checked = false; return }
+    ui.rowHeightsOn = rhToggle.checked
+    if (!ui.rowHeightsOn) state.rowHeights = null
+    markCustom()
+    scheduleUpdate(false)
+    if (ui.rowHeightsOn) showToast('Stepped rows on — set a height for each row in the panel.')
+  })
+
+  $('#btnDownloadAll').addEventListener('click', () => {
+    if ($('#btnDownloadAll').dataset.mode === 'single') downloadSingle()
+    else downloadAll()
+  })
+  $('#btnDownloadOne').addEventListener('click', downloadSingle)
+  $('#btnCopyLink').addEventListener('click', copyLink)
+
+  $('#viewIso').addEventListener('click', () => setView('iso'))
+  $('#viewTop').addEventListener('click', () => setView('top'))
+  $('#viewReset').addEventListener('click', () => setView('iso'))
+
+  $('#proBtn').addEventListener('click', openProModal)
+  $('#proClose').addEventListener('click', closeProModal)
+  $('#proModal').addEventListener('click', (e) => {
+    if (e.target === $('#proModal')) closeProModal()
+  })
+  $('#licForm').addEventListener('submit', onLicenseSubmit)
+  $('#proRemove').addEventListener('click', removeLicense)
+
+  // Footer / inline links from config
+  $$('[data-repo-link]').forEach((a) => { a.href = CONFIG.repoUrl })
+  $$('[data-issues-link]').forEach((a) => { a.href = `${CONFIG.repoUrl}/issues` })
+  $('#year').textContent = String(new Date().getFullYear())
+}
+
+function setView(mode) {
+  if (!viewer || !viewer.available) return
+  viewer.fitView(mode)
+  $('#viewIso').classList.toggle('is-active', mode === 'iso')
+  $('#viewTop').classList.toggle('is-active', mode === 'top')
+}
+
+/* -------------------------------- init -------------------------------- */
+
+async function init() {
+  await restorePro()
+
+  const fromUrl = paramsFromQuery()
+  if (fromUrl) {
+    state = { ...DEFAULTS, ...fromUrl.state }
+    ui.rowHeightsOn = !!state.rowHeights && pro
+    if (!pro) {
+      state.scoop = false
+      state.rowHeights = null
+    }
+  } else {
+    const saved = loadSaved()
+    if (saved) {
+      state = { ...DEFAULTS, ...saved.state }
+      ui.rowHeightsOn = !!saved.rowHeightsOn && pro
+      if (!pro) {
+        state.scoop = false
+        state.rowHeights = null
+      }
+    }
+  }
+
+  viewer = new Viewer($('#viewer'))
+  if (!viewer.available) {
+    $('#canvasWrap').classList.add('no-webgl')
+    $('#viewerFallback').hidden = false
+  }
+
+  renderPresets()
+  bindControls()
+  refreshProUI()
+  refreshBuyUI()
+  syncInputs({ force: true })
+  runUpdate(true)
+  setView('iso')
+
+  // expose a tiny hook for debugging / tests
+  window.__printfit = {
+    get current() { return current },
+    get state() { return state },
+    get pro() { return pro },
+    runUpdate,
+  }
+}
+
+init()

@@ -1,0 +1,119 @@
+/* Sanity tests for the DrawerFit geometry engine. Run: npm test */
+import jscad from '@jscad/modeling'
+import {
+  DEFAULTS,
+  normalizeParams,
+  computeLayout,
+  buildBinGeometry,
+  buildLayoutGeometries,
+  geometryToStl,
+  geometryStats,
+} from '../src/generator.js'
+
+const { measurements } = jscad
+let passed = 0
+let failed = 0
+const approx = (a, b, tol = 0.05) => Math.abs(a - b) <= tol
+function check(name, cond, detail = '') {
+  if (cond) {
+    passed++
+    console.log(`  ok  ${name}`)
+  } else {
+    failed++
+    console.error(`FAIL  ${name} ${detail}`)
+  }
+}
+
+function bbox(geom) {
+  const [[minx, miny, minz], [maxx, maxy, maxz]] = measurements.measureBoundingBox(geom)
+  return { minx, miny, minz, maxx, maxy, maxz, sx: maxx - minx, sy: maxy - miny, sz: maxz - minz }
+}
+
+console.log('\nLayout')
+{
+  const L = computeLayout(DEFAULTS)
+  check('3x2 layout has 6 cells', L.cells.length === 6)
+  check('bins fit inside drawer width', L.totalW <= L.params.drawerW + 1e-6, `${L.totalW} > ${L.params.drawerW}`)
+  check('bins fit inside drawer depth', L.totalD <= L.params.drawerD + 1e-6)
+  check('bin height = drawerH - clearance', approx(L.binH, DEFAULTS.drawerH - DEFAULTS.clearance))
+  check('fill is high when grid is uniform', L.fill > 0.97, String(L.fill))
+  const xs = L.cells.map((c) => c.x)
+  check('cells do not overlap in X', xs[1] - xs[0] >= L.binW + L.params.gap - 1e-6)
+}
+{
+  // Absurd input gets clamped rather than crashing
+  const { params } = normalizeParams({ drawerW: 100, drawerD: 100, cols: 12, rows: 12, wall: 9, floor: 99, cornerRadius: 99, divX: 50 })
+  check('excess cols clamped to fit', params.cols <= params.maxCols, `${params.cols} > ${params.maxCols}`)
+  check('wall clamped', params.wall <= 6)
+  check('floor clamped', params.floor <= 8)
+  const L = computeLayout({ drawerW: 100, drawerD: 100, cols: 12, rows: 12, wall: 9, floor: 99, cornerRadius: 99, divX: 50 })
+  check('tiny drawer still yields printable bin', L.binW >= 25 && L.binD >= 25, `${L.binW}x${L.binD}`)
+  check('every cell has positive height', L.cells.every((c) => c.height > 5))
+}
+
+console.log('\nGeometry: plain bin')
+{
+  const g = buildBinGeometry({ width: 160, depth: 120, height: 75, wall: 1.6, floor: 1.2, cornerRadius: 6, divX: 0, divY: 0, scoop: false })
+  const b = bbox(g)
+  check('width', approx(b.sx, 160), String(b.sx))
+  check('depth', approx(b.sy, 120), String(b.sy))
+  check('height', approx(b.sz, 75), String(b.sz))
+  check('sits on z=0', approx(b.minz, 0), String(b.minz))
+  const st = geometryStats(g)
+  // Rough analytic volume: outer shell area * h - inner cavity volume
+  const approxVol = (160 * 120 - (160 - 3.2) * (120 - 3.2)) * 75 + (160 - 3.2) * (120 - 3.2) * 1.2
+  check('volume is in the expected range', Math.abs(st.volume - approxVol) / approxVol < 0.04, `${st.volume.toFixed(0)} vs ${approxVol.toFixed(0)}`)
+  const buf = geometryToStl(g)
+  const dv = new DataView(buf)
+  const nTris = dv.getUint32(80, true)
+  check('STL size matches triangle count', buf.byteLength === 84 + 50 * nTris, `${buf.byteLength} vs ${84 + 50 * nTris}`)
+  check('STL has a sensible triangle count', nTris > 100, String(nTris))
+  check('STL header says PrintFit', new TextDecoder().decode(new Uint8Array(buf, 0, 8)) === 'PrintFit')
+}
+
+console.log('\nGeometry: dividers, rounded corners, scoop')
+{
+  const base = buildBinGeometry({ width: 200, depth: 150, height: 80, wall: 1.8, floor: 1.2, cornerRadius: 10, divX: 2, divY: 1 })
+  const b = bbox(base)
+  check('divider bin width', approx(b.sx, 200), String(b.sx))
+  check('divider bin depth', approx(b.sy, 150), String(b.sy))
+  check('divider bin height', approx(b.sz, 80), String(b.sz))
+  const plain = buildBinGeometry({ width: 200, depth: 150, height: 80, wall: 1.8, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0 })
+  check('dividers add material', geometryStats(base).volume > geometryStats(plain).volume * 1.05)
+  const scooped = buildBinGeometry({ width: 200, depth: 150, height: 80, wall: 1.8, floor: 1.2, cornerRadius: 10, scoop: true, scoopRadius: 15 })
+  const sb = bbox(scooped)
+  check('scoop keeps outer height', approx(sb.sz, 80), String(sb.sz))
+  check('scoop removes material', geometryStats(scooped).volume < geometryStats(plain).volume)
+  // The front top-centre must now be cut: point just below the top at the front wall should be empty.
+  // Verify via a tiny probe cube intersecting the scooped bin.
+  const probe = jscad.primitives.cuboid({ size: [4, 1.0, 4], center: [0, -150 / 2 + 1.8 / 2, 80 - 1.5] })
+  const overlap = jscad.booleans.intersect(scooped, probe)
+  check('scoop area is empty', geometryStats(overlap).volume < 0.01, String(geometryStats(overlap).volume))
+}
+
+console.log('\nGeometry: stepped rows (Pro)')
+{
+  const L = computeLayout({ drawerW: 600, drawerD: 440, drawerH: 95, cols: 3, rows: 2, rowHeights: [50, 93] })
+  check('row heights honored', L.rowHeights[0] === 50 && L.rowHeights[1] === 93, JSON.stringify(L.rowHeights))
+  check('two geometry variants', L.variantHeights.length === 2)
+  const variants = buildLayoutGeometries(L)
+  check('variants built', variants.size === 2)
+  check('front variant 50 tall', approx(bbox(variants.get(50)).sz, 50))
+  check('back variant 93 tall', approx(bbox(variants.get(93)).sz, 93))
+  const allRows = L.cells.map((c) => c.row)
+  check('front row cells (row 0) are at lower Y', L.cells[0].y < L.cells[L.cells.length - 1].y)
+}
+
+console.log('\nPerformance')
+{
+  const t0 = performance.now()
+  const L = computeLayout({ drawerW: 760, drawerD: 480, drawerH: 90, cols: 4, rows: 2, divX: 2, divY: 1, scoop: true })
+  const geoms = buildLayoutGeometries(L)
+  const stl = geometryToStl(geoms.get(L.binH))
+  const ms = performance.now() - t0
+  console.log(`  complex 4x2 bin (2x1 dividers + scoop + corner radius): ${ms.toFixed(0)} ms, STL ${(stl.byteLength / 1024).toFixed(0)} KB`)
+  check('generation under 5s', ms < 5000, `${ms} ms`)
+}
+
+console.log(`\n${passed} passed, ${failed} failed`)
+process.exit(failed ? 1 : 0)

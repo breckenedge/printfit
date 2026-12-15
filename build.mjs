@@ -1,0 +1,53 @@
+/*
+ * PrintFit build: bundles the browser app with esbuild and assembles docs/
+ * (the folder GitHub Pages serves).
+ */
+import { build } from 'esbuild'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync, writeFileSync, statSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = dirname(fileURLToPath(import.meta.url))
+const docs = join(root, 'docs')
+const site = join(root, 'site')
+
+rmSync(docs, { recursive: true, force: true })
+mkdirSync(join(docs, 'assets'), { recursive: true })
+mkdirSync(join(docs, 'fonts'), { recursive: true })
+
+const result = await build({
+  entryPoints: [join(root, 'src/main.js')],
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: ['chrome100', 'firefox100', 'safari15.4', 'edge100'],
+  outfile: join(docs, 'assets/app.js'),
+  legalComments: 'none',
+  logLevel: 'warning',
+})
+if (result.errors.length) process.exit(1)
+
+// CSS + fonts
+copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))
+copyFileSync(
+  join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
+  join(docs, 'fonts/inter-latin-wght-normal.woff2'),
+)
+copyFileSync(
+  join(root, 'node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2'),
+  join(docs, 'fonts/space-grotesk-latin-wght-normal.woff2'),
+)
+
+// Static site files
+for (const f of ['index.html', 'favicon.svg', 'robots.txt', 'sitemap.xml', 'og.png', 'CNAME', '404.html']) {
+  const src = join(site, f)
+  if (existsSync(src)) copyFileSync(src, join(docs, f))
+}
+writeFileSync(join(docs, '.nojekyll'), '')
+
+let total = 0
+for (const f of readdirSync(docs, { recursive: true })) {
+  const p = join(docs, f)
+  if (statSync(p).isFile()) total += statSync(p).size
+}
+console.log(`Built docs/ (${(total / 1024).toFixed(0)} KB total)`)
