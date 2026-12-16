@@ -52,6 +52,12 @@ Constraint from the operator: no posting from their social accounts. With no car
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
 
+## Paid test prepped for Google Ads + Bing (2026-12-16)
+
+- Operator wired up **Google Ads and Microsoft Advertising (Bing)**; Reddit Ads not set up. `business/ADS-TEST.md` rewritten for search: two ad groups (DrawerFit, SkådisFit), 10–12 phrase keywords each, campaign negatives, char-verified RSA headlines/descriptions, sitelinks, tagged URLs (`utm_source=ad_google` → `ref_ad_google`, `utm_source=ad_bing` → `ref_ad_bing`), budgets ($4/day Google + $2/day Bing, or $3+$5 if Bing's minimum applies; **$20 hard cap combined**), kill rules and results log. Bing setup = import from Google Ads, then switch URLs to `utm_source=ad_bing`.
+- `tools/metrics.mjs`: counter reads now paced (150 ms) with 429 back-off/retry (Abacus rate-limits bursts); REF_SOURCES includes ad_google, ad_bing, ad_microsoft, ad_reddit. No tagged visits yet; untagged page views since the webdriver filter: home 37, skadisfit 10, ideas 8, measure 5, SKÅDIS 3, print-settings 1 (mix of operator/real and one verification hit).
+- GitHub repo traffic now shows 3 views (1 unique) and 157 clones (58 unique) — clones are almost certainly bots/mirrors; not a meaningful channel signal.
+
 ## Paid-test prep + SkådisFit canvas fix (2026-12-15T15:2xZ)
 
 - Operator: no social/HN posting (r/functionalprint prohibits it); prefers paid ads. Wrote **business/ADS-TEST.md**: Reddit Ads phase 1 ($5/day × 4 days = $20 hard cap, objective Traffic, maker communities), Google Search phase 2 (only if phase 1 shows downloads), exact copy, tagged URLs (`utm_source=ad_reddit` / `ad_google`), kill rules, results log. $20 is planned, **not spent**.

@@ -47,11 +47,17 @@ const EV_KEYS = [
   ['skadis: copy link', 'ev_skadisfit_copylink'],
 ]
 
-const REF_SOURCES = ['hn', 'reddit', 'x', 'twitter', 'producthunt', 'printables', 'makerworld', 'newsletter', 'ad_reddit', 'ad_google']
+const REF_SOURCES = ['ad_google', 'ad_bing', 'ad_microsoft', 'ad_reddit', 'hn', 'reddit', 'x', 'twitter', 'producthunt', 'printables', 'makerworld', 'newsletter']
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-async function counter(key) {
+async function counter(key, attempt = 0) {
   try {
     const r = await fetch(BASE + key, { signal: AbortSignal.timeout(12000) })
+    // The counter service rate-limits burst reads (~6 s); back off once and retry.
+    if (r.status === 429 && attempt < 2) {
+      await sleep(6200)
+      return counter(key, attempt + 1)
+    }
     if (!r.ok) return null
     const j = await r.json()
     return typeof j?.value === 'number' ? j.value : null
@@ -84,11 +90,20 @@ function listOf(j) {
 }
 
 const pv = {}
-for (const [, key] of PV_KEYS) pv[key] = await counter(key)
+for (const [, key] of PV_KEYS) {
+  pv[key] = await counter(key)
+  await sleep(150)
+}
 const ev = {}
-for (const [, key] of EV_KEYS) ev[key] = await counter(key)
+for (const [, key] of EV_KEYS) {
+  ev[key] = await counter(key)
+  await sleep(150)
+}
 const refs = {}
-for (const s of REF_SOURCES) refs['ref_' + s] = await counter('ref_' + s)
+for (const s of REF_SOURCES) {
+  refs['ref_' + s] = await counter('ref_' + s)
+  await sleep(150)
+}
 
 const orders = listOf(parseJson(cli('polar orders list --json')))
 const checkouts = listOf(parseJson(cli('polar checkouts list --json')))

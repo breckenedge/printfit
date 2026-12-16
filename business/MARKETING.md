@@ -3,9 +3,10 @@
 **Positioning:** *Drawer organizers that fit to the millimetre — free in your browser.*
 A maker tool, not an ad. Lead with the free utility; mention Pro only when relevant.
 
-> **Channel decision (2026-12-15):** the operator will not post on social/HN (r/functionalprint
-> prohibits this type of post) and prefers **paying for ads**. Paid test brief, creatives, copy,
-> tracking and kill rules: [ADS-TEST.md](ADS-TEST.md) — $20 hard cap.
+> **Channel decision (2026-12-15/16):** the operator will not post on social/HN (r/functionalprint
+> prohibits this type of post) and prefers **paying for ads**. **Google Ads + Microsoft Advertising
+> (Bing) Search** accounts are wired up; Reddit Ads is not being used. Launch checklist, keywords,
+> RSA copy, negatives, budgets, tagged URLs and kill rules: [ADS-TEST.md](ADS-TEST.md) — **$20 hard cap combined**.
 >
 > **Distribution constraint (2026-12-15):** the operator does **not** permit posting from
 their social accounts. The social/community launch copy below is kept only in case that
