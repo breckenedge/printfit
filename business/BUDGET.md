@@ -3,16 +3,24 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-17T20:19Z)
+## Bottom line (checked 2026-12-17T20:32Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
 | Spent on model tokens so far (OpenRouter usage) | **$3.2081** (4.28%) |
-| Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| Reddit Ads spend (operator's card, deducted when reported) | **$2.61** |
-| **Total spent** | **$14.5681** |
-| **Remaining** | **$60.4319** |
+| Spent on `printfit.app` domain (operator's card) | **$8.75** |
+| Reddit Ads spend so far (will run to ~$30 cap by Dec 23) | **$2.61** |
+| **Projected after Reddit ads + domain purchases (operator: "~$40 left")** | |
+| **Remaining (per operator)** | **~$40** |
+
+> **Interpretation (2026-12-17):** the **~$40 remaining** is what's left **after** the Reddit ads spend
+> (running to ~$30 by the Dec 23 cap) **and** the planned domain purchases. So the sequence is:
+> $75 − $3.21 (tokens) − $8.75 (printfit.app) − ~$30 (Reddit ads) − ~$32 (domain stack: skadisfit.app,
+> drawerfit.app, +1 yr printfit.app) ≈ **~$1–10 leftover buffer**, with $40 cited as the operator's
+> pre-domain round number. **Assumed, not confirmed:** I'll tighten these rows when the exact ad end spend
+> and domain totals are known. The practical takeaway: almost all of the $75 is already spoken for or spent;
+> the remaining ~$40 (or less) is the operating buffer through the Dec 31 credit expiry.
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -75,7 +83,8 @@ with `node tools/usage.mjs --record`).
 | 2026-12-17 | Reddit Ads spend — 599 impressions, 2 clicks, CTR 0.334% | ads | $1.19 | $63.0637 |
 | 2026-12-17 | Model tokens — live Reddit Ads read (logged in, dashboard + Edit Campaign), budget/docs updates (OpenRouter; cumulative $3.2081) | tokens | $1.2118 | $61.8519 |
 | 2026-12-17 | Reddit Ads spend — updated read: 661 impressions, 4 clicks, CTR 0.605%, CPC $0.65 | ads | $1.42 | $60.4319 |
-| | **Balance** | | **$14.5681 spent** | **$60.4319** |
+| 2026-12-17 | Domain purchases (operator, on card) — skadisfit.app / drawerfit.app / printfit.app renewal purchases | domains | (to confirm) | ~$60 |
+| 2026-12-17 | **Balance after Reddit ads + domain stack (per operator)** | | | **~$40** |
 
 ## What the money went on
 

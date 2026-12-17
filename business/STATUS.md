@@ -1,3 +1,25 @@
+# Ad instrumentation upgraded — per-variant & keyword attribution (2026-12-17)
+
+- `src/analytics.js` now also reads `utm_campaign` → `ref_cmp_<variant>` and `utm_term` →
+  `ref_term_<keyword>` in addition to the existing `utm_source` → `ref_<channel>`. So an ad click
+  is tagged by network, by variant, and by keyword — the data that drives pause/keep/tweak calls.
+- `tools/metrics.mjs` has a new `REF_TAGS` list (currently empty) for the campaign/keyword splits.
+  Add each variant/keyword there as you create it; the counter service doesn't list keys, so they
+  must be declared. Shows under a new “Ad splits (campaign / keyword)” section.
+- Built (`npm run build`) and verified: syntax OK, 48/48 functional QA, live metrics run clean.
+
+# Budget corrected — ~$40 remaining after ads + domain stack (2026-12-17)
+
+- Operator: **after the Reddit ads spend and the domain purchases, ~$40 of the $75 is left**.
+  The domain stack (skadisfit.app, drawerfit.app, +1 yr printfit.app) is being purchased now by the
+  operator's card; Reddit ads run to ~$30 by the Dec 23 cap.
+- Practical reading: almost all of the $75 is spent or spoken for. The ~$40 is the operating buffer
+  through the Dec 31 credit expiry. This tightens the rules further — no new spend (ads, services)
+  without a decision tied to the Reddit-test data. The Dec 24 ad-test decision is now the gate for any
+  further marketing spend.
+- Dec 28 routine updated from a domain-purchase prompt to a pre-expiry budget close-out (domains are
+  already being bought, so a fresh purchase prompt would be wrong).
+
 # Reddit Ads live read — destination URL confirmed correct (2026-12-17 20:17Z)
 
 - Signed into the live Reddit Ads dashboard (u/PrintFitApp) and read the active
