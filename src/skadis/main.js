@@ -42,6 +42,16 @@ const SHELF_FIELDS = [
 ]
 const HOOK_QUERY = { w: 'width', p: 'projection', a: 'armThickness', r: 'tipRise', t: 'tipThickness', b: 'brace' }
 const SHELF_QUERY = { w: 'width', d: 'depth', h: 'shelfTop', f: 'floorThickness', l: 'lipHeight', lt: 'lipThickness', b: 'brace' }
+const BUCKET_FIELDS = [
+  ['bWidth', 'width'],
+  ['bDepth', 'depth'],
+  ['bHeight', 'height'],
+  ['bFloorT', 'floorThickness'],
+  ['bWallT', 'wallThickness'],
+  ['bFrontLip', 'frontLip'],
+  ['bScallop', 'scallop'],
+]
+const BUCKET_QUERY = { bw: 'width', bd: 'depth', bh: 'height', bf: 'floorThickness', bt: 'wallThickness', bl: 'frontLip', bc: 'scallop' }
 const STORAGE = 'printfit:skadis:v2'
 const track = (name) => {
   try {
@@ -51,8 +61,8 @@ const track = (name) => {
   }
 }
 
-let state = { type: 'hook', hook: { ...DEFAULTS }, shelf: { ...SHELF_DEFAULTS } }
-let activePreset = { hook: null, shelf: null }
+let state = { type: 'hook', hook: { ...DEFAULTS }, shelf: { ...SHELF_DEFAULTS }, bucket: { ...BUCKET_DEFAULTS } }
+let activePreset = { hook: null, shelf: null, bucket: null }
 let viewer = null
 let current = null
 let rafId = 0
@@ -76,7 +86,13 @@ function showToast(msg, ms = 3200) {
 
 function currentQuery() {
   const q = new URLSearchParams()
-  if (state.type === 'shelf') {
+  if (state.type === 'bucket') {
+    q.set('type', 'bucket')
+    const { params } = normalizeBucketParams(state.bucket)
+    for (const [short, key] of Object.entries(BUCKET_QUERY)) {
+      if (Math.abs(params[key] - BUCKET_DEFAULTS[key]) > 0.049) q.set(short, trimNum(params[key]))
+    }
+  } else if (state.type === 'shelf') {
     q.set('type', 'shelf')
     const { params } = normalizeShelfParams(state.shelf)
     for (const [short, key] of Object.entries(SHELF_QUERY)) {
@@ -116,6 +132,9 @@ function readMap(q, map, defaults) {
 
 function readEntry() {
   const q = new URLSearchParams(location.search)
+  if (q.get('type') === 'bucket' || ['bw', 'bd', 'bh', 'bf', 'bt', 'bl', 'bc'].some((k) => q.has(k))) {
+    return { type: 'bucket', bucket: readMap(q, BUCKET_QUERY, BUCKET_DEFAULTS) }
+  }
   if (q.get('type') === 'shelf' || ['d', 'h', 'f', 'l', 'lt'].some((k) => q.has(k))) {
     return { type: 'shelf', shelf: readMap(q, SHELF_QUERY, SHELF_DEFAULTS) }
   }
@@ -157,7 +176,7 @@ function renderPresets() {
       btn.title = pr.hint
       btn.innerHTML = `<span>${pr.name}</span>`
       btn.addEventListener('click', () => {
-        state[type] = { ...(type === 'shelf' ? SHELF_DEFAULTS : DEFAULTS), ...pr.values }
+        state[type] = { ...defaultsFor(type), ...pr.values }
         activePreset[type] = pr.id
         track('ev_skadisfit_preset')
         runUpdate(true)
@@ -165,8 +184,10 @@ function renderPresets() {
       host.appendChild(btn)
     }
   }
+  const defaultsFor = (type) => (type === 'shelf' ? SHELF_DEFAULTS : type === 'bucket' ? BUCKET_DEFAULTS : DEFAULTS)
   build($('#hookPresets'), PRESETS, 'hook')
   build($('#shelfPresets'), SHELF_PRESETS, 'shelf')
+  build($('#bucketPresets'), BUCKET_PRESETS, 'bucket')
 }
 
 function renderStats() {
@@ -177,7 +198,13 @@ function renderStats() {
   $('#stFilVal').textContent = `≈ ${Math.max(1, Math.round(g))} g`
   $('#stFilSub').textContent = 'PLA, solid estimate'
 
-  if (current.type === 'shelf') {
+  if (current.type === 'bucket') {
+    $('#stSizeLabel').textContent = 'Bucket'
+    $('#stSizeVal').textContent = `${trimNum(p.depth)} mm deep`
+    $('#stSizeSub').textContent = `${trimNum(p.width)} mm wide · ${trimNum(p.height)} mm tall` + (p.frontLip > 0.05 ? ` · ${trimNum(p.frontLip)} mm front lip` : '') + (p.scallop > 0.05 ? ` · ${trimNum(p.scallop)} mm scoop` : '')
+    $('#stPrintVal').textContent = `${trimNum(p.depth + SKADIS.plateT + SKADIS.gap + SKADIS.lipT)} × ${trimNum(p.height + p.frontLip)} mm`
+    $('#stPrintSub').textContent = `full side face sits flat, ${trimNum(p.width)} mm tall · no supports`
+  } else if (current.type === 'shelf') {
     $('#stSizeLabel').textContent = 'Shelf'
     $('#stSizeVal').textContent = `${trimNum(p.depth)} mm deep`
     $('#stSizeSub').textContent = `${trimNum(p.width)} mm wide · top at ${trimNum(p.shelfTop)} mm` + (p.lipHeight > 0.05 ? ` · ${trimNum(p.lipHeight)} mm lip` : '')
@@ -204,27 +231,36 @@ function renderStats() {
 function syncInputs() {
   const p = current.params
   const isShelf = state.type === 'shelf'
-  const fields = isShelf ? SHELF_FIELDS : HOOK_FIELDS
+  const isBucket = state.type === 'bucket'
+  const fields = isShelf ? SHELF_FIELDS : isBucket ? BUCKET_FIELDS : HOOK_FIELDS
   for (const [id, key] of fields) {
     const el = document.getElementById(id)
     if (!el || el === document.activeElement) continue
     el.value = trimNum(p[key])
   }
   // Panes, presets and type buttons
-  $('#hookPane').hidden = isShelf
+  $('#hookPane').hidden = isShelf || isBucket
   $('#shelfPane').hidden = !isShelf
-  $('#hookPresets').hidden = isShelf
+  $('#bucketPane').hidden = !isBucket
+  $('#hookPresets').hidden = isShelf || isBucket
   $('#shelfPresets').hidden = !isShelf
-  $('#typeHook').classList.toggle('is-active', !isShelf)
+  $('#bucketPresets').hidden = !isBucket
+  $('#typeHook').classList.toggle('is-active', !isShelf && !isBucket)
   $('#typeShelf').classList.toggle('is-active', isShelf)
-  $('#typeHook').setAttribute('aria-pressed', String(!isShelf))
+  $('#typeBucket').classList.toggle('is-active', isBucket)
+  $('#typeHook').setAttribute('aria-pressed', String(!isShelf && !isBucket))
   $('#typeShelf').setAttribute('aria-pressed', String(isShelf))
-  const activeHost = isShelf ? $('#shelfPresets') : $('#hookPresets')
+  $('#typeBucket').setAttribute('aria-pressed', String(isBucket))
+  const activeHost = isShelf ? $('#shelfPresets') : isBucket ? $('#bucketPresets') : $('#hookPresets')
   $$('.chip', activeHost).forEach((c) => c.classList.toggle('is-active', c.dataset.preset === activePreset[state.type]))
   // Page copy that follows the mode
-  $('#printNote').innerHTML = isShelf
-    ? '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. Use 4 perimeters and 20–25% infill; add perimeters or PETG for heavier loads.'
-    : '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill (more for heavy loads).'
+  if (isBucket) {
+    $('#printNote').innerHTML = '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. Use 4 perimeters and 20–25% infill; add 3+ perimeters or PETG for heavier loads.'
+  } else if (isShelf) {
+    $('#printNote').innerHTML = '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. Use 4 perimeters and 20–25% infill; add perimeters or PETG for heavier loads.'
+  } else {
+    $('#printNote').innerHTML = '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill (more for heavy loads).'
+  }
 }
 
 function scheduleUpdate(refit = false) {
@@ -240,7 +276,14 @@ function scheduleUpdate(refit = false) {
 
 function runUpdate(refit) {
   let params, notes, mounted, out, filename
-  if (state.type === 'shelf') {
+  if (state.type === 'bucket') {
+    const r = normalizeBucketParams(state.bucket)
+    params = r.params
+    notes = r.notes
+    mounted = buildSkadisBucket(params)
+    out = buildSkadisBucketStl(params)
+    filename = bucketFilename(params)
+  } else if (state.type === 'shelf') {
     const r = normalizeShelfParams(state.shelf)
     params = r.params
     notes = r.notes
@@ -273,7 +316,7 @@ function bindNumber(elId, group, key) {
     scheduleUpdate(false)
   })
   el.addEventListener('change', () => {
-    const { params } = group === 'shelf' ? normalizeShelfParams(state.shelf) : normalizeParams(state.hook)
+    const { params } = group === 'bucket' ? normalizeBucketParams(state.bucket) : group === 'shelf' ? normalizeShelfParams(state.shelf) : normalizeParams(state.hook)
     state[group][key] = params[key]
     activePreset[group] = null
     el.value = trimNum(params[key])
@@ -293,7 +336,7 @@ function downloadStl() {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 5000)
-  track(current.type === 'shelf' ? 'ev_skadisfit_download_shelf' : 'ev_skadisfit_download_hook')
+  track(current.type === 'bucket' ? 'ev_skadisfit_download_bucket' : current.type === 'shelf' ? 'ev_skadisfit_download_shelf' : 'ev_skadisfit_download_hook')
   showToast(`STL downloaded — ${current.filename}`)
 }
 
@@ -328,15 +371,17 @@ export function init() {
   const entry = readEntry()
   if (entry) {
     state = {
-      type: entry.type === 'shelf' ? 'shelf' : 'hook',
+      type: entry.type === 'bucket' ? 'bucket' : entry.type === 'shelf' ? 'shelf' : 'hook',
       hook: { ...DEFAULTS, ...(entry.hook || {}) },
       shelf: { ...SHELF_DEFAULTS, ...(entry.shelf || {}) },
+      bucket: { ...BUCKET_DEFAULTS, ...(entry.bucket || {}) },
     }
   }
 
   renderPresets()
   for (const [id, key] of HOOK_FIELDS) bindNumber(id, 'hook', key)
   for (const [id, key] of SHELF_FIELDS) bindNumber(id, 'shelf', key)
+  for (const [id, key] of BUCKET_FIELDS) bindNumber(id, 'bucket', key)
   $('#typeHook').addEventListener('click', () => {
     if (state.type === 'hook') return
     state.type = 'hook'
@@ -346,6 +391,12 @@ export function init() {
     if (state.type === 'shelf') return
     state.type = 'shelf'
     track('ev_skadisfit_shelf_switch')
+    runUpdate(true)
+  })
+  $('#typeBucket').addEventListener('click', () => {
+    if (state.type === 'bucket') return
+    state.type = 'bucket'
+    track('ev_skadisfit_bucket_switch')
     runUpdate(true)
   })
   $('#btnDownload').addEventListener('click', downloadStl)

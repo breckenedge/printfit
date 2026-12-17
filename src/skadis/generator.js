@@ -94,6 +94,35 @@ export const SHELF_LIMITS = {
   brace: [0, 40],
 }
 
+/* ------------------------------- buckets ------------------------------- */
+// Bucket parameters (width, depth, height, floor/walls, front lip, scoop).
+
+export const BUCKET_DEFAULTS = {
+  width: 72,
+  depth: 50,
+  height: 40,
+  floorThickness: 4,
+  wallThickness: 3,
+  frontLip: 6,
+  scallop: 12,
+}
+
+export const BUCKET_PRESETS = [
+  { id: 'bucket-pens', name: 'Pen / tool bucket', hint: 'Narrow tray with a raised front lip for pens, markers and small tools', values: { width: 72, depth: 50, height: 30, floorThickness: 4, wallThickness: 3, frontLip: 12, scallop: 0 } },
+  { id: 'bucket-screws', name: 'Parts bin', hint: 'Wide, shallow open-top tray for screws, bits and spares', values: { width: 112, depth: 60, height: 40, floorThickness: 5, wallThickness: 4, frontLip: 8, scallop: 0 } },
+  { id: 'bucket-shelf', name: 'Tray with scoop', hint: 'Deep, wider tray with a scalloped front so fingertips can grab contents', values: { width: 152, depth: 70, height: 45, floorThickness: 5, wallThickness: 4, frontLip: 6, scallop: 20 } },
+]
+
+export const BUCKET_LIMITS = {
+  width: [24, 200],
+  depth: [30, 120],
+  height: [25, 120],
+  floorThickness: [3, 8],
+  wallThickness: [2, 6],
+  frontLip: [0, 30],
+  scallop: [0, 40],
+}
+
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const num = (v, fb) => {
   const n = typeof v === 'number' ? v : parseFloat(v)
@@ -136,6 +165,38 @@ export function normalizeParams(raw = {}) {
   if (p.brace > maxBrace) {
     p.brace = r1(maxBrace)
     notes.push('Brace shortened so it stays inside the plate and arm.')
+  }
+  const pegXs = pegPositions(p.width)
+  p.pegs = pegXs.length
+  p.pegXs = pegXs
+  p.pegSpan = (p.pegs - 1) * S.colPitch
+  return { params: p, notes }
+}
+
+/** Clamp raw input into a valid bucket spec. */
+export function normalizeBucketParams(raw = {}) {
+  const notes = []
+  const S = SKADIS
+  const p = {}
+  for (const key of Object.keys(BUCKET_LIMITS)) {
+    const lim = BUCKET_LIMITS[key]
+    p[key] = r1(clamp(num(raw[key], BUCKET_DEFAULTS[key]), lim[0], lim[1]))
+  }
+  // Keep a usable interior: walls cannot eat more than ~60% of the width,
+  // and the box must stay taller than the floor.
+  const maxWall = Math.max(0, Math.min(BUCKET_LIMITS.wallThickness[1], (p.width - 14) / 2))
+  if (p.wallThickness > maxWall) {
+    p.wallThickness = r1(Math.max(BUCKET_LIMITS.wallThickness[0], maxWall))
+    notes.push('Wall thickness reduced to keep a usable interior.')
+  }
+  const wallH = p.height - p.floorThickness
+  if (p.frontLip > wallH) {
+    p.frontLip = r1(Math.max(0, Math.min(BUCKET_LIMITS.frontLip[1], wallH)))
+    notes.push('Front lip reduced so it stays below the box height.')
+  }
+  if (p.scallop > wallH - 6) {
+    p.scallop = r1(Math.max(0, Math.min(BUCKET_LIMITS.scallop[1], wallH - 6)))
+    notes.push('Scoop reduced so the front wall keeps a lip for containment.')
   }
   const pegXs = pegPositions(p.width)
   p.pegs = pegXs.length
@@ -313,6 +374,65 @@ export function buildSkadisShelf(raw) {
   return booleans.union(...pieces)
 }
 
+/** Build an open-top bucket in mounted orientation (y up, z toward the board). */
+export function buildSkadisBucket(raw) {
+  const { params: p } = normalizeBucketParams(raw)
+  const S = SKADIS
+  const T = S.plateT
+  const W = p.width
+  const H = p.height
+  const D = p.depth
+  const fb = p.floorThickness
+  const wt = p.wallThickness
+  const wh = H - fb // interior wall height above the floor
+
+  const pieces = [primitives.cuboid({ size: [W, H, T], center: [0, H / 2, T / 2] })]
+
+  // Full-width floor resting against the back plate (overlaps plate in z).
+  pieces.push(primitives.cuboid({ size: [W, fb, D], center: [0, fb / 2, -D / 2] }))
+
+  // Front wall across the mouth of the (open-top) box.
+  const frontZ = -(D - wt / 2)
+  const frontY = fb + wh / 2
+
+  if (p.scallop > 0.05) {
+    // Centre segment lowered by `scallop` -> a U-shaped scoop in the front edge.
+    const sw = clamp(0.4 * W, 20, W - 2 * wt - 4)
+    const outer = (W - sw) / 2
+    for (const side of [-1, 1]) {
+      pieces.push(
+        primitives.cuboid({ size: [outer, wh, wt], center: [side * (outer / 2 + sw / 2), frontY, frontZ] }),
+      )
+    }
+    pieces.push(
+      primitives.cuboid({
+        size: [sw, wh - p.scallop, wt],
+        center: [0, fb + (wh - p.scallop) / 2, frontZ],
+      }),
+    )
+  } else {
+    pieces.push(primitives.cuboid({ size: [W, wh, wt], center: [0, frontY, frontZ] }))
+  }
+
+  // Two full-height side walls.
+  for (const side of [-1, 1]) {
+    pieces.push(
+      primitives.cuboid({ size: [wt, wh, D], center: [side * (W / 2 - wt / 2), frontY, -D / 2] }),
+    )
+  }
+
+  // Optional raised front lip above the front wall (keeps contents in).
+  if (p.frontLip > 0.05) {
+    pieces.push(
+      primitives.cuboid({ size: [W, p.frontLip, wt], center: [0, H + p.frontLip / 2, frontZ] }),
+    )
+  }
+
+  // Latch pegs sit near the top of the plate, just under the box rim.
+  addLatches(pieces, p.pegXs, H - S.tabH - 4)
+  return booleans.union(...pieces)
+}
+
 function toPrint(geom, width) {
   // (x, y, z) -> (-z, y, x); shift so the width axis sits on z = 0
   return transforms.translate([0, 0, width / 2], transforms.rotateY(-Math.PI / 2, geom))
@@ -330,6 +450,12 @@ export function buildSkadisShelfPrint(raw) {
   return toPrint(buildSkadisShelf(raw), p.width)
 }
 
+/** Bucket in print orientation (flat on its side, z = 0..width). */
+export function buildSkadisBucketPrint(raw) {
+  const { params: p } = normalizeBucketParams(raw)
+  return toPrint(buildSkadisBucket(raw), p.width)
+}
+
 /** Print-ready binary STL buffer, stats, and normalized spec for a hook. */
 export function buildSkadisStl(raw) {
   const { params, notes } = normalizeParams(raw)
@@ -344,6 +470,13 @@ export function buildSkadisShelfStl(raw) {
   return { params, notes, buffer: geometryToStl(printGeom), stats: geometryStats(printGeom) }
 }
 
+/** Print-ready binary STL buffer, stats, and normalized spec for a bucket. */
+export function buildSkadisBucketStl(raw) {
+  const { params, notes } = normalizeBucketParams(raw)
+  const printGeom = buildSkadisBucketPrint(raw)
+  return { params, notes, buffer: geometryToStl(printGeom), stats: geometryStats(printGeom) }
+}
+
 /** Short filename for a hook variant. */
 export function hookFilename(p) {
   return `skadisfit-hook-${p.width.toFixed(0)}x${p.projection.toFixed(0)}x${p.armThickness.toFixed(0)}mm-${p.pegs}peg.stl`
@@ -352,4 +485,9 @@ export function hookFilename(p) {
 /** Short filename for a shelf variant. */
 export function shelfFilename(p) {
   return `skadisfit-shelf-${p.width.toFixed(0)}x${p.depth.toFixed(0)}x${p.shelfTop.toFixed(0)}mm-${p.pegs}peg.stl`
+}
+
+/** Short filename for a bucket variant. */
+export function bucketFilename(p) {
+  return `skadisfit-bucket-${p.width.toFixed(0)}x${p.depth.toFixed(0)}x${p.height.toFixed(0)}mm-${p.pegs}peg.stl`
 }

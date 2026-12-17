@@ -19,6 +19,14 @@ import {
   buildSkadisShelfPrint,
   buildSkadisShelfStl,
   shelfFilename,
+  BUCKET_DEFAULTS,
+  BUCKET_PRESETS,
+  BUCKET_LIMITS,
+  normalizeBucketParams,
+  buildSkadisBucket,
+  buildSkadisBucketPrint,
+  buildSkadisBucketStl,
+  bucketFilename,
 } from '../src/skadis/generator.js'
 
 const { measurements } = jscad
@@ -176,6 +184,48 @@ console.log('\nShelf mode')
   for (const pr of SHELF_PRESETS) {
     const { buffer: bbuf, stats } = buildSkadisShelfStl(pr.values)
     check('shelf preset ' + pr.name + ': STL built + watertight + volume', bbuf.byteLength > 3000 && isWatertight(bbuf) && stats.volume > 1000, String(bbuf.byteLength))
+  }
+}
+
+console.log('\nBucket mode')
+{
+  const { params: rp, notes } = normalizeBucketParams(BUCKET_DEFAULTS)
+  check('bucket defaults valid, 2 pegs, no notes', rp.pegs === 2 && notes.length === 0, JSON.stringify({ pegs: rp.pegs, notes }))
+  check('bucket width clamps', normalizeBucketParams({ width: 999 }).params.width === BUCKET_LIMITS.width[1])
+  check('bucket height clamps', normalizeBucketParams({ height: 999 }).params.height === BUCKET_LIMITS.height[1])
+  check('bucket depth clamps', normalizeBucketParams({ depth: 1 }).params.depth === BUCKET_LIMITS.depth[0])
+  const thin = normalizeBucketParams({ width: 16, wallThickness: 6 })
+  check('wall thickness clamped to keep interior', thin.params.wallThickness <= (thin.params.width - 14) / 2, JSON.stringify(thin.params))
+  const tall = normalizeBucketParams({ height: 30, floorThickness: 4, frontLip: 30 })
+  check('front lip clamped to wall height', tall.params.frontLip <= tall.params.height - tall.params.floorThickness, JSON.stringify(tall.params))
+  const deep = normalizeBucketParams({ height: 26, floorThickness: 3, scallop: 40 })
+  check('scoop clamped to keep a front lip', deep.params.scallop <= deep.params.height - deep.params.floorThickness - 6, JSON.stringify(deep.params))
+  for (const pr of BUCKET_PRESETS) {
+    const r = normalizeBucketParams(pr.values)
+    check('bucket preset "' + pr.name + '" valid, no notes', r.notes.length === 0, r.notes.join('; '))
+  }
+  const g = buildSkadisBucket(BUCKET_DEFAULTS)
+  const b = bbox(g)
+  check('bucket width matches', approx(b.sx, 72), String(b.sx))
+  check('bucket bottom at y=0', approx(b.y0, 0), String(b.y0))
+  check('bucket top = height + lip (46)', approx(b.y1, 46), String(b.y1))
+  check('bucket front reaches -depth (-50)', approx(b.z0, -50), String(b.z0))
+  check('bucket latch back at 13.9', approx(b.z1, 13.9), String(b.z1))
+  check('bucket volume positive', buildSkadisBucketStl(BUCKET_DEFAULTS).stats.volume > 4000)
+
+  const pg = buildSkadisBucketPrint(BUCKET_DEFAULTS)
+  const pb = bbox(pg)
+  check('bucket print height = width', approx(pb.sz, 72), String(pb.sz))
+  check('bucket print on bed z=0', approx(pb.z0, 0), String(pb.z0))
+  check('bucket print x spans -13.9..depth', approx(pb.x0, -13.9) && approx(pb.x1, 50), pb.x0 + '..' + pb.x1)
+  check('bucket print y spans 0..46', approx(pb.y0, 0) && approx(pb.y1, 46), pb.y0 + '..' + pb.y1)
+  const { buffer } = buildSkadisBucketStl(BUCKET_DEFAULTS)
+  check('bucket STL watertight', isWatertight(buffer))
+  const rp2 = normalizeBucketParams(BUCKET_DEFAULTS).params
+  check('bucket filename', bucketFilename(rp2) === 'skadisfit-bucket-72x50x40mm-2peg.stl', bucketFilename(rp2))
+  for (const pr of BUCKET_PRESETS) {
+    const { buffer: bbuf, stats } = buildSkadisBucketStl(pr.values)
+    check('bucket preset ' + pr.name + ': STL built + watertight + volume', bbuf.byteLength > 3000 && isWatertight(bbuf) && stats.volume > 1000, String(bbuf.byteLength))
   }
 }
 

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SkådisFit — Custom IKEA SKÅDIS Hook &amp; Shelf Generator (Free STL) | PrintFit</title>
-  <meta name="description" content="Generate print-ready IKEA SKÅDIS hooks and shelves. Pick width, reach or depth, heights and lips — sized to the real 5 × 15 mm slot pattern, exported flat on the bed with no supports. Free, in your browser.">
+  <title>SkådisFit — Custom IKEA SKÅDIS Hook, Shelf &amp; Bucket Generator (Free STL) | PrintFit</title>
+  <meta name="description" content="Generate print-ready IKEA SKÅDIS hooks, shelves and pegboard buckets. Pick width, reach or depth, heights, lips and scoops — sized to the real 5 × 15 mm slot pattern, exported flat on the bed with no supports. Free, in your browser.">
   <link rel="canonical" href="https://printfit.app/skadisfit/">
   <meta name="theme-color" content="#f7f5f0">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
@@ -59,6 +59,11 @@
             "@type": "Question",
             "name": "Can SkådisFit make shelves as well as hooks?",
             "acceptedAnswer": { "@type": "Answer", "text": "Yes. Switch the type to Shelf to generate a back plate with a flat shelf, optional front lip, optional gusset and automatic latch pegs — from 72 mm wide one-peg/two-peg shelves up to 200 mm wide with five pegs. The J-hook mode also includes a two-peg Shelf bracket preset if you want to rest a board across two hooks." }
+          },
+          {
+            "@type": "Question",
+            "name": "Can SkådisFit make open-top buckets or trays?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Yes. Switch the type to Bucket to generate an open-top container that clips straight into the board: a back plate with the same latch pegs, a full floor, side walls and a front wall, plus an optional raised front lip and a scalloped scoop in the front so you can grab small parts. Buckets come in one-peg widths up to five pegs wide." }
           }
         ]
       }
@@ -86,9 +91,9 @@
 
   <main>
     <section class="hero hero-compact">
-      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> SkådisFit · free IKEA SKÅDIS hook &amp; shelf generator</p>
-      <h1>Custom hooks and shelves for your <span class="hl">SKÅDIS board.</span></h1>
-      <p class="lede">Choose a J-hook or a shelf, dial in the width, reach, depth, lips and braces — SkådisFit builds it on the real SKÅDIS slot pattern and exports a print-ready STL that sits flat on the bed. No CAD, no supports, no signup.</p>
+      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> SkådisFit · free IKEA SKÅDIS hook, shelf &amp; bucket generator</p>
+      <h1>Custom hooks, shelves and buckets for your <span class="hl">SKÅDIS board.</span></h1>
+      <p class="lede">Choose a J-hook, a shelf or an open-top bucket, dial in the width, reach, depth, lips and scoops — SkådisFit builds it on the real SKÅDIS slot pattern and exports a print-ready STL that sits flat on the bed. No CAD, no supports, no signup.</p>
     </section>
 
     <section class="app" id="app" aria-label="SkådisFit generator">
@@ -101,12 +106,14 @@
         <div class="type-switch" role="group" aria-label="Accessory type">
           <button type="button" id="typeHook" class="is-active" aria-pressed="true">J-hook</button>
           <button type="button" id="typeShelf" aria-pressed="false">Shelf</button>
+          <button type="button" id="typeBucket" aria-pressed="false">Bucket</button>
         </div>
 
         <div class="presets-block">
           <span class="mini-label">Start from a preset</span>
           <div class="presets" id="hookPresets" role="group" aria-label="Hook presets"></div>
           <div class="presets" id="shelfPresets" role="group" aria-label="Shelf presets" hidden></div>
+          <div class="presets" id="bucketPresets" role="group" aria-label="Bucket presets" hidden></div>
         </div>
 
         <!-- Hook controls -->
@@ -210,6 +217,61 @@
               </label>
             </div>
             <p class="field-note">Set the front lip to 0 for a flat shelf. A brace adds a full-width gusset under the shelf against the back plate — worth keeping for deeper shelves.</p>
+          </div>
+        </div>
+
+        <!-- Bucket controls -->
+        <div id="bucketPane" hidden>
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Bucket</h3>
+              <span class="group-hint">Open-top container on the board</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Bucket width</span>
+                <span class="input-wrap"><input id="bWidth" type="number" inputmode="decimal" step="1" value="72" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Bucket depth</span>
+                <span class="input-wrap"><input id="bDepth" type="number" inputmode="decimal" step="1" value="50" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <label class="field">
+                <span class="field-label">Bucket height</span>
+                <span class="input-wrap"><input id="bHeight" type="number" inputmode="decimal" step="1" value="40" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Floor thickness</span>
+                <span class="input-wrap"><input id="bFloorT" type="number" inputmode="decimal" step="0.5" value="4" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">The bucket is an open-top box that clips straight into the SKÅDIS slot pattern with the same latch pegs as the hooks and shelves. Height is measured from the bottom of the back plate; pegs are added automatically with width.</p>
+          </div>
+
+          <div class="group">
+            <div class="group-head">
+              <h3 class="group-title">Walls &amp; front</h3>
+              <span class="group-hint">Containment and grip</span>
+            </div>
+            <div class="grid-2">
+              <label class="field">
+                <span class="field-label">Wall thickness</span>
+                <span class="input-wrap"><input id="bWallT" type="number" inputmode="decimal" step="0.5" value="3" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+              <label class="field">
+                <span class="field-label">Front lip</span>
+                <span class="input-wrap"><input id="bFrontLip" type="number" inputmode="decimal" step="1" value="6" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <div class="grid-2" style="margin-top:10px">
+              <label class="field">
+                <span class="field-label">Front scoop</span>
+                <span class="input-wrap"><input id="bScallop" type="number" inputmode="decimal" step="1" value="12" autocomplete="off"><span class="unit">mm</span></span>
+              </label>
+            </div>
+            <p class="field-note">The front lip rises above the walls to keep pens and tools from rolling out. The scoop lowers the middle of the front wall so you can grab contents easily — set either to 0 to turn it off.</p>
           </div>
         </div>
 
@@ -343,6 +405,10 @@
           <details>
             <summary>Can SkådisFit make shelves as well as hooks?</summary>
             <p>Yes. Switch the type to <strong>Shelf</strong> to generate a back plate with a flat shelf, optional front lip, optional gusset and automatic latch pegs — from shelf widths of 24&nbsp;mm up to 200&nbsp;mm. The <strong>J-hook</strong> mode also includes a two-peg <em>Shelf bracket</em> preset if you want to rest a board across two hooks.</p>
+          </details>
+          <details>
+            <summary>Can SkådisFit make open-top buckets or trays?</summary>
+            <p>Yes. Switch the type to <strong>Bucket</strong> to generate an open-top container that clips straight into the board: a back plate with the same latch pegs, a full floor, side walls and a front wall. Add a raised <strong>front lip</strong> to stop pens and tools rolling out, and a <strong>front scoop</strong> — a lowered middle section — so your fingertips can grab screws and small parts. Buckets run from narrow one-peg widths up to five pegs wide.</p>
           </details>
           <details>
             <summary>How much weight can one piece hold?</summary>

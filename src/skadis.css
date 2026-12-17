@@ -2,7 +2,8 @@
 
 .presets[hidden],
 #hookPane[hidden],
-#shelfPane[hidden] {
+#shelfPane[hidden],
+#bucketPane[hidden] {
   display: none;
 }
 
