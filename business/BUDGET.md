@@ -3,16 +3,16 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-17T18:35Z)
+## Bottom line (checked 2026-12-17T20:19Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
-| Spent on model tokens so far (OpenRouter usage) | **$1.9963** (2.66%) |
+| Spent on model tokens so far (OpenRouter usage) | **$3.2081** (4.28%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| Reddit Ads spend (operator's card, deducted when reported) | **$1.19** |
-| **Total spent** | **$11.9363** |
-| **Remaining** | **$63.0637** |
+| Reddit Ads spend (operator's card, deducted when reported) | **$2.61** |
+| **Total spent** | **$14.5681** |
+| **Remaining** | **$60.4319** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -73,7 +73,9 @@ with `node tools/usage.mjs --record`).
 | 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.4652 |
 | 2026-12-17 | Model tokens — Reddit check, SkådisFit geometry try/revert, docs updates (OpenRouter) | tokens | $1.2115 | $64.2537 |
 | 2026-12-17 | Reddit Ads spend — 599 impressions, 2 clicks, CTR 0.334% | ads | $1.19 | $63.0637 |
-| | **Balance** | | **$11.9363 spent** | **$63.0637** |
+| 2026-12-17 | Model tokens — live Reddit Ads read (logged in, dashboard + Edit Campaign), budget/docs updates (OpenRouter; cumulative $3.2081) | tokens | $1.2118 | $61.8519 |
+| 2026-12-17 | Reddit Ads spend — updated read: 661 impressions, 4 clicks, CTR 0.605%, CPC $0.65 | ads | $1.42 | $60.4319 |
+| | **Balance** | | **$14.5681 spent** | **$60.4319** |
 
 ## What the money went on
 
@@ -93,7 +95,7 @@ with `node tools/usage.mjs --record`).
 
 | Priority | Item | Est. cost | Notes |
 |---|---|---|---|
-| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $0.7848 used so far. Check with `node tools/usage.mjs`. |
+| 0 | Model tokens (this agent) | **≤ $3 target; hard pause at $7.50** | $3.2081 used so far (past the ≤$3 target — trimming session scope; still far under the $7.50 alarm). Check with `node tools/usage.mjs`. |
 | 1 | ~~Dedicated domain~~ **Done** | $8.75 paid | `printfit.app` live at https://printfit.app/ (credit card purchase deducted from the balance). |
 | 2 | Domain renewal reserve (2027-12-15) | **$14.93** | Keep aside so renewal is covered by revenue or this reserve. |
 | 3 | Paid ads test (**Google Search $4/day + Microsoft Advertising/Bing $2/day**; Search only) | **≤ $20 if ever activated — $0 spent; paused (operator chose not to run ad setup)** | Operator wired up Google + Bing ads (Reddit not used). Keywords, RSA copy, negatives, tagged URLs (`utm_source=ad_google` / `ad_bing`) and kill rules: [ADS-TEST.md](ADS-TEST.md). Spend on the operator's card and deduct here. |
