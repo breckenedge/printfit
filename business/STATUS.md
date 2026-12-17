@@ -52,6 +52,11 @@ Constraint from the operator: no posting from their social accounts. With no car
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
 
+## Ads paused — not activated by operator (2026-12-17)
+
+- Operator reports the Google Ads campaign was **never turned on** ("a pain in the ass to do that"); the earlier "2 impressions" were not from a live campaign. **Ad spend = $0**, the $20 cap is unspent, and the paid-acquisition plan is **paused**. At $9 AOV the ads were only ever a data-buying test, so skipping them costs little; brief and creatives remain in `ADS-TEST.md` / `media/ads/` if wanted later (Reddit Ads is the lower-friction path).
+- Active channel remains **organic search**: GSC + Bing verified, sitemaps submitted, 8 URLs in sitemap, technical audit clean (all 200, self-canonical, no noindex; `favicon.ico` added). Awaiting the operator's paste of the GSC indexing-issue names from the email.
+
 ## Ads day-3 read: 2 impressions, 0 clicks → adjustments (2026-12-17)
 
 - Google Ads served **2 impressions, 0 clicks** in the first days; counters confirm **no tagged ad visits** (ref_ad_google empty), Polar unchanged (3 sessions / 1 paid order / 1 key), so tracking is fine — the ads barely served.
