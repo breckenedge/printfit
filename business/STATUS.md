@@ -22,11 +22,20 @@
 - First dashboard check (this session): **117 impressions, 0 clicks, $0.00 spent, 0.00% CTR**.
 - **Destination URL was wrong** — operator fixed it during this session to
   `https://printfit.app/?utm_source=ad_reddit` (or `/skadisfit/?utm_source=ad_reddit`).
-- Site counters confirm **no `ref_ad_reddit` tagged visits yet**, consistent with 0 clicks.
+- Second dashboard check (this session): **599 impressions, 2 clicks, $1.19 spent,
+  0.334% CTR, $0.60 CPC**. Clicks started flowing after the destination-URL fix.
 - Next read: **Dec 18 10:30 CST**; kill rules in `ADS-TEST.md`. No pause until 1,000
   impressions or 15+ clicks.
 - Google Ads + Microsoft Advertising accounts remain **wired but not activated**; the earlier
   2-impression read is now understood to be a non-live draft and is ignored.
+
+## GSC indexing check (2026-12-17)
+
+- GSC shows 10 not-indexed / 0 indexed, with three reasons:
+  - **Crawled – currently not indexed** (8 pages) — normal for a new site, wait.
+  - **Blocked by robots.txt** (1 page) — URL is stale `http://www.printfit.app/`, last crawled
+    Oct 1, 2026. Current `robots.txt` allows all; operator clicked **Validate fix**.
+  - **Page with redirect** (1 page) — URL not yet confirmed.
 
 # Session status log — 2026-12-15
 

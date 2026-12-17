@@ -10,9 +10,9 @@ free tiers for infrastructure. Spend nothing that isn't necessary to get the bus
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
 | Spent on model tokens so far (OpenRouter usage) | **$1.9963** (2.66%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
-| Reddit Ads spend (operator's card, deducted when reported) | **$0.00** |
-| **Total spent** | **$10.7463** |
-| **Remaining** | **$64.2537** |
+| Reddit Ads spend (operator's card, deducted when reported) | **$1.19** |
+| **Total spent** | **$11.9363** |
+| **Remaining** | **$63.0637** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -72,7 +72,8 @@ with `node tools/usage.mjs --record`).
 | 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.4652 |
 | 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.4652 |
 | 2026-12-17 | Model tokens — Reddit check, SkådisFit geometry try/revert, docs updates (OpenRouter) | tokens | $1.2115 | $64.2537 |
-| | **Balance** | | **$10.7463 spent** | **$64.2537** |
+| 2026-12-17 | Reddit Ads spend — 599 impressions, 2 clicks, CTR 0.334% | ads | $1.19 | $63.0637 |
+| | **Balance** | | **$11.9363 spent** | **$63.0637** |
 
 ## What the money went on
 

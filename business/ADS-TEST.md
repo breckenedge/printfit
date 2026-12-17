@@ -22,6 +22,7 @@ wired but not activated. Reddit is the lower-friction first channel.
 | Date (UTC/CST) | Impressions | Clicks | CTR | Avg CPC | Spend | ref_ad_reddit | Notes |
 |---|---|---|---|---|---|---|---|
 | 2026-12-17 11:43Z / 05:43 CST | 117 | 0 | 0.00% | $0.00 | $0.00 | 0 | Destination URL was wrong; fixed |
+| 2026-12-17 ~23:20Z / 17:20 CST | 599 | 2 | 0.334% | $0.60 | $1.19 | — | First clicks flowing after URL fix |
 
 ### Kill rules
 
