@@ -9,6 +9,7 @@ import {
   buildLayoutGeometries,
   geometryToStl,
   geometryStats,
+  buildMesh,
 } from './generator.js'
 import { CONFIG } from './config.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
@@ -188,7 +189,7 @@ function runUpdate(refit) {
     buffers.set(h, geometryToStl(g))
     stats.set(h, geometryStats(g))
   }
-  current = { L, buffers, stats }
+  current = { L, buffers, stats, variantGeoms }
   if (viewer && viewer.available) {
     viewer.setLayout(L, buffers, { refit: !!refit })
   }
@@ -489,6 +490,74 @@ function binFilename(L, height, row, col) {
   return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
 }
 
+/*
+ * Build a valid 3MF package (ZIP) from a geom3. Bambu Studio's native import
+ * format is 3MF, so this gives Pro users a file that opens directly in Bambu
+ * Studio. Uses the same watertight mesh the STL path uses.
+ */
+function meshTo3mf(geom) {
+  const { verts, tris } = buildMesh(geom)
+  const num = (v) => {
+    // 3MF needs plain decimal numbers (no exponent notation); keep 3 decimals.
+    const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '')
+    return s || '0'
+  }
+  let vertsXml = ''
+  for (const [x, y, z] of verts) {
+    vertsXml += `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`
+  }
+  let trisXml = ''
+  for (const [a, b, c] of tris) {
+    trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
+  }
+  const model = `<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+<resources>
+<basematerials id="1"><base name="PrintFit skim" displaycolor="#68A0CF"/></basematerials>
+<object id="2" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>
+</resources>
+<build><item objectid="2"/></build>
+</model>`
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+<Override PartName="/3D/3dmodel.model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+</Types>`
+  const rels = `<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+<Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>`
+  return zipSync(
+    {
+      '[Content_Types].xml': strToU8(contentTypes),
+      '_rels/.rels': strToU8(rels),
+      '3D/3dmodel.model': strToU8(model),
+    },
+    { level: 3 },
+  )
+}
+
+function openInBambu() {
+  if (!pro) {
+    openProModal()
+    return
+  }
+  if (!current) return
+  const { L, buffers } = current
+  const heights = [...buffers.keys()].sort((a, b) => b - a)
+  const h = heights[0] // tallest variant (or the only one)
+  const geom = current.variantGeoms?.get(h) || null
+  if (!geom) {
+    showToast('Bambu Studio export needs a generated model. Try again.')
+    return
+  }
+  const zip = meshTo3mf(geom)
+  const name = `${binFilename(L, h).replace(/\.stl$/i, '')}.3mf`
+  downloadBlob(new Blob([zip], { type: 'model/3mf' }), name)
+  track('ev_drawer_open_bambu')
+  showToast('3MF ready — it opens in Bambu Studio (set Bambu as your default .3mf app if prompted).')
+}
+
 function downloadSingle() {
   if (!current) return
   const { L, buffers } = current
@@ -561,8 +630,14 @@ function refreshBuyUI() {
   }
 }
 
+function syncBambuButton() {
+  const b = $('#btnOpenBambu')
+  if (b) b.hidden = !pro
+}
+
 function refreshProUI() {
   document.body.classList.toggle('is-pro', pro)
+  syncBambuButton()
   $('#proModal').setAttribute('aria-labelledby', pro ? 'proTitleActive' : 'proTitle')
   const btn = $('#proBtn')
   btn.classList.toggle('is-pro', pro)
@@ -719,6 +794,7 @@ function bindControls() {
     else downloadAll()
   })
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
+  $('#btnOpenBambu').addEventListener('click', openInBambu)
   $('#btnCopyLink').addEventListener('click', copyLink)
 
   $('#viewIso').addEventListener('click', () => setView('iso'))
