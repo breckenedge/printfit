@@ -1,3 +1,33 @@
+# SkådisFit “floating hooks” fix shipped (2026-12-17)
+
+- Operator reported that SkådisFit hooks **floated on the bed** when sliced: the STL was
+  side-printed but only the bottom edge of the back plate touched the bed; the arm was
+  above the surface.
+- Fixed in `src/skadis/generator.js`: the back plate is now aligned with the arm/shelf
+  floor bottom, so the full side-profile sits flat on the bed and builds upward layer by
+  layer without supports. Latch pegs are shifted with the plate so they still fit behind
+  it.
+- Updated site/guide copy and the in-app print note to describe the piece as “full side
+  face sits flat on the bed” instead of just “flat on its side.”
+- Tests updated and passing: 33 drawer + 9 license + 70 SkådisFit checks. All builds
+  regenerated into `docs/`.
+
+# Reddit Ads test launched — destination URL fixed (2026-12-17)
+
+- Operator created brand account **u/PrintFitApp** and launched a Reddit Traffic campaign
+  around **10:20 CST 2026-12-17** after earlier organic link posts were ineligible for
+  promotion.
+- Campaign: **Traffic** objective, **$5/day**, communities `r/3Dprinting`,
+  `r/functionalprint`, `r/BambuLab`, `r/prusa3d`, `r/ender3`, US/CA/UK/AU, **$30 hard cap**.
+- First dashboard check (this session): **117 impressions, 0 clicks, $0.00 spent, 0.00% CTR**.
+- **Destination URL was wrong** — operator fixed it during this session to
+  `https://printfit.app/?utm_source=ad_reddit` (or `/skadisfit/?utm_source=ad_reddit`).
+- Site counters confirm **no `ref_ad_reddit` tagged visits yet**, consistent with 0 clicks.
+- Next read: **Dec 18 10:30 CST**; kill rules in `ADS-TEST.md`. No pause until 1,000
+  impressions or 15+ clicks.
+- Google Ads + Microsoft Advertising accounts remain **wired but not activated**; the earlier
+  2-impression read is now understood to be a non-live draft and is ignored.
+
 # Session status log — 2026-12-15
 
 What was actually built, verified, and shipped in this autonomous session, and what remains

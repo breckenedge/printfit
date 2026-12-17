@@ -1,9 +1,45 @@
-# Paid ads test — Google Ads + Microsoft Advertising (Bing)
+# Paid ads test — Reddit Ads (active) + Google/Bing (paused)
+
+**Decision (2026-12-17):** Operator launched a **Reddit Ads Traffic campaign** after organic
+link posts were ineligible for promotion. Google Ads and Microsoft Advertising (Bing) remain
+wired but not activated. Reddit is the lower-friction first channel.
+
+## Reddit Ads — live test
+
+| | |
+|---|---|
+| Brand account | u/PrintFitApp |
+| Dashboard | `https://ads.reddit.com/account/k7aiu34zk557/dashboard?context_business_id=908da9ec-c6fc-4295-99e8-01ca4768cb90` |
+| Objective | Traffic |
+| Budget | **$5/day**, **$30 hard cap total** |
+| Communities | r/3Dprinting, r/functionalprint, r/BambuLab, r/prusa3d, r/ender3 |
+| Locations | US, CA, UK, AU |
+| Destination URL | `https://printfit.app/?utm_source=ad_reddit` (fixed during this session) |
+| Tracking | `utm_source=ad_reddit` → counter **`ref_ad_reddit`** |
+
+### Results log
+
+| Date (UTC/CST) | Impressions | Clicks | CTR | Avg CPC | Spend | ref_ad_reddit | Notes |
+|---|---|---|---|---|---|---|---|
+| 2026-12-17 11:43Z / 05:43 CST | 117 | 0 | 0.00% | $0.00 | $0.00 | 0 | Destination URL was wrong; fixed |
+
+### Kill rules
+
+- Stop at **$30 total spend**.
+- **CTR < 0.3% after 1,000 impressions** → pause and revise creative/headline.
+- **15 clicks with avg CPC > $0.60** → pause.
+- **20+ clicks with zero downloads** (`ev_drawer_zip` + `ev_drawer_single` + `ev_skadisfit_*`) → fix landing page or ad-targeting match before any more spend.
+- No budget increases mid-test.
+
+---
+
+# Paid ads test — Google Ads + Microsoft Advertising (Bing) (paused)
 
 **Decision (2026-12-15/16):** no social/HN posting (and r/functionalprint prohibits this type of
 post). The operator wired up **Google Ads and Microsoft Advertising (Bing)** instead of Reddit.
-This is a **capped learning test**, not a growth campaign. Google/Bing are high-intent search —
-the right first paid channel for a tool like this; Reddit is not being set up.
+This was a **capped learning test**, not a growth campaign. The accounts were never activated;
+the earlier 2-impression read was a non-live draft and is ignored. The creative/keyword brief
+below is retained only if we return to search ads later.
 
 | | |
 |---|---|

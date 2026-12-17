@@ -182,13 +182,13 @@ function renderStats() {
     $('#stSizeVal').textContent = `${trimNum(p.depth)} mm deep`
     $('#stSizeSub').textContent = `${trimNum(p.width)} mm wide · top at ${trimNum(p.shelfTop)} mm` + (p.lipHeight > 0.05 ? ` · ${trimNum(p.lipHeight)} mm lip` : '')
     $('#stPrintVal').textContent = `${trimNum(p.depth + SKADIS.plateT + SKADIS.gap + SKADIS.lipT)} × ${trimNum(p.shelfTop + p.lipHeight)} mm`
-    $('#stPrintSub').textContent = `prints flat, ${trimNum(p.width)} mm tall · no supports`
+    $('#stPrintSub').textContent = `full side face sits flat, ${trimNum(p.width)} mm tall · no supports`
   } else {
     $('#stSizeLabel').textContent = 'Arm'
     $('#stSizeVal').textContent = `${trimNum(p.projection)} mm reach`
     $('#stSizeSub').textContent = `${trimNum(p.armThickness)} mm thick · tip rises ${trimNum(p.tipRise)} mm`
     $('#stPrintVal').textContent = `${trimNum(p.projection + SKADIS.plateT + SKADIS.gap + SKADIS.lipT)} × ${SKADIS.plateH} mm`
-    $('#stPrintSub').textContent = `prints flat, ${trimNum(p.width)} mm tall · no supports`
+    $('#stPrintSub').textContent = `full side face sits flat, ${trimNum(p.width)} mm tall · no supports`
   }
 
   const host = $('#skNotes')
@@ -223,8 +223,8 @@ function syncInputs() {
   $$('.chip', activeHost).forEach((c) => c.classList.toggle('is-active', c.dataset.preset === activePreset[state.type]))
   // Page copy that follows the mode
   $('#printNote').innerHTML = isShelf
-    ? '<strong>Printing:</strong> the STL is pre-rotated so the shelf lies flat on its side — print as oriented, without supports. Use 4 perimeters and 20–25% infill; add perimeters or PETG for heavier loads.'
-    : '<strong>Printing:</strong> the STL is pre-rotated so the hook lies flat on its side — print as oriented, without supports. 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill (more for heavy loads).'
+    ? '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. Use 4 perimeters and 20–25% infill; add perimeters or PETG for heavier loads.'
+    : '<strong>Printing:</strong> the STL is pre-rotated so the full side face sits flat on the bed — print as oriented, without supports. 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layers, 3 perimeters, 10–15% infill (more for heavy loads).'
 }
 
 function scheduleUpdate(refit = false) {

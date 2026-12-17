@@ -9,7 +9,8 @@
  * Mounted coordinates (as previewed): x = width, y = up, z = toward the board
  * (plate back at z = T, latch pegs up to z2, accessory projects toward -z).
  * Print coordinates (STL export): rotated so the side face lies on the bed,
- * profile flat, width becomes height — no supports needed.
+ * profile flat, width becomes height. The plate bottom is aligned with the
+ * arm/shelf floor bottom so the full side face sits flat — no supports needed.
  */
 import jscad from '@jscad/modeling'
 import { geometryToStl, geometryStats } from '../generator.js'
@@ -230,7 +231,9 @@ export function buildSkadisHook(raw) {
   const T = S.plateT
   const W = p.width
 
-  const pieces = [primitives.cuboid({ size: [W, S.plateH, T], center: [0, S.plateH / 2, T / 2] })]
+  // Align the plate bottom with the arm bottom so the side-profile prints flat.
+  const plateBottom = S.armY - p.armThickness / 2
+  const pieces = [primitives.cuboid({ size: [W, S.plateH, T], center: [0, plateBottom + S.plateH / 2, T / 2] })]
 
   // Arm + upturned tip
   const y0 = S.armY - p.armThickness / 2
@@ -265,7 +268,8 @@ export function buildSkadisHook(raw) {
     )
   }
 
-  addLatches(pieces, p.pegXs, S.hookYb)
+  // Keep pegs at the same relative height inside the shifted plate.
+  addLatches(pieces, p.pegXs, plateBottom + S.hookYb)
   return booleans.union(...pieces)
 }
 
@@ -279,7 +283,8 @@ export function buildSkadisShelf(raw) {
   const sb = Hp - p.floorThickness
   const D = p.depth
 
-  const pieces = [primitives.cuboid({ size: [W, Hp, T], center: [0, Hp / 2, T / 2] })]
+  // Align the plate bottom with the shelf floor bottom so the side-profile prints flat.
+  const pieces = [primitives.cuboid({ size: [W, S.plateH, T], center: [0, sb + S.plateH / 2, T / 2] })]
 
   // Floor + optional front lip
   const pts = [
@@ -308,8 +313,8 @@ export function buildSkadisShelf(raw) {
     )
   }
 
-  // Latch pegs sit near the top of the plate, just under the shelf
-  addLatches(pieces, p.pegXs, Hp - S.tabH - 4)
+  // Latch pegs sit near the top of the shifted plate.
+  addLatches(pieces, p.pegXs, sb + S.plateH - S.tabH - 4)
   return booleans.union(...pieces)
 }
 
