@@ -23,6 +23,7 @@ wired but not activated. Reddit is the lower-friction first channel.
 |---|---|---|---|---|---|---|---|
 | 2026-12-17 11:43Z / 05:43 CST | 117 | 0 | 0.00% | $0.00 | $0.00 | 0 | Destination URL was wrong; fixed |
 | 2026-12-17 ~23:20Z / 17:20 CST | 599 | 2 | 0.334% | $0.60 | $1.19 | — | First clicks flowing after URL fix |
+| 2026-12-17 20:18Z / 14:18 CST | 661 | 4 | 0.605% | $0.65 | $2.61 | empty | Live dashboard read (logged in). Destination URL confirmed `https://printfit.app/?utm_source=ad_reddit`. Campaign Active, opt-score 97%, Traffic, $5/day, **no total spend cap set in dashboard** ($30 cap is manual). End date Jan 23 2027. Communities now: r/3Dprinting, r/BambuLab, r/DIY, r/ender3, r/functionalprint, r/ikeahacks, r/prusa3d. Locations: US only. |
 
 ### Kill rules
 

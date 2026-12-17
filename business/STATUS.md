@@ -1,3 +1,21 @@
+# Reddit Ads live read — destination URL confirmed correct (2026-12-17 20:17Z)
+
+- Signed into the live Reddit Ads dashboard (u/PrintFitApp) and read the active
+  **Traffic Campaign 2026-12-17 10:17:44 CST**: **$1.86 spent · 655 impressions · 3 clicks ·
+  0.458% CTR · $0.62 CPC · $2.84 eCPM**. Campaign **Active**, optimization score **97%**.
+- **Destination URL confirmed correct:** `https://printfit.app/?utm_source=ad_reddit` (read directly
+  from the Edit Campaign screen) — so any clicks will land with `ref_ad_reddit` tracking.
+- **Bid/budget/config:** Objective Traffic, bid strategy **Lowest cost** (no cost cap), **$5/day**,
+  start Dec 17 10:30 AM CST, **end date Jan 23 2027**, US-only location, communities r/3Dprinting,
+  r/BambuLab, r/DIY, r/ender3, r/functionalprint, r/ikeahacks, r/prusa3d.
+- **Heads-up:** the $30 total hard cap is **not enforced in the dashboard** (no campaign spend cap
+  set) — it's a manual kill rule. With the end date months out, watch total spend; stop at $30.
+- **ref_ad_reddit still empty in site counters** (only 3 clicks so far, reporting not real-time) —
+  re-check at 20+ clicks or once more clicks land.
+- **Kill-rule check:** CTR 0.458% > 0.3% (but only 655 of 1,000 impressions); CPC $0.62 slightly
+  above the $0.60 / 15-click trigger, but only 3 clicks. No pause yet. Next real decision at
+  1,000 impressions or 15 clicks.
+
 # SkådisFit geometry reverted to original; copy kept honest (2026-12-17)
 
 - Operator reported that SkådisFit hooks **floated on the bed** when sliced: the STL was
