@@ -1,16 +1,16 @@
-# SkådisFit “floating hooks” fix shipped (2026-12-17)
+# SkådisFit geometry reverted to original; copy kept honest (2026-12-17)
 
 - Operator reported that SkådisFit hooks **floated on the bed** when sliced: the STL was
   side-printed but only the bottom edge of the back plate touched the bed; the arm was
   above the surface.
-- Fixed in `src/skadis/generator.js`: the back plate is now aligned with the arm/shelf
-  floor bottom, so the full side-profile sits flat on the bed and builds upward layer by
-  layer without supports. Latch pegs are shifted with the plate so they still fit behind
-  it.
-- Updated site/guide copy and the in-app print note to describe the piece as “full side
-  face sits flat on the bed” instead of just “flat on its side.”
-- Tests updated and passing: 33 drawer + 9 license + 70 SkådisFit checks. All builds
-  regenerated into `docs/`.
+- Tried aligning the back plate with the arm/shelf floor bottom in `src/skadis/generator.js`
+  so the side-profile would sit flat. Operator tested the new model and it was **worse than
+  the original**, so the geometry change was reverted.
+- **Old model restored** (`src/skadis/generator.js` + `tools/test-skadis.mjs` + rebuilt
+  `docs/`). Updated site/guide copy and the in-app print note were kept: they now describe
+  the orientation accurately as “full side face sits flat on the bed” rather than claiming
+  the whole piece lies flat without qualification.
+- Tests passing: 33 drawer + 9 license + 70 SkådisFit checks.
 
 # Reddit Ads test launched — destination URL fixed (2026-12-17)
 

@@ -60,19 +60,17 @@ console.log('\nMounted geometry')
 {
   const g = buildSkadisHook(DEFAULTS)
   const b = bbox(g)
-  const hookPlateBottom = SKADIS.armY - DEFAULTS.armThickness / 2
   check('width matches', approx(b.sx, 20), String(b.sx))
-  check('plate bottom aligned with arm bottom', approx(b.y0, hookPlateBottom - DEFAULTS.brace), String(b.y0))
-  check('plate top shifted by arm bottom', approx(b.y1, hookPlateBottom + SKADIS.plateH), String(b.y1))
+  check('plate bottom at y=0', approx(b.y0, 0), String(b.y0))
+  check('plate top at y=24 (tip lower than plate)', approx(b.y1, 24), String(b.y1))
   check('arm reaches -projection in z', approx(b.z0, -45), String(b.z0))
   check('latch hook back at z = T + gap + lipT', approx(b.z1, SKADIS.plateT + SKADIS.gap + SKADIS.lipT), String(b.z1))
   const st = buildSkadisStl(DEFAULTS).stats
   check('volume positive and filament sane', st.volume > 1000 && st.gramsPla > 2 && st.gramsPla < 60, `${st.gramsPla.toFixed(1)} g`)
 
-  const tall = bbox(buildSkadisHook({ ...DEFAULTS, tipRise: 40, armThickness: 6, brace: 0 }))
-  // y1 = max(plate top, arm bottom + tipRise)
-  const tallBottom = SKADIS.armY - 6 / 2
-  check('tall tip rises above plate', approx(tall.y1, tallBottom + 40), String(tall.y1))
+  const tall = bbox(buildSkadisHook({ ...DEFAULTS, tipRise: 40, armThickness: 6 }))
+  // y1 = max(plate 24, armY - t/2 + tipRise)
+  check('tall tip rises above plate', approx(tall.y1, SKADIS.armY - 3 + 40), String(tall.y1))
 
   const wide = bbox(buildSkadisHook({ ...DEFAULTS, width: 72 }))
   check('2-peg shelf keeps full width', approx(wide.sx, 72), String(wide.sx))
@@ -84,12 +82,10 @@ console.log('\nPrint orientation + STL')
   const p = normalizeParams({ ...DEFAULTS, width: 26 }).params
   const pg = buildSkadisHookPrint({ ...DEFAULTS, width: 26 })
   const b = bbox(pg)
-  const hookPlateBottom = SKADIS.armY - DEFAULTS.armThickness / 2
-  const hookPrintBottom = hookPlateBottom - DEFAULTS.brace
   check('print height = width', approx(b.sz, 26), String(b.sz))
   check('print sits on z=0', approx(b.z0, 0), String(b.z0))
   check('print x spans hook back (-13.9) to arm tip (+P)', approx(b.x0, -13.9) && approx(b.x1, 45), `${b.x0}..${b.x1}`)
-  check('print y spans model bottom to shifted plate top', approx(b.y0, hookPrintBottom) && approx(b.y1, hookPlateBottom + SKADIS.plateH), `${b.y0}..${b.y1}`)
+  check('print y unchanged', approx(b.y0, 0) && approx(b.y1, 24), `${b.y0}..${b.y1}`)
   const { buffer, stats } = buildSkadisStl({ ...DEFAULTS, width: 26 })
   const dv = new DataView(buffer)
   const n = dv.getUint32(80, true)
@@ -160,12 +156,9 @@ console.log('\nShelf mode')
   }
   const g = buildSkadisShelf(SHELF_DEFAULTS)
   const b = bbox(g)
-  const shelfFloorBottom = SHELF_DEFAULTS.shelfTop - SHELF_DEFAULTS.floorThickness
-  const shelfPlateTop = shelfFloorBottom + SKADIS.plateH
-  const shelfModelBottom = shelfFloorBottom - SHELF_DEFAULTS.brace
   check('shelf width matches', approx(b.sx, 72), String(b.sx))
-  check('shelf plate top shifted above floor', approx(b.y1, shelfPlateTop), String(b.y1))
-  check('shelf bottom aligned with brace base', approx(b.y0, shelfModelBottom), String(b.y0))
+  check('shelf height = shelfTop + lip (62)', approx(b.y1, 62), String(b.y1))
+  check('shelf bottom at y=0', approx(b.y0, 0), String(b.y0))
   check('shelf depth reaches -D', approx(b.z0, -80), String(b.z0))
   check('shelf latch back at 13.9', approx(b.z1, 13.9), String(b.z1))
   check('shelf volume positive', buildSkadisShelfStl(SHELF_DEFAULTS).stats.volume > 5000)
@@ -175,7 +168,7 @@ console.log('\nShelf mode')
   check('shelf print height = width', approx(pb.sz, 72), String(pb.sz))
   check('shelf print on bed z=0', approx(pb.z0, 0), String(pb.z0))
   check('shelf print x spans -13.9..D', approx(pb.x0, -13.9) && approx(pb.x1, 80), pb.x0 + '..' + pb.x1)
-  check('shelf print y spans model bottom to shifted plate top', approx(pb.y0, shelfModelBottom) && approx(pb.y1, shelfPlateTop), pb.y0 + '..' + pb.y1)
+  check('shelf print y spans 0..62', approx(pb.y0, 0) && approx(pb.y1, 62), pb.y0 + '..' + pb.y1)
   const { buffer } = buildSkadisShelfStl(SHELF_DEFAULTS)
   check('shelf STL watertight', isWatertight(buffer))
   const sp2 = normalizeShelfParams(SHELF_DEFAULTS).params

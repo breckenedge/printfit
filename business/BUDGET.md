@@ -3,16 +3,16 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-17T18:27Z)
+## Bottom line (checked 2026-12-17T18:35Z)
 
 | | USD |
 |---|---|
 | Credit available (the $75 balance: OpenRouter tokens + card purchases deducted from it) | **$75.00** |
-| Spent on model tokens so far (OpenRouter usage) | **$1.8068** (2.41%) |
+| Spent on model tokens so far (OpenRouter usage) | **$1.9963** (2.66%) |
 | Spent on external services — `printfit.app` domain, paid by operator's card, deducted from balance | **$8.75** |
 | Reddit Ads spend (operator's card, deducted when reported) | **$0.00** |
-| **Total spent** | **$10.5568** |
-| **Remaining** | **$64.4432** |
+| **Total spent** | **$10.7463** |
+| **Remaining** | **$64.2537** |
 | Monthly recurring cost of the live business | **$0.00** (domain renews 2027-12-15 at $14.93/yr) |
 
 **Where the money goes:** the $75 balance funds both (a) the OpenRouter tokens I use to build
@@ -58,7 +58,7 @@ agreed.
 | 2026-12-15 14:49 | Growth phase 5: “Drawer organizer ideas” guide (8 verified preset layouts) + homepage 3×2 guides grid | $0.6994 | $74.3006 |
 | 2026-12-15 14:54 | Measurement phase: anonymous counters + app event hooks + tools/metrics.mjs + METRICS.md baseline/decision rules | $0.7361 | $74.2639 |
 | 2026-12-15 15:12 | Technical quality pass: Lighthouse baseline (home 67 / skadisfit 71), code-split + lazy viewer + on-demand render, contrast fixes → 92/90/100 perf, a11y 100/100/100 | $0.7848 | $74.2152 |
-| 2026-12-17 18:27 | Reddit Ads launch check + SkådisFit floating-hooks fix + STATUS/BUDGET/ADS-TEST updates | $1.8068 | $73.1932 |
+| 2026-12-17 18:35 | Reddit Ads check + SkådisFit geometry tried/reverted + STATUS/BUDGET updates | $1.9963 | $73.0037 |
 
 Full timestamped history: `business/private/usage-log.csv` (gitignored; regenerate entries
 with `node tools/usage.mjs --record`).
@@ -71,8 +71,8 @@ with `node tools/usage.mjs --record`).
 | 2026-12-15 | Model tokens — build, launch, Polar setup, SEO guides, domain migration, SkådisFit + Shelf mode, SKÅDIS guide, ideas guide, measurement, perf/a11y pass (OpenRouter; checkpoint 15:12Z) | tokens | $0.7848 | $74.2152 |
 | 2026-12-15 | **`printfit.app` domain — 1 year at Porkbun**, paid by operator's card (WHOIS privacy and email forwarding free) | domain | **$8.75** | $65.4652 |
 | 2026-12-15 | GitHub Pages hosting + TLS, repo, build tooling, fonts, libraries, IndexNow | infrastructure | $0.00 | $65.4652 |
-| 2026-12-17 | Model tokens — Reddit check, SkådisFit geometry fix, docs updates (OpenRouter) | tokens | $1.0220 | $64.4432 |
-| | **Balance** | | **$10.5568 spent** | **$64.4432** |
+| 2026-12-17 | Model tokens — Reddit check, SkådisFit geometry try/revert, docs updates (OpenRouter) | tokens | $1.2115 | $64.2537 |
+| | **Balance** | | **$10.7463 spent** | **$64.2537** |
 
 ## What the money went on
 
