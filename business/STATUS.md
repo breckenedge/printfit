@@ -8,8 +8,10 @@
 - **Bid/budget/config:** Objective Traffic, bid strategy **Lowest cost** (no cost cap), **$5/day**,
   start Dec 17 10:30 AM CST, **end date Jan 23 2027**, US-only location, communities r/3Dprinting,
   r/BambuLab, r/DIY, r/ender3, r/functionalprint, r/ikeahacks, r/prusa3d.
-- **Heads-up:** the $30 total hard cap is **not enforced in the dashboard** (no campaign spend cap
-  set) — it's a manual kill rule. With the end date months out, watch total spend; stop at $30.
+- **Heads-up (enforced):** Reddit's campaign spend-cap field has a **$100 minimum** (can't be used
+  for a $30 test). Instead the campaign **end date was pulled from Jan 23 2027 to Dec 23 2026**,
+  so at $5/day the campaign self-stops after ~6 days ≈ $30 max — the hard cap is now structural,
+  not just manual. Watch still applies: stop early if CTR/CPC or zero-download kill rules hit.
 - **ref_ad_reddit still empty in site counters** (only 3 clicks so far, reporting not real-time) —
   re-check at 20+ clicks or once more clicks land.
 - **Kill-rule check:** CTR 0.458% > 0.3% (but only 655 of 1,000 impressions); CPC $0.62 slightly
