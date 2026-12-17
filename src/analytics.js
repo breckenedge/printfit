@@ -41,12 +41,19 @@
   window.__pfTrack = bump
   bump('pv_' + slug(location.pathname))
 
-  // Campaign / launch attribution: ?utm_source=hn -> ref_hn
+  // Campaign / launch attribution:
+  //   ?utm_source=hn           -> ref_hn           (any launch / channel source)
+  //   ?utm_campaign=<variant>  -> ref_cmp_<variant> (which ad variant / campaign)
+  //   ?utm_term=<keyword>      -> ref_term_<keyword> (keyword or ad copy group)
   try {
-    var source = new URLSearchParams(location.search).get('utm_source')
-    if (source) {
-      var clean = String(source).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20)
-      if (clean) bump('ref_' + clean)
+    var qs = new URLSearchParams(location.search)
+    function tag(prefix, value) {
+      if (!value) return
+      var clean = String(value).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20)
+      if (clean) bump('ref_' + prefix + '_' + clean)
     }
+    tag('', qs.get('utm_source'))
+    tag('cmp', qs.get('utm_campaign'))
+    tag('term', qs.get('utm_term'))
   } catch (e) {}
 })()

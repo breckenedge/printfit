@@ -47,7 +47,11 @@ const EV_KEYS = [
   ['skadis: copy link', 'ev_skadisfit_copylink'],
 ]
 
+// utm_source channel tags. Add new ad variants / keywords to REF_TAGS below as
+// you create them (the counter service does not list keys, so they must be known).
 const REF_SOURCES = ['ad_google', 'ad_bing', 'ad_microsoft', 'ad_reddit', 'hn', 'reddit', 'x', 'twitter', 'producthunt', 'printables', 'makerworld', 'newsletter']
+// utm_campaign -> ref_cmp_<v> and utm_term -> ref_term_<t> splits (per ad variant/keyword).
+const REF_TAGS = []
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 async function counter(key, attempt = 0) {
@@ -102,6 +106,12 @@ for (const [, key] of EV_KEYS) {
 const refs = {}
 for (const s of REF_SOURCES) {
   refs['ref_' + s] = await counter('ref_' + s)
+  await sleep(150)
+}
+// Ad variant / keyword splits (ref_cmp_*, ref_term_*).
+for (const t of REF_TAGS) {
+  const key = 'ref_' + t
+  refs[key] = await counter(key)
   await sleep(150)
 }
 
@@ -191,9 +201,13 @@ if (args.has('--json')) {
   console.log(`  revenue (subtotal, USD)     $${row.polar.revenue_subtotal_usd.toFixed(2)}  (+ $${row.polar.tax_usd.toFixed(2)} tax remitted by Polar)`)
   console.log(`  license keys granted        ${row.polar.license_keys_granted}`)
   console.log(`  license validations         ${row.polar.license_validations}`)
-  console.log('\nTagged visits by utm_source')
+  console.log('\nTagged visits by utm_source (channel)')
   for (const s of REF_SOURCES) if (refs['ref_' + s] != null) console.log(`  ${s.padEnd(14)} ${refs['ref_' + s]}`)
   if (!REF_SOURCES.some((s) => refs['ref_' + s] != null)) console.log('  (none yet)')
+  if (REF_TAGS.length) {
+    console.log('\nAd splits (campaign / keyword)')
+    for (const t of REF_TAGS) if (refs['ref_' + t] != null) console.log(`  ${t.padEnd(24)} ${refs['ref_' + t]}`)
+  }
   console.log('\nGitHub repo traffic (last 14 days)')
   console.log(gh ? `  views ${fmt(gh.views)} (${fmt(gh.views_unique)} unique) · clones ${fmt(gh.clones)} (${fmt(gh.clones_unique)} unique)` : '  unavailable (gh auth/traffic scope)')
   if (args.has('--record')) console.log('\nrecorded → business/private/metrics-log.csv')
