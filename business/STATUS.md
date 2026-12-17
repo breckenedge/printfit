@@ -52,6 +52,13 @@ Constraint from the operator: no posting from their social accounts. With no car
 - Verified with headless Chrome screenshots + a local link checker (only the intentionally root-absolute links in `404.html` were flagged).
 - Token spend checkpoint: **$0.3754 of $75 (0.50%)**, $74.6246 remaining.
 
+## Ads day-3 read: 2 impressions, 0 clicks → adjustments (2026-12-17)
+
+- Google Ads served **2 impressions, 0 clicks** in the first days; counters confirm **no tagged ad visits** (ref_ad_google empty), Polar unchanged (3 sessions / 1 paid order / 1 key), so tracking is fine — the ads barely served.
+- Diagnosis: ultra-long-tail phrase keywords (many "Low search volume"), $0.25 max CPC below first-page bid, narrow geo. Adjustments written in `ADS-TEST.md`: raise max CPC to $0.65 (budget stays $4/day), add broader phrase keywords to both ad groups ("skadis", "ikea skadis", "skadis pegboard", "3d print organizer", "kitchen drawer organizer", …), add retail/DIY negatives, import into Bing now ($2/day, utm_source=ad_bing), wait 3 days, target 100+ impressions / 15–25 clicks. Combined cap unchanged at $20 (not yet spent).
+- GSC indexing email: audited all 8 sitemap URLs as Googlebot → 200, self-canonical, no noindex; robots/sitemap fine; missing paths real 404s. Only 404 found was `/favicon.ico` → added `site/favicon.ico` (build copies it). Asked operator for the exact GSC issue names (likely "Crawled/Discovered – currently not indexed" = normal for a new site).
+- Untagged page views since last read: home 37→52, ideas 8→9, SKÅDIS 3→4, skadisfit 10→— (counter null = no change/value missing?); GitHub clones 157→269 (bots). No organic traction yet.
+
 ## Paid test prepped for Google Ads + Bing (2026-12-16)
 
 - Operator wired up **Google Ads and Microsoft Advertising (Bing)**; Reddit Ads not set up. `business/ADS-TEST.md` rewritten for search: two ad groups (DrawerFit, SkådisFit), 10–12 phrase keywords each, campaign negatives, char-verified RSA headlines/descriptions, sitelinks, tagged URLs (`utm_source=ad_google` → `ref_ad_google`, `utm_source=ad_bing` → `ref_ad_bing`), budgets ($4/day Google + $2/day Bing, or $3+$5 if Bing's minimum applies; **$20 hard cap combined**), kill rules and results log. Bing setup = import from Google Ads, then switch URLs to `utm_source=ad_bing`.

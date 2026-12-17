@@ -138,3 +138,79 @@ decision based on the numbers below.
 used):** `media/ads/ad-drawerfit-1200x628.png`, `media/ads/ad-skadisfit-1200x628.png`
 (regenerate with `node tools/make-ads.mjs`; local server on :4173). **Reddit Ads:** not set up —
 brief removed from the active plan.
+
+---
+
+## Day-3 read & adjustments (2026-12-17)
+
+**Observed:** 2 impressions, **0 clicks** over the first few days. Site counters confirm **no tagged ad
+visits** (`ref_ad_google` / `ref_ad_bing` empty) — tracking is fine, the ads simply barely served.
+
+**Why:** (1) the phrase keywords are ultra-long-tail; many will be flagged **“Low search volume”**
+(inactive) in the Keywords tab — monthly demand for “drawer organizer stl”-type queries is tiny;
+(2) the **$0.25 max CPC cap** is likely below the first-page bid for the few terms that do have
+volume; (3) narrow geo set.
+
+**Check in the UI first:** Keywords → **Status** column (look for *Low search volume* / *Below
+first page bid* / *Eligible (limited)*); Campaigns → status tooltip; Ads → policy (“Approved”?).
+
+### Changes to make now (same $4/day Google budget, same $20 combined cap)
+
+1. **Raise the bid cap:** Campaign settings → Bidding → max CPC bid limit **$0.25 → $0.65**
+   (budget stays $4/day, so the maximum daily spend does not change).
+2. **Add broader phrase keywords** (keep the existing ones):
+
+   *DrawerFit ad group:*
+   ```
+   "3d print organizer"
+   "3d printed organizer"
+   "3d printing organizer"
+   "drawer organizer 3d printing"
+   "3d printing drawer organizer"
+   "drawer organizer stl file"
+   "drawer organizer 3d model"
+   "modular drawer organizer"
+   "kitchen drawer organizer"
+   "desk drawer organizer"
+   "utensil drawer organizer"
+   "cutlery tray stl"
+   "cutlery tray 3d print"
+   ```
+
+   *SkådisFit ad group:*
+   ```
+   "skadis"
+   "ikea skadis"
+   "skadis pegboard"
+   "skadis stl"
+   "skadis 3d print"
+   "skadis accessories"
+   "skadis hooks 3d print"
+   "skadis shelf 3d print"
+   "skadis holder"
+   "skadis hanger"
+   ```
+3. **Add negatives** (campaign level) so the broader terms don’t buy retail/DIY shoppers:
+   `bamboo`, `plastic`, `metal`, `mesh`, `fabric`, `expandable`, `adjustable`, `buy`, `sale`,
+   `cheap`, `target`, `walmart`, `dollar tree`, `container store`, `skadis desk`, `skadis table`,
+   `skadis chair`, `skadis cabinet`, `skadis trolley`, `skadis cart`, `skadis legs`, `skadis drawer`,
+   `skadis combination`.
+4. **Import into Microsoft Advertising now** (it doesn’t need to wait): Import from Google Ads →
+   budget **$2/day** → change final URLs to `utm_source=ad_bing`. Bing often has cheaper clicks and
+   less competition on “skadis”-type terms.
+5. **Wait 3 days before judging.** Target: **100+ impressions** and **15–25 clicks** across Google +
+   Bing. If Google still shows < 20 impressions after these changes: raise the cap to **$1.00**
+   (budget still $4/day) or switch bidding to *Maximize clicks* with no cap. Don’t increase budget.
+6. Clicks still 0 with 100+ impressions → RSA/keywords mismatch: check Search terms report and paste it.
+
+**Reminder:** at $9 AOV, higher CPCs make the CPA worse — this spend is buying funnel data, not
+profit. Re-check the kill rules above before extending beyond $20 total.
+
+### GSC indexing email (2026-12-17)
+
+Technical audit of all 8 sitemap URLs as Googlebot: **200**, self-canonical, no noindex, robots.txt
+allows all, sitemap served as application/xml, missing paths return real 404s. Only 404 found:
+`/favicon.ico` — now added (`site/favicon.ico`, 64×64 PNG-as-ICO) so that request returns 200.
+The GSC email is most likely **“Crawled/Discovered – currently not indexed”** (normal for a new site
+with almost no inbound links) — confirm in Search Console → Indexing → Pages and paste the exact
+issue names if anything else appears (e.g. “Server error 5xx” → click *Validate fix*).
