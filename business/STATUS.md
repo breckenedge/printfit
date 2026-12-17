@@ -20,6 +20,15 @@
 - Dec 28 routine updated from a domain-purchase prompt to a pre-expiry budget close-out (domains are
   already being bought, so a fresh purchase prompt would be wrong).
 
+# Reddit Ads latest read (2026-12-17 22:50Z / 16:50 CST)
+
+- Live dashboard (u/PrintFitApp) Traffic Campaign: **$4.02 spent · 994 impressions · 6 clicks ·
+  0.604% CTR · $0.67 CPC · $4.05 eCPM**. Campaign **Active**, opt-score **97%**.
+- vs prior read (14:18 CST): **+333 impressions, +2 clicks, +$1.41 spend**. `ref_ad_reddit` still empty.
+- **Kill-rule check:** CTR 0.604% well above 0.3% floor. CPC $0.67 above the $0.60 trigger but only
+  6 of the 15 clicks needed. Spend $4.02 ≈ 13% of the ~$30 cap (self-stops Dec 23). **No kill rule tripped;**
+  effectively at the 1,000-impression checkpoint — next meaningful read at ~1,000 imp or 15 clicks.
+
 # Reddit Ads live read — destination URL confirmed correct (2026-12-17 20:17Z)
 
 - Signed into the live Reddit Ads dashboard (u/PrintFitApp) and read the active

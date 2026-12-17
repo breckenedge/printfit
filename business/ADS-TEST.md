@@ -25,6 +25,7 @@ wired but not activated. Reddit is the lower-friction first channel.
 | 2026-12-17 ~23:20Z / 17:20 CST | 599 | 2 | 0.334% | $0.60 | $1.19 | — | First clicks flowing after URL fix |
 | 2026-12-17 20:18Z / 14:18 CST | 661 | 4 | 0.605% | $0.65 | $2.61 | empty | Live dashboard read (logged in). Destination URL confirmed `https://printfit.app/?utm_source=ad_reddit`. Campaign Active, opt-score 97%, Traffic, $5/day. Communities: r/3Dprinting, r/BambuLab, r/DIY, r/ender3, r/functionalprint, r/ikeahacks, r/prusa3d. Locations: US only. |
 | 2026-12-17 20:21Z / 14:21 CST | — | — | — | — | — | — | **Cap enforced via end date:** Reddit spend-cap field min is $100 (unusable); **end date moved Jan 23 2027 → Dec 23 2026** so ~6 days × $5 ≈ $30 self-stop. Saved in dashboard ("Edit 1 campaign · Edit 1 ad group"). |
+| 2026-12-17 22:50Z / 16:50 CST | 994 | 6 | 0.604% | $0.67 | $4.02 | empty | Live dashboard read. +333 imp, +2 clicks, +$1.41 vs prior read. CTR healthy (above 0.3% floor); CPC $0.67 above $0.60 trigger but only 6/15 clicks needed for kill. No kill rule tripped. Near the 1,000-impression checkpoint. Spend 13% of ~$30 cap. Active, opt-score 97%. |
 
 ### Kill rules
 
