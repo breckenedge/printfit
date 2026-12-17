@@ -1032,6 +1032,54 @@ body.is-pro .pro-group .pro-pill svg {
 .actions .btn-ghost {
   flex: 0 0 auto;
 }
+.slicer-drop {
+  position: relative;
+  flex: 0 1 auto;
+}
+.slicer-drop .btn {
+  justify-content: space-between;
+  gap: 4px;
+}
+.slicer-caret {
+  transition: transform 0.15s ease;
+}
+.slicer-drop.is-open .slicer-caret {
+  transform: rotate(180deg);
+}
+.slicer-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 180px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  z-index: 40;
+}
+.slicer-menu[hidden] {
+  display: none;
+}
+.slicer-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+.slicer-menu button:hover,
+.slicer-menu button:focus-visible {
+  background: var(--field);
+  outline: none;
+}
 .tip {
   display: flex;
   gap: 8px;

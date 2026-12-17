@@ -537,25 +537,61 @@ function meshTo3mf(geom) {
   )
 }
 
-function openInBambu() {
+const SLICERS = {
+  bambu: { label: 'Bambu Studio', ext: '3mf', toast: '3MF ready — it opens in Bambu Studio (set Bambu Studio as your default .3mf app if prompted).' },
+  prusa: { label: 'PrusaSlicer', ext: '3mf', toast: '3MF ready — it opens in PrusaSlicer (set PrusaSlicer as your default .3mf app if prompted).' },
+  orca: { label: 'OrcaSlicer', ext: '3mf', toast: '3MF ready — it opens in OrcaSlicer (set OrcaSlicer as your default .3mf app if prompted).' },
+}
+
+function openInSlicer(slicer) {
   if (!pro) {
     openProModal()
     return
   }
+  const meta = SLICERS[slicer]
   if (!current) return
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => b - a)
   const h = heights[0] // tallest variant (or the only one)
   const geom = current.variantGeoms?.get(h) || null
   if (!geom) {
-    showToast('Bambu Studio export needs a generated model. Try again.')
+    showToast('Slicer export needs a generated model. Try again.')
     return
   }
   const zip = meshTo3mf(geom)
-  const name = `${binFilename(L, h).replace(/\.stl$/i, '')}.3mf`
+  const name = `${binFilename(L, h).replace(/\.stl$/i, '')}.${meta.ext}`
   downloadBlob(new Blob([zip], { type: 'model/3mf' }), name)
-  track('ev_drawer_open_bambu')
-  showToast('3MF ready — it opens in Bambu Studio (set Bambu as your default .3mf app if prompted).')
+  track('ev_drawer_open_' + slicer)
+  showToast(meta.toast)
+  closeSlicerMenu()
+}
+
+function closeSlicerMenu() {
+  const btn = $('#btnOpenSlicer')
+  const menu = $('#slicerMenu')
+  const wrap = $('#slicerDropdown')
+  if (!menu) return
+  menu.hidden = true
+  if (wrap) wrap.classList.remove('is-open')
+  if (btn) btn.setAttribute('aria-expanded', 'false')
+}
+
+function toggleSlicerMenu() {
+  const btn = $('#btnOpenSlicer')
+  const menu = $('#slicerMenu')
+  const wrap = $('#slicerDropdown')
+  if (!menu) {
+    if (btn) openInSlicer('bambu')
+    return
+  }
+  const willOpen = menu.hidden
+  menu.hidden = !willOpen
+  if (wrap) wrap.classList.toggle('is-open', willOpen)
+  if (btn) btn.setAttribute('aria-expanded', String(willOpen))
+  if (!willOpen) return
+  // Move focus to the first slicer item.
+  const first = menu.querySelector('[data-slicer]')
+  if (first) first.focus()
 }
 
 function downloadSingle() {
@@ -630,14 +666,15 @@ function refreshBuyUI() {
   }
 }
 
-function syncBambuButton() {
-  const b = $('#btnOpenBambu')
-  if (b) b.hidden = !pro
+function syncSlicerDropdown() {
+  const d = $('#slicerDropdown')
+  if (d) d.hidden = !pro
+  closeSlicerMenu()
 }
 
 function refreshProUI() {
   document.body.classList.toggle('is-pro', pro)
-  syncBambuButton()
+  syncSlicerDropdown()
   $('#proModal').setAttribute('aria-labelledby', pro ? 'proTitleActive' : 'proTitle')
   const btn = $('#proBtn')
   btn.classList.toggle('is-pro', pro)
@@ -794,7 +831,18 @@ function bindControls() {
     else downloadAll()
   })
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
-  $('#btnOpenBambu').addEventListener('click', openInBambu)
+  $('#btnOpenSlicer').addEventListener('click', toggleSlicerMenu)
+  $$('#slicerMenu [data-slicer]').forEach((item) =>
+    item.addEventListener('click', () => openInSlicer(item.dataset.slicer)),
+  )
+  // Close the slicer menu when clicking elsewhere or pressing Escape.
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#slicerDropdown')) return
+    closeSlicerMenu()
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSlicerMenu()
+  })
   $('#btnCopyLink').addEventListener('click', copyLink)
 
   $('#viewIso').addEventListener('click', () => setView('iso'))
