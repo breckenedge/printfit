@@ -1037,8 +1037,21 @@ body.is-pro .pro-group .pro-pill svg {
   flex: 0 1 auto;
 }
 .slicer-drop .btn {
-  justify-content: space-between;
   gap: 4px;
+}
+.slicer-split {
+  display: inline-flex;
+}
+.slicer-split .btn + .btn {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.slicer-split .btn:not(.slicer-split-btn) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
 }
 .slicer-caret {
   transition: transform 0.15s ease;

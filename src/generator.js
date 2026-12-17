@@ -23,9 +23,20 @@ export const LIMITS = {
   rows: [1, 12],
   divX: [0, 8],
   divY: [0, 8],
+  bedX: [150, 600],
+  bedY: [150, 600],
+  bedZ: [100, 600],
   minBin: 25,
   minCompartment: 14,
 }
+
+// Common hobby printer bed presets (mm). Custom values are stored as bedX/Y/Z.
+export const BED_PRESETS = [
+  { id: '220', name: '220 × 220 × 250 (Ender 3 · A1)', x: 220, y: 220, z: 250 },
+  { id: '256', name: '256 × 256 × 256 (P1 · X1)', x: 256, y: 256, z: 256 },
+  { id: '300', name: '300 × 300 × 300 (large)', x: 300, y: 300, z: 300 },
+  { id: '350', name: '350 × 350 × 350 (Voron 350)', x: 350, y: 350, z: 350 },
+]
 
 export const DEFAULTS = {
   drawerW: 520,
@@ -43,6 +54,9 @@ export const DEFAULTS = {
   divY: 0,
   scoop: false,
   rowHeights: null, // Pro: array of per-row bin heights (front row first)
+  bedX: 220,
+  bedY: 220,
+  bedZ: 250,
 }
 
 export const PRESETS = [

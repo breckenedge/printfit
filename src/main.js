@@ -513,7 +513,7 @@ function meshTo3mf(geom) {
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
 <resources>
-<basematerials id="1"><base name="PrintFit skim" displaycolor="#68A0CF"/></basematerials>
+<basematerials id="1"><base name="PETG" displaycolor="#3198CEFF"/></basematerials>
 <object id="2" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>
 </resources>
 <build><item objectid="2"/></build>
@@ -567,7 +567,7 @@ function openInSlicer(slicer) {
 }
 
 function closeSlicerMenu() {
-  const btn = $('#btnOpenSlicer')
+  const btn = $('#btnSlicerCaret')
   const menu = $('#slicerMenu')
   const wrap = $('#slicerDropdown')
   if (!menu) return
@@ -577,11 +577,11 @@ function closeSlicerMenu() {
 }
 
 function toggleSlicerMenu() {
-  const btn = $('#btnOpenSlicer')
+  const btn = $('#btnSlicerCaret')
   const menu = $('#slicerMenu')
   const wrap = $('#slicerDropdown')
   if (!menu) {
-    if (btn) openInSlicer('bambu')
+    openInSlicer('prusa')
     return
   }
   const willOpen = menu.hidden
@@ -589,7 +589,7 @@ function toggleSlicerMenu() {
   if (wrap) wrap.classList.toggle('is-open', willOpen)
   if (btn) btn.setAttribute('aria-expanded', String(willOpen))
   if (!willOpen) return
-  // Move focus to the first slicer item.
+  // Move focus to the first other-slicer item.
   const first = menu.querySelector('[data-slicer]')
   if (first) first.focus()
 }
@@ -831,7 +831,8 @@ function bindControls() {
     else downloadAll()
   })
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
-  $('#btnOpenSlicer').addEventListener('click', toggleSlicerMenu)
+  $('#btnOpenBambu').addEventListener('click', () => openInSlicer('bambu'))
+  $('#btnSlicerCaret').addEventListener('click', toggleSlicerMenu)
   $$('#slicerMenu [data-slicer]').forEach((item) =>
     item.addEventListener('click', () => openInSlicer(item.dataset.slicer)),
   )
