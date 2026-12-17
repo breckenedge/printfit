@@ -293,9 +293,15 @@ function step(key, delta, min, maxKey) {
   const next = clamp(cur + delta, min, max)
   if (next === cur) return
   if (key === 'rows' && ui.rowHeightsOn && Array.isArray(state.rowHeights)) {
-    const arr = state.rowHeights.slice()
-    while (arr.length < next) arr.push(arr[arr.length - 1] ?? p.binH)
-    state.rowHeights = arr.slice(0, next)
+    // Keep the first and last bin heights; respace the middle rows evenly
+    // between them for the new row count (front → back ramp).
+    const h0 = state.rowHeights[0] ?? p.binH
+    const hLast = state.rowHeights.length > 1 ? state.rowHeights[state.rowHeights.length - 1] : p.binH
+    const arr = []
+    for (let i = 0; i < next; i++) {
+      arr.push(next > 1 ? Math.round((h0 + ((hLast - h0) * i) / (next - 1)) * 10) / 10 : h0)
+    }
+    state.rowHeights = arr
   }
   state[key] = next
   markCustom()
