@@ -307,6 +307,16 @@ console.log('\nCustom grid')
   }))
   check('subdivisions suspended in lightweight',computeLayout({...raw, lightweight:true}).cells.every(c=>!c.divX))
   check('small tracks clamp during drawer resize',computeLayout({...raw,table:{...table,x:[1,99,1]}}).widths[0]===25)
+  const overrides = {drawerW:330, drawerD:160, table:{x:[1,1],y:[1],boxes:[[0,0,1,1,0,0,433]]}}
+  const singleRow = computeLayout(overrides)
+  const shapes = buildLayoutGeometries(singleRow)
+  check('custom height only changes one bin in a single row', singleRow.cells[0].height===43.3 &&
+    singleRow.cells[1].height===78 && singleRow.params.customHeights)
+  check('custom heights reach exported geometry',approx(bbox(shapes.get(singleRow.cells[0].key)).sz,43.3))
+  const laser = generateLaserCutSvg(computeLayout({...overrides,mode:'laser'}))
+  check('laser panels use individual heights',laser.panels.find(p=>p.name==='r1c1-front').h===43.3)
+  check('lightweight height follows nozzle layers',computeLayout({...overrides,lightweight:true,nozzle:0.8}).cells[0].height===43.2)
+  check('custom height respects clearance',computeLayout({...overrides,drawerH:32}).cells[0].height===30)
   check('impossible layout paused',computeLayout({...raw,drawerW:80,margin:10}).params.tablePaused)
   check('overlaps rejected',!computeLayout({table:{...table,boxes:[...table.boxes,[0,1,1,1,1,0]]}}).params.table)
 }

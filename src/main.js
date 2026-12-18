@@ -257,7 +257,7 @@ function runUpdate(refit) {
 }
 
 function previewOnly(params) {
-  return !pro && !!(params.lightweight || params.scoop || params.rowHeights)
+  return !pro && !!(params.lightweight || params.scoop || params.rowHeights || params.customHeights)
 }
 
 function renderStats(L, stats) {
@@ -296,7 +296,7 @@ function renderStats(L, stats) {
   $('#btnDownloadOne').hidden = paused || preview || laser || vase || L.count === 1
   $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
   if (preview) {
-    const options = [vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.scoop && 'finger scoops'].filter(Boolean)
+    const options = [vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
   }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
@@ -1142,6 +1142,7 @@ function bindControls() {
   $('#unlockPreview').addEventListener('click', openProModal)
   $('#clearPreview').addEventListener('click', () => {
     state.lightweight = false
+    if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
     state.scoop = false
     state.rowHeights = null
     ui.rowHeightsOn = false
@@ -1159,7 +1160,7 @@ function bindControls() {
   $('#btnLaserCut')?.addEventListener('click', downloadLaserCut)
   initLaserPicker()
   editor = createEditor($('#tableEditor'), {
-    read: effectiveRaw, format: fmtU, unit: unitSuffix,
+    read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast,
     write: patch => {
       Object.assign(state,patch)
       markCustom()

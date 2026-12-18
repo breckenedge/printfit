@@ -9,7 +9,7 @@ function bounds(cells) {
     ny: Math.max(...cells.map(c => c.row+c.ny))-row}
 }
 
-export function createEditor(host, {read, write, format, unit}) {
+export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const find = s => host.querySelector(s)
   const board = find('.drawer-board')
   const undo = [], redo = []
@@ -57,15 +57,18 @@ export function createEditor(host, {read, write, format, unit}) {
     }
     commit(t)
   }
+  function editBox(update) {
+    const t = spec()
+    let b = t.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
+    if (!b) t.boxes.push(b=[anchor.col,anchor.row,1,1,0,0])
+    update(b)
+    commit(t)
+  }
   for (const axis of ['x','y']) {
     button('add-'+axis).onclick = () => resizeCount(axis,1)
     button('remove-'+axis).onclick = () => resizeCount(axis,-1)
     find('#parts-'+axis).onchange = e => {
-      const t = spec()
-      let b = t.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
-      if (!b) t.boxes.push(b=[anchor.col,anchor.row,1,1,0,0])
-      b[axis==='x'?4:5] = Number(e.target.value)-1
-      commit(t)
+      editBox(b => { b[axis==='x'?4:5] = Number(e.target.value)-1 })
     }
   }
   button('merge').onclick = () => {
@@ -92,6 +95,111 @@ export function createEditor(host, {read, write, format, unit}) {
   button('redo').onclick = () => history(redo,undo)
   button('range').onclick = () => button('range').ariaPressed = String(button('range').ariaPressed !== 'true')
 
+  let input
+  function dimensions(parent,cell,summary) {
+    const values = {x:cell.binW, y:cell.binD}
+    if (summary || cell.customHeight || L.params.rowHeights) values.z = cell.height
+    for (const [axis,value] of Object.entries(values)) {
+      if (axis!=='x') parent.append(axis==='z' && summary ? ' '+unit()+'  ·  ' : ' × ')
+      const heightButton = summary && axis==='z'
+      const number = document.createElement(heightButton ? 'button' : 'bdi')
+      number.className = 'plan-number'
+      number.dataset.dimension = axis
+      number.textContent = heightButton ? 'Height '+format(value)+' '+unit()+' · Pro' : format(value)
+      number.dataset.value = format(value)
+      if (heightButton) number.onclick = () => editDimension(number)
+      number.title = 'Double-click to edit '+({x:'column width',y:'row depth',z:'bin height (Pro)'})[axis]+' in '+unit()
+      if (summary) {
+        number.tabIndex = 0
+        number.onkeydown = e => {
+          if (e.key==='Enter') editDimension(number)
+        }
+      }
+      parent.append(number)
+    }
+  }
+
+  // Change the nearest tracks first. Work in tenths of a millimeter so
+  // proportional layout rounding cannot alter the requested dimension.
+  function setSize(axis,value) {
+    const horizontal = axis==='x'
+    const start = horizontal ? anchor.col : anchor.row
+    const count = horizontal ? anchor.nx : anchor.ny
+    const sizes = (horizontal ? L.widths : L.depths).map(n=>Math.round(n*10))
+    const p = L.params
+    const span = horizontal ? p.drawerW : p.drawerD
+    const total = Math.floor((span-2*p.margin-(sizes.length-1)*p.gap)*10+1e-8)
+    const inside = Array.from({length:count},(_,i)=>start+i).reverse()
+    const outside = sizes.map((_,i)=>i).slice(start+count)
+    for (let i=start-1; i>=0; i--) outside.push(i)
+    if (start+count===sizes.length) inside.reverse()
+    const gap = Math.round(p.gap*10)*(count-1)
+    const min = LIMITS.minBin*10
+    const target = value-gap
+    if (target<count*min || total-target<outside.length*min) {
+      return notify('Enter a size from '+format((count*min+gap)/10)+' to '+format((total-outside.length*min+gap)/10)+' '+unit()+'.')
+    }
+    function allocate(indices,amount) {
+      let delta = amount-sum(indices.map(i=>sizes[i]))
+      for (const i of indices) {
+        const change = Math.max(min-sizes[i],delta)
+        sizes[i]+=change
+        delta-=change
+        if (!delta) break
+      }
+    }
+    allocate(inside,target)
+    allocate(outside,total-target)
+    commit({...spec(),[axis]:sizes.map(n=>n/10)})
+  }
+
+  function editDimension(number) {
+    if (!number || !number.dataset.dimension || input || L.params.tablePaused) return
+    const axis = number.dataset.dimension
+    const p = L.params
+    if ((axis==='x' && anchor.nx===p.cols) || (axis==='y' && anchor.ny===p.rows)) {
+      return notify('This bin spans the drawer. Adjust the drawer dimensions or outer margin.')
+    }
+    const box = number.getBoundingClientRect()
+    const frame = host.offsetParent.getBoundingClientRect()
+    const field = document.createElement('input')
+    input = field
+    field.className = 'plan-input'
+    field.inputMode = 'decimal'
+    field.value = number.dataset.value
+    field.setAttribute('aria-label',number.title.replace('Double-click to edit ','Edit '))
+    field.style.left = Math.max(0,Math.min(frame.width-86,box.left-frame.left+box.width/2-43))+'px'
+    field.style.top = box.top-frame.top+box.height/2-17+'px'
+    function finish(save) {
+      if (input!==field) return
+      input=null
+      field.remove()
+      if (!save || field.value===number.dataset.value) return
+      const text = field.value.trim().replace(',','.')
+      const value = Math.round(toMm(Number(text))*10)
+      if (!/^(?:\d+\.?\d*|\.\d+)$/.test(text) || !Number.isFinite(value)) return notify('Enter a number in '+unit()+'.')
+      if (axis!=='z') return setSize(axis,value)
+      const min = p.floor+4, max = Math.max(min,p.drawerH-p.clearance)
+      if (value/10<min || value/10>max) return notify('Enter a bin height from '+format(min)+' to '+format(max)+' '+unit()+'.')
+      editBox(b => {
+        if (value === Math.round(L.rowHeights[anchor.row]*10)) b.length=6
+        else b[6]=value
+      })
+    }
+    field.onblur = () => finish(true)
+    field.onkeydown = e => {
+      if (e.key==='Enter' || e.key==='Escape') {
+        e.preventDefault()
+        finish(e.key==='Enter')
+      }
+    }
+    host.append(field)
+    field.focus({preventScroll:true})
+    field.select()
+  }
+  // Pointer capture routes a double-click to the board, even over a label.
+  host.ondblclick = e => editDimension(document.elementFromPoint(e.clientX,e.clientY)?.closest('.plan-number'))
+
   function highlight() {
     // Expand through whole merged bins until the selected rectangle is closed.
     group = [anchor,end]
@@ -108,9 +216,17 @@ export function createEditor(host, {read, write, format, unit}) {
     const a = anchor
     button('merge').disabled = !!L.params.tablePaused || single
     button('split').disabled = !single || a.nx*a.ny===1
-    find('.bin-size').textContent = single
-      ? 'R'+(a.row+1)+' C'+(a.col+1)+' · '+[a.binW,a.binD,a.height].map(format).join(' × ')+' '+unit()
-      : group.length+' bins · Merge uses the front row height'
+    const summary = find('.bin-size')
+    if (single) {
+      summary.replaceChildren('R'+(a.row+1)+' C'+(a.col+1)+' · ')
+      dimensions(summary,a,true)
+      if (a.customHeight) {
+        const reset = document.createElement('button')
+        reset.textContent = 'Use row height'
+        reset.onclick = () => editBox(b=>{ b.length=6 })
+        summary.append(' ',reset)
+      }
+    } else summary.textContent = group.length+' bins · Merge uses the front row height'
     find('.parts').hidden = !single || L.params.lightweight
     for (const axis of ['X','Y']) {
       const sel = find('#parts-'+axis.toLowerCase())
@@ -121,6 +237,11 @@ export function createEditor(host, {read, write, format, unit}) {
   }
 
   function draw(layout) {
+    if (input) {
+      const old = input
+      input = null
+      old.remove()
+    }
     L = layout
     anchor = at(anchor)
     end = at(end || anchor)
@@ -144,7 +265,7 @@ export function createEditor(host, {read, write, format, unit}) {
       b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
       b.setAttribute('aria-label',b.title)
       const span = document.createElement('span')
-      span.textContent = label
+      dimensions(span,c,false)
       b.append(span)
       return b
     })
@@ -210,7 +331,8 @@ export function createEditor(host, {read, write, format, unit}) {
   }
   board.onpointerdown = e => {
     if (e.button!==0 || drag) return
-    const el = e.target.closest('button')
+    input?.blur()
+    const el = document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
     if (!el || el.disabled) return
     const {axis,index,cell} = el.dataset
     board.setPointerCapture(e.pointerId)

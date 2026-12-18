@@ -275,7 +275,7 @@ export function normalizeParams(raw = {}) {
     ok: binW <= p.bedX && binD <= p.bedY && height <= p.bedZ,
     binW, binD, binH: height, bedX: p.bedX, bedY: p.bedY, bedZ: p.bedZ,
   } : null
-  if (printing && height > p.bedZ) notes.push(`The tallest bin is ${height} mm but your print bed is only ${p.bedZ} mm high.`)
+  if (printing && !p.table && height > p.bedZ) notes.push(`The tallest bin is ${height} mm but your print bed is only ${p.bedZ} mm high.`)
 
   p.maxCols = maxCols
   p.maxRows = maxRows
@@ -490,14 +490,15 @@ export function binForHeight({ binW, binD, params }, height) {
   return buildBinGeometry({ ...params, width: binW, depth: binD, height })
 }
 
-// Sparse overrides use [column, row, column span, row span, X dividers, Y dividers].
+// Sparse overrides use [column, row, column span, row span, X dividers, Y dividers, optional height in 0.1 mm].
 function validTable(t) {
   const axis = a => Array.isArray(a) && a.length && a.length <= 12 &&
     a.every(n => Number.isFinite(n) && n >= 1 && n <= 1200)
   if (!axis(t?.x) || !axis(t.y) || !Array.isArray(t.boxes) || t.boxes.length > 144) return null
   const used = new Set()
   for (const b of t.boxes) {
-    if (!Array.isArray(b) || b.length !== 6 || !b.every(Number.isInteger)) return null
+    if (!Array.isArray(b) || ![6,7].includes(b.length) || !b.every(Number.isInteger) ||
+        (b.length===7 && (b[6]<1 || b[6]>4000))) return null
     const [c,r,w,d,x,y] = b
     if (c < 0 || r < 0 || w < 1 || d < 1 || c+w > t.x.length || r+d > t.y.length ||
         x < 0 || x > 8 || y < 0 || y > 8) return null
@@ -540,7 +541,8 @@ function customLayout(p, notes, raw) {
   const rowHeights = p.rowHeights || Array(p.rows).fill(p.binH)
   const cells = [], variants = new Map()
   const maxDiv = size => clamp(Math.floor((size-2*wall)/LIMITS.minCompartment)-1,0,8)
-  let reduced = false
+  const layer = p.lightweight ? Math.round(VASE_PROFILES.find(v=>v.nozzle===p.nozzle).layer*10) : 1
+  let reduced = false, adjusted = false
   for (let row=0; row<p.rows; row++) for (let col=0; col<p.cols; col++) {
     const box = table.boxes.find(([c,r,w,d]) => col>=c && col<c+w && row>=r && row<r+d)
     if (box && (box[0] !== col || box[1] !== row)) continue
@@ -550,16 +552,25 @@ function customLayout(p, notes, raw) {
     const divX = p.lightweight ? 0 : Math.min(dx,maxX)
     const divY = p.lightweight ? 0 : Math.min(dy,maxY)
     if (!p.lightweight && (dx !== divX || dy !== divY)) reduced = true
-    const height = rowHeights[row]
+    const customHeight = box?.[6] != null
+    let height = rowHeights[row]
+    if (customHeight) {
+      const min = Math.ceil((p.floor+4)*10/layer)
+      const max = Math.floor((p.drawerH-p.clearance)*10/layer+1e-8)
+      height = clamp(Math.floor(box[6]/layer),min,Math.max(min,max))*layer/10
+      if (height*10 !== box[6]) adjusted = true
+      if (height!==rowHeights[row]) p.customHeights = true
+    }
     const key = [binW,binD,height,divX,divY].join('-')
     const cornerRadius = Math.min(round1(clamp(num(raw.cornerRadius,DEFAULTS.cornerRadius),...LIMITS.cornerRadius)),
       maxCornerRadius(binW,binD,wall,divX,divY,p.scoop))
     const params = {...p, divX, divY, cornerRadius: p.mode === 'laser' ? 0 : cornerRadius}
     variants.set(key, {binW,binD,height,params})
-    cells.push({row,col,nx,ny,binW,binD,divX,divY,maxX,maxY,height,key,
+    cells.push({row,col,nx,ny,binW,binD,divX,divY,maxX,maxY,height,customHeight,key,
       x: -totalW/2 + sum(widths.slice(0,col)) + gap*col + binW/2,
       y: -totalD/2 + sum(depths.slice(0,row)) + gap*row + binD/2})
   }
+  if (adjusted) notes.push('Custom heights adjusted for floor thickness, top clearance or whole layers.')
   if (reduced) notes.push('Subdivisions reduced to fit smaller bins.')
   const max = k => Math.max(...cells.map(c => c[k]))
   const binW = max('binW'), binD = max('binD'), binH = max('height')
