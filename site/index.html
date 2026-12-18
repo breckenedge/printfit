@@ -323,6 +323,10 @@
             <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
             <span>Copy link</span>
           </button>
+          <button type="button" class="btn btn-outline btn-lg" id="btnPOD" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M20 7 9 18l-5-5 1.4-1.4L9 15.2 18.6 5.6 20 7Z"/></svg>
+            <span>Get it printed for you</span>
+          </button>
         </div>
         <p class="tip">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
@@ -523,6 +527,39 @@
         </div>
         <button type="button" class="btn btn-ghost btn-block" id="proRemove">Remove license from this browser</button>
         <p class="buy-note">Use the same key on your other computers. Lost your key? Reply to your receipt email or <a href="https://github.com/breckenedge/printfit/issues" data-issues-link target="_blank" rel="noopener">open an issue</a>.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================== PRINT-ON-DEMAND (FALSE DOOR) ===================== -->
+  <dialog class="modal" id="podModal" aria-labelledby="podTitle">
+    <div class="modal-card">
+      <button class="modal-close" id="podClose" type="button" aria-label="Close">×</button>
+
+      <div id="podForm" class="pod-body">
+        <span class="modal-badge">Coming soon</span>
+        <h2 class="modal-title" id="podTitle">Get it printed for you</h2>
+        <p class="modal-lede">No printer, no problem. Print-on-demand is almost here — we print your design and ship it to your door.</p>
+        <ul class="pro-features">
+          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>You design, we print</strong> — PETG or PLA, in the size and color you pick.</span></li>
+          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>Shipped to you</strong> — anywhere in the world, ready to drop into your drawer.</span></li>
+          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>Early access</strong> — join the waitlist to be first in line at launch.</span></li>
+        </ul>
+        <form class="pod-form" id="podSignup" novalidate>
+          <label for="podEmail" class="lic-label">Leave your email to hear when it's live</label>
+          <div class="pod-row">
+            <input id="podEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
+            <button type="submit" class="btn btn-primary" id="podSubmit">Notify me</button>
+          </div>
+          <p class="pod-msg" id="podMsg" role="alert"></p>
+        </form>
+      </div>
+
+      <div id="podDone" class="pod-body" hidden>
+        <span class="modal-badge is-active">You're on the list</span>
+        <h2 class="modal-title">We'll email you at launch</h2>
+        <p class="modal-lede">Thanks for your interest. When print-on-demand goes live, you'll be the first to know — no spam, ever.</p>
+        <button type="button" class="btn btn-ghost btn-block" id="podDoneClose">Back to the generator</button>
       </div>
     </div>
   </dialog>

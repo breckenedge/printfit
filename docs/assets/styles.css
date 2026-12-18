@@ -1610,6 +1610,54 @@ dialog.modal[open] {
 .lic-msg.is-ok {
   color: #047857;
 }
+.pod-form {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.pod-row {
+  display: flex;
+  gap: 8px;
+}
+.pod-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pod-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.14);
+  background: #fff;
+}
+.pod-row .btn {
+  flex: none;
+  height: 40px;
+  padding: 0 16px;
+}
+.pod-msg {
+  margin: 7px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.pod-msg:empty {
+  display: none;
+}
+.pod-msg.is-error {
+  color: #b91c1c;
+}
+.pod-msg.is-ok {
+  color: #047857;
+}
 .pro-active-card {
   display: flex;
   gap: 12px;
