@@ -229,6 +229,35 @@ export class Viewer {
     const outlineMat = new LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.55 })
     this.helpersGroup.add(new LineLoop(outlineGeo, outlineMat))
 
+    // Ghost of the drawer: translucent walls + a thin floor so the bins read as
+    // sitting inside the actual drawer cavity, not floating on a bare grid.
+    const ghostH = Math.max(p.cornerRadius || 0, ...this.layout.rowHeights || [p.binH]) || p.binH || 4
+    const ghostMat = new MeshStandardMaterial({
+      color: 0xc7d4ea,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: 0, // FrontSide: keep ghosts from occluding bins
+      roughness: 0.6,
+    })
+    const wall = (w, d, zOffset) => {
+      const m = new Mesh(new BoxGeometry(w, ghostH, d), ghostMat)
+      m.position.set(0, ghostH / 2, zOffset)
+      m.raycast = () => {} // ghosts never block orbit picking
+      this.helpersGroup.add(m)
+    }
+    // Drawer walls (drawn just outside / at the footprint edges)
+    wall(p.drawerW, 4, -hd) // back
+    wall(p.drawerW, 4, hd) // front
+    wall(4, p.drawerD, -hw) // left
+    wall(4, p.drawerD, hw) // right
+    // Thin floor
+    const floorMat = new MeshStandardMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.05, depthWrite: false })
+    const floor = new Mesh(new BoxGeometry(p.drawerW, 1, p.drawerD), floorMat)
+    floor.position.set(0, -0.5, 0)
+    floor.raycast = () => {}
+    this.helpersGroup.add(floor)
+
     // Inner "usable area" outline if an outer margin is set
     if (p.margin > 0.01) {
       const uw = hw - p.margin
