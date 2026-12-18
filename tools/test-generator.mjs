@@ -289,6 +289,28 @@ console.log('\nLightweight 3MF')
   check('unknown nozzle falls back to 0.4', computeLayout({ ...raw, nozzle: 1 }).params.nozzle === 0.4)
 }
 
+console.log('\nCustom grid')
+{
+  const table = {x:[1,1,1], y:[1,2], boxes:[[0,0,1,2,0,0],[1,0,1,1,1,0]]}
+  const raw = {drawerW:420,drawerD:330,table,rowHeights:[30,60]}
+  const L = computeLayout(raw)
+  const [merged,a,b] = L.cells
+  check('merged cell spans tracks and consumes interior gap', L.count===5 &&
+    approx(merged.binD,L.depths[0]+L.depths[1]+L.params.gap))
+  check('frontmost height used on merge',merged.height===30)
+  check('same-size cells with different dividers have distinct keys',a.key!==b.key)
+  check('large merged bin flagged without changing grid',!L.params.bedFit.ok && L.params.rows===2)
+  const geoms = buildLayoutGeometries(L)
+  check('each shape matches physical dimensions',L.cells.every(c=>{
+    const box = bbox(geoms.get(c.key))
+    return approx(box.sx,c.binW) && approx(box.sy,c.binD) && approx(box.sz,c.height)
+  }))
+  check('subdivisions suspended in lightweight',computeLayout({...raw, lightweight:true}).cells.every(c=>!c.divX))
+  check('small tracks clamp during drawer resize',computeLayout({...raw,table:{...table,x:[1,99,1]}}).widths[0]===25)
+  check('impossible layout paused',computeLayout({...raw,drawerW:80,margin:10}).params.tablePaused)
+  check('overlaps rejected',!computeLayout({table:{...table,boxes:[...table.boxes,[0,1,1,1,1,0]]}}).params.table)
+}
+
 console.log('\nPerformance')
 {
   const t0 = performance.now()

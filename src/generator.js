@@ -198,10 +198,21 @@ export function normalizeParams(raw = {}) {
   }
   p.minCols = minimum(usableW, p.bedX, maxCols)
   p.minRows = minimum(usableD, p.bedY, maxRows)
+  const table = validTable(raw.table)
+  if (table && (table.x.length > maxCols || table.y.length > maxRows)) {
+    p.tablePaused = true
+    notes.push('Custom grid paused. Increase drawer size or reduce gaps or margins to restore it.')
+  } else if (table) {
+    p.table = table
+    cols = table.x.length
+    rows = table.y.length
+    p.minCols = p.minRows = 1
+  }
   if (cols < p.minCols) notes.push(`Bin width exceeds your ${p.bedX} mm print bed. Columns increased to ${p.minCols}.`)
   if (rows < p.minRows) notes.push(`Bin depth exceeds your ${p.bedY} mm print bed. Rows increased to ${p.minRows}.`)
   p.cols = cols = Math.max(cols, p.minCols)
   p.rows = rows = Math.max(rows, p.minRows)
+  if (p.table) raw = { ...raw, divX: 0, divY: 0 }
   const binW = size(usableW, cols)
   const binD = size(usableD, rows)
 
@@ -278,6 +289,7 @@ export function normalizeParams(raw = {}) {
  */
 export function computeLayout(raw = {}) {
   const { params: p, notes } = normalizeParams(raw)
+  if (p.table) return customLayout(p, notes, raw)
   const usableW = p.drawerW - 2 * p.margin
   const usableD = p.drawerD - 2 * p.margin
   const binW = Math.floor(((usableW - (p.cols - 1) * p.gap) / p.cols) * 10 + 1e-9) / 10
@@ -297,7 +309,8 @@ export function computeLayout(raw = {}) {
   for (let r = 0; r < p.rows; r++) {
     for (let c = 0; c < p.cols; c++) {
       cells.push({
-        row: r,
+        key: rowHeights[r], binW, binD, nx: 1, ny: 1,
+        divX: p.divX, divY: p.divY, row: r,
         col: c,
         x: originX + binW / 2 + c * (binW + p.gap),
         y: originY + binD / 2 + r * (binD + p.gap),
@@ -318,6 +331,7 @@ export function computeLayout(raw = {}) {
     totalD,
     slackW,
     slackD,
+    widths: Array(p.cols).fill(binW), depths: Array(p.rows).fill(binD),
     count: p.cols * p.rows,
     cells,
     // Fraction of the usable drawer area covered by bins
@@ -476,8 +490,89 @@ export function binForHeight({ binW, binD, params }, height) {
   return buildBinGeometry({ ...params, width: binW, depth: binD, height })
 }
 
-/** Build geometry for every unique height variant in a layout. */
+// Sparse overrides use [column, row, column span, row span, X dividers, Y dividers].
+function validTable(t) {
+  const axis = a => Array.isArray(a) && a.length && a.length <= 12 &&
+    a.every(n => Number.isFinite(n) && n >= 1 && n <= 1200)
+  if (!axis(t?.x) || !axis(t.y) || !Array.isArray(t.boxes) || t.boxes.length > 144) return null
+  const used = new Set()
+  for (const b of t.boxes) {
+    if (!Array.isArray(b) || b.length !== 6 || !b.every(Number.isInteger)) return null
+    const [c,r,w,d,x,y] = b
+    if (c < 0 || r < 0 || w < 1 || d < 1 || c+w > t.x.length || r+d > t.y.length ||
+        x < 0 || x > 8 || y < 0 || y > 8) return null
+    for (let i=c; i<c+w; i++) for (let j=r; j<r+d; j++) {
+      if (used.has(i*12+j)) return null
+      used.add(i*12+j)
+    }
+  }
+  return t
+}
+
+const sum = a => a.reduce((s,n) => s+n, 0)
+function tracks(weights, span, gap) {
+  // Scale proportionally, pinning undersized tracks before redistributing space.
+  let space = span - gap * (weights.length - 1)
+  const sizes = weights.slice()
+  const remaining = new Set(weights.keys())
+  while (remaining.size) {
+    const scale = space / sum([...remaining].map(i => weights[i]))
+    const small = [...remaining].filter(i => weights[i]*scale < LIMITS.minBin)
+    if (!small.length) {
+      for (const i of remaining) sizes[i] = Math.floor(weights[i]*scale*10 + 1e-8)/10
+      break
+    }
+    for (const i of small) {
+      sizes[i] = LIMITS.minBin
+      space -= LIMITS.minBin
+      remaining.delete(i)
+    }
+  }
+  return sizes
+}
+
+function customLayout(p, notes, raw) {
+  const {table, gap, wall} = p
+  const usableW = p.drawerW - 2*p.margin, usableD = p.drawerD - 2*p.margin
+  const widths = tracks(table.x, usableW, gap), depths = tracks(table.y, usableD, gap)
+  const span = (a,i,n) => round1(sum(a.slice(i,i+n)) + gap*(n-1))
+  const totalW = span(widths,0,p.cols), totalD = span(depths,0,p.rows)
+  const rowHeights = p.rowHeights || Array(p.rows).fill(p.binH)
+  const cells = [], variants = new Map()
+  const maxDiv = size => clamp(Math.floor((size-2*wall)/LIMITS.minCompartment)-1,0,8)
+  let reduced = false
+  for (let row=0; row<p.rows; row++) for (let col=0; col<p.cols; col++) {
+    const box = table.boxes.find(([c,r,w,d]) => col>=c && col<c+w && row>=r && row<r+d)
+    if (box && (box[0] !== col || box[1] !== row)) continue
+    const [,,nx,ny,dx,dy] = box || [col,row,1,1,0,0]
+    const binW = span(widths,col,nx), binD = span(depths,row,ny)
+    const maxX = maxDiv(binW), maxY = maxDiv(binD)
+    const divX = p.lightweight ? 0 : Math.min(dx,maxX)
+    const divY = p.lightweight ? 0 : Math.min(dy,maxY)
+    if (!p.lightweight && (dx !== divX || dy !== divY)) reduced = true
+    const height = rowHeights[row]
+    const key = [binW,binD,height,divX,divY].join('-')
+    const cornerRadius = Math.min(round1(clamp(num(raw.cornerRadius,DEFAULTS.cornerRadius),...LIMITS.cornerRadius)),
+      maxCornerRadius(binW,binD,wall,divX,divY,p.scoop))
+    const params = {...p, divX, divY, cornerRadius: p.mode === 'laser' ? 0 : cornerRadius}
+    variants.set(key, {binW,binD,height,params})
+    cells.push({row,col,nx,ny,binW,binD,divX,divY,maxX,maxY,height,key,
+      x: -totalW/2 + sum(widths.slice(0,col)) + gap*col + binW/2,
+      y: -totalD/2 + sum(depths.slice(0,row)) + gap*row + binD/2})
+  }
+  if (reduced) notes.push('Subdivisions reduced to fit smaller bins.')
+  const max = k => Math.max(...cells.map(c => c[k]))
+  const binW = max('binW'), binD = max('binD'), binH = max('height')
+  if (p.bedFit) Object.assign(p.bedFit,{binW,binD,binH,ok:binW<=p.bedX && binD<=p.bedY && binH<=p.bedZ})
+  return {params:p, notes, widths, depths, totalW, totalD, binW, binD, binH,
+    slackW:usableW-totalW, slackD:usableD-totalD, rowHeights, cells, count:cells.length,
+    variants, variantHeights:[...new Set(cells.map(c => c.height))],
+    fill:sum(cells.map(c => c.binW*c.binD))/(usableW*usableD)}
+}
+
+/** Build once per distinct shape. Uniform grids retain their numeric height keys. */
 export function buildLayoutGeometries(layout) {
+  if (layout.variants) return new Map([...layout.variants].map(([k,v]) => [k,binForHeight(v,v.height)]))
   return new Map(layout.variantHeights.map(h => [h, binForHeight(layout, h)]))
 }
 

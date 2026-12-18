@@ -1,6 +1,6 @@
 /*
  * DrawerFit 3D preview — three.js scene with orbit controls.
- * Bins arrive as binary STL buffers per height variant. The scene root is
+ * Bins arrive as binary STL buffers per shape. The scene root is
  * rotated so the rest of the app can stay in JSCAD coordinates (Z up).
  */
 import {
@@ -181,10 +181,10 @@ export class Viewer {
   /**
    * Render a layout.
    * @param {object} layout from computeLayout()
-   * @param {Map<number, ArrayBuffer>} buffersByHeight binary STL per variant height
+   * @param {Map<number|string, ArrayBuffer>} buffersByVariant binary STL per variant height
    * @param {{ refit?: boolean }} opts refit camera to the whole drawer
    */
-  setLayout(layout, buffersByHeight, opts = {}) {
+  setLayout(layout, buffersByVariant, opts = {}) {
     if (!this.available) return
     this.layout = layout
     const p = layout.params
@@ -192,9 +192,9 @@ export class Viewer {
     this._clearBins()
     this._clearHelpers()
 
-    // Parse each unique height once, then instance it per cell.
+    // Parse each unique shape once, then instance it per cell.
     const geometries = new Map()
-    for (const [height, buffer] of buffersByHeight) {
+    for (const [height, buffer] of buffersByVariant) {
       const geo = this.stlLoader.parse(buffer)
       geo.computeVertexNormals()
       geometries.set(height, geo)
@@ -203,7 +203,7 @@ export class Viewer {
     const heights = [...geometries.keys()].sort((a, b) => a - b)
     let i = 0
     for (const cell of layout.cells) {
-      const geo = geometries.get(cell.height)
+      const geo = geometries.get(cell.key)
       if (!geo) continue
       const mat = heights.length > 1 && cell.row % 2 === 1 ? this.binMaterialAlt : this.binMaterial
       const mesh = new Mesh(geo, mat)

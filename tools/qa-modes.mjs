@@ -105,7 +105,7 @@ try {
   await click('#laserPicker select + button')
   await click('#unitImperial')
   await click('#viewTop')
-  assert(await visible('#laserPreview rect'))
+  assert(await visible('#tableEditor .plan-bin'))
   await click('#viewLaser')
   assert.equal(await page.$eval('#laserPicker select', el => el.selectedIndex), 1)
   await click('#unitMetric')

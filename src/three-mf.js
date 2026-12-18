@@ -31,7 +31,8 @@ export function meshTo3mf(items, project = null) {
       trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
     }
     objsXml += `<object id="${oid}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
-    const placement = project ? ` transform="1 0 0 0 1 0 0 0 1 ${num(project.x)} ${num(project.y)} 0"` : ''
+    const position = project || (items.length>1 && items[i])
+    const placement = position && Number.isFinite(position.x) ? ` transform="1 0 0 0 1 0 0 0 1 ${num(position.x)} ${num(position.y)} 0"` : ''
     buildXml += `<item objectid="${oid}"${placement}/>`
   }
   if (!buildXml) {

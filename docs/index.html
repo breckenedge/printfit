@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-TKROADB2.js" as="script">
+  <link rel="preload" href="assets/app-IDSZCZYN.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -143,7 +143,11 @@
           <p class="field-note">Width is left-to-right, depth is front-to-back. Use the smallest measurement if your drawer tapers.</p>
         </div>
 
-        <div class="group">
+        <div class="group" id="customGrid" hidden>
+          <h3 class="group-title">Custom layout</h3>
+          <button type="button" class="btn btn-outline" id="editGrid">Edit in Top view</button>
+        </div>
+        <div class="group" id="gridSettings">
           <div class="group-head">
             <h3 class="group-title">Grid</h3>
             <span class="group-hint">Bins auto-size to fill it</span>
@@ -171,7 +175,7 @@
         <div class="group" id="printBedGroup" data-print>
           <div class="group-head">
             <h3 class="group-title">Printer bed</h3>
-            <span class="group-hint">Grid auto-fits every bin</span>
+            <span class="group-hint" id="fitHint">Grid auto-fits every bin</span>
           </div>
           <label class="field">
             <span class="field-label" for="bedPreset">Printer model</span>
@@ -320,12 +324,29 @@
       <section class="preview" aria-label="Preview and download">
         <a class="mobile-jump" href="#settings">Edit dimensions and settings ↓</a>
         <div class="canvas-wrap" id="canvasWrap">
+          <div id="tableEditor" hidden>
+            <div class="plan-tools">
+              <div><button data-edit="add-y">+ Row</button><button data-edit="remove-y" title="Remove back row" aria-label="Remove back row">−</button></div>
+              <div><button data-edit="add-x">+ Column</button><button data-edit="remove-x" title="Remove right column" aria-label="Remove right column">−</button></div>
+              <div><button data-edit="undo" aria-label="Undo" title="Undo">↶</button><button data-edit="redo" aria-label="Redo" title="Redo">↷</button></div>
+              <button data-edit="reset" title="Clear merges, custom sizes and subdivisions">Uniform grid</button>
+            </div>
+            <p>Drag across bins to select. Drag edges to resize.</p>
+            <div class="plan-area"><div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div></div>
+            <div class="plan-front">Drawer front</div>
+            <div class="plan-warning" role="status" hidden></div>
+            <div class="bin-size" aria-live="polite"></div>
+            <div class="plan-tools">
+              <div><button data-edit="range" aria-pressed="false" title="Select the opposite corner of a range">Select range</button><button data-edit="merge">Merge</button><button data-edit="split">Split</button></div>
+              <label class="parts">Compartments <select id="parts-x" aria-label="Compartments across"></select> × <select id="parts-y" aria-label="Compartments deep"></select></label>
+            </div>
+          </div>
           <div id="laserPreview" data-laser hidden></div>
           <canvas data-print id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
           <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Live preview</div>
           <div class="view-switch" role="group" aria-label="Camera view">
             <button type="button" data-print id="viewIso" class="is-active" title="Perspective view">3D</button>
-            <button type="button" id="viewTop" title="Top-down view">Top</button>
+            <button type="button" id="viewTop" title="Edit the drawer layout in 2D">Top</button>
             <button type="button" data-laser hidden id="viewLaser" title="Show the flat laser-cut panel plan">Cut sheets</button>
             <button type="button" data-print id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
               <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
@@ -367,6 +388,7 @@
             <button type="button" class="btn btn-dark" id="unlockPreview" aria-haspopup="dialog">Unlock Pro to download</button>
             <button type="button" class="btn btn-outline" id="clearPreview">Remove Pro options</button>
           </div>
+          <p class="field-note" id="pausedGrid" role="status" hidden>Custom layout paused. Increase the drawer size, reduce gaps or margins, or choose Uniform grid in the editor to resume downloads.</p>
           <div id="fileActions" class="actions-block actions-download">
             <button type="button" class="btn btn-primary btn-lg actions-hero" data-laser hidden id="btnLaserCut">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
@@ -464,7 +486,7 @@
           <li class="step">
             <span class="step-num">2</span>
             <h3>Pick a grid and style</h3>
-            <p>Choose how many bins you want across and deep. Add dividers and check the live preview as you go.</p>
+            <p>Choose a grid, then open Top to resize rows and columns. Drag over neighboring bins to merge them, or select a bin to set its compartments.</p>
           </li>
           <li class="step">
             <span class="step-num">3</span>
@@ -645,6 +667,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-TKROADB2.js"></script>
+  <script type="module" src="assets/app-IDSZCZYN.js"></script>
 </body>
 </html>

@@ -75,18 +75,16 @@ function divider(length, h, t, crossings, fromBottom) {
 }
 
 function partsFor(layout, t) {
-  const { params: p, binW: w, binD: d } = layout
-  const f = p.floor
-  const innerW = mm(w - 2 * t), innerD = mm(d - 2 * t)
-  if (!Number.isFinite(t) || t <= 0 || t >= innerW / (p.divX + 1) || t >= innerD / (p.divY + 1)) {
-    throw new RangeError('Wall stock is too thick for these compartments.')
-  }
-  const xs = tabs(w, t, p.cornerRadius), ys = tabs(d, t, p.cornerRadius)
-  const radius = Math.min(t / 2, p.cornerRadius)
   const parts = []
-  // Use the normalized cells, not a new division of the drawer: these already
-  // include the margin, inter-bin gap, top clearance and stepped row heights.
   for (const cell of layout.cells) {
+    const { params: p, binW: w, binD: d } = layout.variants?.get(cell.key) || layout
+    const f = p.floor
+    const innerW = mm(w - 2 * t), innerD = mm(d - 2 * t)
+    if (!Number.isFinite(t) || t <= 0 || t >= innerW / (p.divX + 1) || t >= innerD / (p.divY + 1)) {
+      throw new RangeError('Wall stock is too thick for these compartments.')
+    }
+    const xs = tabs(w, t, p.cornerRadius), ys = tabs(d, t, p.cornerRadius)
+    const radius = Math.min(t / 2, p.cornerRadius)
     const h = mm(cell.height - f)
     const add = (kind, width, height, points, stock = t) => {
       const name = `r${cell.row + 1}c${cell.col + 1}-${kind}`

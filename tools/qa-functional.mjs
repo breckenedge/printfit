@@ -239,6 +239,22 @@ console.log('\n1. Fresh load + live inputs')
     const config = JSON.parse(strFromU8(files['Metadata/project_settings.config']))
     check('download retains chosen nozzle and spiral mode', config.nozzle_diameter[0] === '0.8' && config.spiral_mode === '1')
   }
+  await page.click('#viewTop')
+  await page.focus('[data-axis="x"]')
+  await page.keyboard.press('ArrowRight')
+  await page.waitForSelector('#btnDownloadAll[data-mode="vase"]')
+  await page.click('#btnDownloadAll')
+  const custom = await waitDownload('drawerfit-vase-0.8mm.zip')
+  check('resized columns export separate lightweight projects', !!custom)
+  if (custom) {
+    const files = unzipSync(readFileSync(join(DL, custom)))
+    const projects = Object.keys(files).filter(n => n.endsWith('.3mf'))
+    check('custom vase files have the right quantities', projects.length === 3 &&
+      projects.filter(n => n.endsWith('print-2.3mf')).length === 2 &&
+      projects.some(n => n.endsWith('print-4.3mf')))
+  }
+  await page.click('[data-edit="undo"]')
+  await page.click('#viewIso')
   await page.click('#scoop')
   await page.click('#lightweight')
   check('standard mode restores dividers and scoop', await page.evaluate(() =>

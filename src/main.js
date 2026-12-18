@@ -15,6 +15,7 @@ import {
   laserFileStem,
 } from './generator.js'
 import { meshTo3mf, vaseProject } from './three-mf.js'
+import { createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -78,6 +79,7 @@ let state = { ...DEFAULTS }
 let pro = false
 let proPayload = null
 let viewer = null
+let editor
 let current = null
 let rafId = 0
 let pendingRefit = false
@@ -163,6 +165,7 @@ function paramsToQuery(raw) {
       q.set(short, String(+v.toFixed(5)))
     }
   }
+  if (raw.table) q.set('table', JSON.stringify(raw.table))
   return q.toString()
 }
 
@@ -187,6 +190,9 @@ function paramsFromQuery() {
     }
     const n = parseFloat(raw)
     if (Number.isFinite(n)) s[key] = n
+  }
+  if (q.has('table')) {
+    try { s.table = JSON.parse(q.get('table')) } catch { /* incomplete link */ }
   }
   return { state: s, mode: q.get('mode') }
 }
@@ -228,7 +234,15 @@ function runUpdate(refit) {
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
-  if (ui.mode === 'laser') {
+  const editing = ui.view === 'top'
+  $('#canvasWrap').classList.toggle('editing', editing)
+  $('#tableEditor').hidden = !editing
+  $('#laserPicker').hidden = ui.view !== 'sheets'
+  $('#laserPreview').hidden = ui.view !== 'sheets'
+  $('#viewer').hidden = ui.view !== 'iso'
+  $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
+  if (editing) editor.draw(L)
+  else if (ui.mode === 'laser') {
     renderLaserPreview()
   } else if (viewer) {
     viewer.setLayout(L, buffers, { refit: false })
@@ -248,10 +262,14 @@ function previewOnly(params) {
 
 function renderStats(L, stats) {
   const heights = L.variantHeights
-  const stepped = heights.length > 1
+  const stepped = (L.variants?.size ?? heights.length) > 1
 
   const sfx = unitSuffix()
-  if (stepped) {
+  $('#statEachVal').parentElement.querySelector('.stat-label').textContent = L.variants ? 'Distinct bins' : 'Each bin · W × D × H'
+  if (L.variants) {
+    $('#statEachVal').textContent = L.variants.size + (stepped ? ' shapes' : ' shape')
+    $('#statEachSub').textContent = 'Select a bin in '+(L.params.mode==='laser'?'Drawer':'Top')+' view for dimensions'
+  } else if (stepped) {
     $('#statEachVal').textContent = `${fmtU(L.binW)} × ${fmtU(L.binD)} ${sfx}`
     $('#statEachSub').textContent = `Heights ${L.rowHeights.map(fmtU).join(' / ')} ${sfx}, front → back`
   } else {
@@ -271,9 +289,11 @@ function renderStats(L, stats) {
   $('#vaseGuide').hidden = !vase
   $('#printTip').hidden = laser || vase
   syncSlicerDropdown()
-  $('#fileActions').hidden = preview
-  $('#previewActions').hidden = !preview
-  $('#btnDownloadOne').hidden = preview || laser || vase || L.count === 1
+  const paused = !!L.params.tablePaused
+  $('#pausedGrid').hidden = !paused
+  $('#fileActions').hidden = preview || paused
+  $('#previewActions').hidden = !preview || paused
+  $('#btnDownloadOne').hidden = paused || preview || laser || vase || L.count === 1
   $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
   if (preview) {
     const options = [vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.scoop && 'finger scoops'].filter(Boolean)
@@ -292,7 +312,7 @@ function renderStats(L, stats) {
     return
   }
 
-  const totalG = L.cells.reduce((sum, cell) => sum + stats.get(cell.height).gramsPetg, 0)
+  const totalG = L.cells.reduce((sum, cell) => sum + stats.get(cell.key).gramsPetg, 0)
   $('#statFilamentVal').textContent = `≈ ${Math.round(totalG)} g`
   $('#statFilamentSub').textContent = `≈ ${Math.round(totalG / L.count)} g per bin · PETG`
 
@@ -306,7 +326,7 @@ function renderStats(L, stats) {
     allLabel.textContent = label
     allBtn.setAttribute('aria-label', label)
     allSub.textContent = allBtn.disabled ? 'Bin exceeds the selected build volume' :
-      `${L.params.nozzle} mm nozzle · ${stepped ? heights.length + ' heights' : L.count + (L.count === 1 ? ' bin' : ' bins')} · Print one at a time`
+      `${L.params.nozzle} mm nozzle · ${stepped ? (L.variants?.size ?? heights.length) + ' shapes' : L.count + (L.count === 1 ? ' bin' : ' bins')} · Print one at a time`
     allBtn.dataset.mode = 'vase'
   } else if (L.count === 1) {
     allLabel.textContent = 'Download the bin'
@@ -585,7 +605,12 @@ function syncInputs({ force = false } = {}) {
   $('#lightweight').checked = p.lightweight
   $('#vaseOptions').hidden = !p.lightweight
   $('#wallSettings').classList.toggle('vase', p.lightweight)
-  $('#dividerSettings').hidden = p.lightweight
+  const editing = ui.view === 'top'
+  $('#gridSettings').hidden = editing || !!state.table
+  $('#customGrid').hidden = editing || !state.table
+  $('#editGrid').textContent = ui.mode==='laser' ? 'Edit drawer layout' : 'Edit in Top view'
+  $('#fitHint').textContent = p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
+  $('#dividerSettings').hidden = p.lightweight || editing || !!p.table
   $('#wallMethod').textContent = p.scoop
     ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
     : 'Spiral vase mode prints one continuous wall. Add a finger scoop for a layered single wall.'
@@ -628,6 +653,7 @@ function renderPresets() {
 }
 
 function applyPreset(pr) {
+  editor.clear()
   const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
   const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
   ui.sheet = 0
@@ -667,9 +693,9 @@ function readmeText(L) {
   const heights = L.variantHeights
   // Count how many bins of each size are needed, so the file list matches the
   // deduped ZIP (one STL per distinct size + quantity to print).
-  const perHeight = new Map()
-  for (const c of L.cells) perHeight.set(c.height, (perHeight.get(c.height) || 0) + 1)
-  const distinctH = [...perHeight.keys()].sort((a, b) => b - a)
+  const quantities = new Map()
+  for (const c of L.cells) quantities.set(c.key, (quantities.get(c.key) || 0) + 1)
+  const distinctH = [...quantities.keys()].sort((a, b) => L.variants ? 0 : b - a)
   const lines = [
     'PrintFit — DrawerFit',
     '====================',
@@ -679,15 +705,17 @@ function readmeText(L) {
     '--------',
     `Drawer inside: ${fmtU(p.drawerW)} × ${fmtU(p.drawerD)} × ${fmtU(p.drawerH)} ${unitSuffix()}`,
     `Grid: ${p.cols} columns × ${p.rows} rows · gap ${fmtU(p.gap)} ${unitSuffix()} · outer margin ${fmtU(p.margin)} ${unitSuffix()}`,
+    ...(L.variants ? placements(L) : [
     `Each bin: ${fmtU(L.binW)} × ${fmtU(L.binD)} ${unitSuffix()}, ${heights.length > 1 ? 'row heights ' + L.rowHeights.map(fmtU).join(' / ') + ' ' + unitSuffix() + ' (front to back)' : fmtU(L.binH) + ' ' + unitSuffix() + ' tall'}`,
     `Wall ${fmtU(p.wall)} ${unitSuffix()} · floor ${fmtU(p.floor)} ${unitSuffix()} · corner radius ${fmtU(p.cornerRadius)} ${unitSuffix()}`, 
     `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'}`,
+    ]),
     '',
     `Files (${distinctH.length} distinct STL, ${L.cells.length} total bins)`,
     '-------',
   ]
   for (const h of distinctH) {
-    const n = perHeight.get(h)
+    const n = quantities.get(h)
     lines.push(`- ${binFilename(L, h).replace(/\.stl$/i, '')}${n > 1 ? `-x${n}.stl (print ×${n})` : '.stl'}`)
   }
   lines.push(
@@ -710,7 +738,14 @@ function readmeText(L) {
   return lines.join('\n')
 }
 
+function placements(L) {
+  return ['Bins by front-left corner (row 1 at front, column 1 at left)', ...L.cells.map(c =>
+    `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments`)]
+}
+
 function binFilename(L, height, row, col) {
+  const v = L.variants?.get(height)
+  if (v) return `printfit-bin-${f1(v.binW)}x${f1(v.binD)}x${f1(v.height)}mm-${v.params.divX+1}x${v.params.divY+1}-pockets.stl`
   const stem = `printfit-bin-${f1(L.binW)}x${f1(L.binD)}x${f1(height)}mm`
   return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
 }
@@ -730,7 +765,7 @@ function openInSlicer(slicer) {
   const meta = SLICERS[slicer]
   if (!current) return
   const { L, buffers } = current
-  const heights = [...buffers.keys()].sort((a, b) => b - a)
+  const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
   // Every distinct bin size, so a stepped/multi-size drawer opens as the full
   // collection in the slicer instead of only the tallest bin.
   const geoms = heights.map((h) => current.variantGeoms?.get(h)).filter(Boolean)
@@ -738,7 +773,10 @@ function openInSlicer(slicer) {
     showToast('Slicer export needs a generated model. Try again.')
     return
   }
-  const zip = meshTo3mf(geoms.map((geom) => ({ geom })))
+  const zip = meshTo3mf(geoms.map((geom,i) => {
+    const cell = L.cells.find(c => c.key === heights[i])
+    return {geom, x:cell.x, y:cell.y}
+  }))
   if (!zip.length) {
     showToast('Slicer export failed to build. Try again.')
     return
@@ -784,15 +822,18 @@ function downloadVase() {
   const { L } = current
   if (!L.params.lightweight || !L.params.bedFit.ok) return
   const files = {}
-  const stem = `drawerfit-${L.params.scoop ? 'lightweight-scoop' : 'vase'}-${L.params.nozzle}mm-${L.binW}x${L.binD}`
-  for (const h of L.variantHeights) {
-    const count = L.cells.filter(c => c.height === h).length
-    files[`${stem}x${h}mm-print-${count}.3mf`] = vaseProject(L, h)
+  const stem = `drawerfit-${L.params.scoop ? 'lightweight-scoop' : 'vase'}-${L.params.nozzle}mm`
+  for (const key of current.buffers.keys()) {
+    const cells = L.cells.filter(c => c.key === key)
+    const {binW,binD,height} = cells[0]
+    const layout = L.variants ? {...L.variants.get(key), variantHeights:[height], cells} : L
+    files[`${stem}-${binW}x${binD}x${height}mm-print-${cells.length}.3mf`] = vaseProject(layout, height)
   }
   const names = Object.keys(files)
   if (names.length === 1) {
     downloadBlob(new Blob([files[names[0]]], { type: 'model/3mf' }), names[0])
   } else {
+    if (L.variants) files['README.txt'] = strToU8(placements(L).join('\n'))
     downloadBlob(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), stem + '.zip')
   }
   track('ev_drawer_vase')
@@ -802,12 +843,13 @@ function downloadSingle() {
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
-  const heights = [...buffers.keys()].sort((a, b) => b - a)
-  const h = heights[0] // tallest variant (or the only one)
+  const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
+  const h = ui.view==='top' ? editor.selected().key : heights[0]
+  const v = L.variants?.get(h) || {binW:L.binW,binD:L.binD,height:h}
   const blob = new Blob([buffers.get(h)], { type: 'model/stl' })
   downloadBlob(blob, binFilename(L, h))
   track('ev_drawer_single')
-  showToast(`STL downloaded — ${fmtU(L.binW)} × ${fmtU(L.binD)} × ${fmtU(h)} ${unitSuffix()}.`)
+  showToast(`STL downloaded — ${fmtU(v.binW)} × ${fmtU(v.binD)} × ${fmtU(v.height)} ${unitSuffix()}.`)
 }
 
 function downloadAll() {
@@ -819,11 +861,11 @@ function downloadAll() {
   // One STL per distinct bin size (multi-shape collections collapse), with a
   // count beside each so you know how many of each to print. Reading a single
   // container of N identical tall bins is wasteful and redundant otherwise.
-  const perHeight = new Map()
-  for (const c of L.cells) perHeight.set(c.height, (perHeight.get(c.height) || 0) + 1)
-  const heights = [...perHeight.keys()].sort((a, b) => b - a)
+  const quantities = new Map()
+  for (const c of L.cells) quantities.set(c.key, (quantities.get(c.key) || 0) + 1)
+  const heights = [...quantities.keys()].sort((a, b) => L.variants ? 0 : b - a)
   for (const h of heights) {
-    const n = perHeight.get(h)
+    const n = quantities.get(h)
     files[binFilename(L, h).replace(/\.stl$/i, '') + (n > 1 ? `-x${n}.stl` : '.stl')] = new Uint8Array(buffers.get(h))
   }
   files['README.txt'] = strToU8(readmeText(L))
@@ -868,7 +910,7 @@ function downloadLaserCut() {
     `DrawerFit laser plan | units: ${unitSuffix()}`,
     `Drawer: ${fmtU(p.drawerW)} x ${fmtU(p.drawerD)} x ${fmtU(p.drawerH)} ${unitSuffix()}. Laser sheet: ${fmtU(p.laserSheetX)} x ${fmtU(p.laserSheetY)} ${unitSuffix()}.`,
     `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
-    `Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`,
+    ...(L.variants ? placements(L) : [`Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`]),
     `Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`, 
     'Square wall joints; floor corner relief limited to half the wall thickness.',
     '',
@@ -940,7 +982,7 @@ function refreshBuyUI() {
 
 function syncSlicerDropdown() {
   const d = $('#slicerDropdown')
-  if (d) d.hidden = !pro || ui.mode === 'laser' || state.lightweight
+  if (d) d.hidden = !pro || ui.mode === 'laser' || state.lightweight || !!current?.L.params.tablePaused
   closeSlicerMenu()
 }
 
@@ -1116,6 +1158,18 @@ function bindControls() {
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
   $('#btnLaserCut')?.addEventListener('click', downloadLaserCut)
   initLaserPicker()
+  editor = createEditor($('#tableEditor'), {
+    read: effectiveRaw, format: fmtU, unit: unitSuffix,
+    write: patch => {
+      Object.assign(state,patch)
+      markCustom()
+      runUpdate(true)
+    },
+  })
+  $('#editGrid').onclick = () => {
+    setView('top')
+    $('#canvasWrap').scrollIntoView({block:'nearest'})
+  }
   $('#btnOpenBambu').addEventListener('click', () => openInSlicer('bambu'))
   $('#btnSlicerCaret').addEventListener('click', toggleSlicerMenu)
   $$('#slicerMenu [data-slicer]').forEach((item) =>
@@ -1174,8 +1228,7 @@ function syncViewButtons() {
 function setView(view) {
   ui.view = view
   syncViewButtons()
-  if (ui.mode === 'laser') renderLaserPreview()
-  else viewer?.fitView(view)
+  runUpdate(true)
 }
 
 function initLaserPicker() {
@@ -1206,19 +1259,6 @@ function renderLaserPreview() {
     return
   }
 
-  const { params: p, cells, binW, binD } = current.L
-  const w = binW - 2 * p.wall, d = binD - 2 * p.wall
-  const bins = cells.map(({ x, y, row, col }) => {
-    const lines = []
-    for (let i = 1; i <= p.divX; i++) lines.push(`M${w * i / (p.divX + 1)} 0v${d}`)
-    for (let i = 1; i <= p.divY; i++) lines.push(`M0 ${d * i / (p.divY + 1)}h${w}`)
-    return `<g transform="translate(${x - w / 2} ${-y - d / 2})">
-      <title>Row ${row + 1}, column ${col + 1}</title>
-      <rect x="${-p.wall / 2}" y="${-p.wall / 2}" width="${w + p.wall}" height="${d + p.wall}"/>
-      <path d="${lines.join(' ')}"/></g>`
-  })
-  host.innerHTML = `<svg role="img" aria-label="Drawer layout, front at bottom" viewBox="${-p.drawerW / 2} ${-p.drawerD / 2} ${p.drawerW} ${p.drawerD}"
-    stroke="#f1d2a5" stroke-width="${p.wall}" fill="#57477f">${bins.join('')}</svg>`
 }
 
 function showLaserSheet(index) {
@@ -1295,7 +1335,7 @@ async function loadViewer() {
     const v = new Viewer($('#viewer'))
     if (v.available) {
       viewer = v
-      if (ui.mode === 'print') {
+      if (ui.view === 'iso') {
         v.setLayout(current.L, current.buffers, { refit: false })
         v.fitView(ui.view)
       }
