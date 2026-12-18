@@ -4,6 +4,7 @@
 import {
   DEFAULTS,
   PRESETS,
+  BED_PRESETS,
   normalizeParams,
   computeLayout,
   buildLayoutGeometries,
@@ -195,6 +196,7 @@ function runUpdate(refit) {
   }
   renderStats(L, stats)
   renderNotes(L)
+  renderBedFitNote(L)
   syncInputs()
   syncUrl()
   saveState()
@@ -250,6 +252,59 @@ function renderNotes(L) {
   host.innerHTML = L.notes.map((n) => `<li>${n}</li>`).join('')
 }
 
+function renderBedFitNote(L) {
+  const host = $('#bedFitNote')
+  if (!host) return
+  const fit = L.params.bedFit
+  if (fit && !fit.ok) {
+    host.hidden = false
+    const bits = []
+    if (fit.binW > fit.bedX) bits.push(`${f1(fit.binW)} mm wide > ${fit.bedX} mm bed`)
+    if (fit.binD > fit.bedY) bits.push(`${f1(fit.binD)} mm deep > ${fit.bedY} mm bed`)
+    if (fit.binH > fit.bedZ) bits.push(`${f1(fit.binH)} mm tall > ${fit.bedZ} mm Z bed`)
+    host.textContent = bits.length ? `Bins won't fit on this printer: ${bits.join(' · ')}.` : ''
+    host.hidden = bits.length === 0
+  } else {
+    host.hidden = true
+    host.textContent = ''
+  }
+}
+
+function renderBedPresets() {
+  const sel = $('#bedPreset')
+  if (!sel) return
+  const customId = 'custom'
+  sel.innerHTML = ''
+  const cur = { x: state.bedX, y: state.bedY, z: state.bedZ }
+  const match = BED_PRESETS.find((b) => b.x === cur.x && b.y === cur.y && b.z === cur.z)
+  for (const b of BED_PRESETS) {
+    const opt = document.createElement('option')
+    opt.value = b.id
+    opt.textContent = `${b.name} · ${b.x}×${b.y}×${b.z} mm`
+    opt.selected = match === b
+    sel.appendChild(opt)
+  }
+  const c = document.createElement('option')
+  c.value = customId
+  c.textContent = 'Custom'
+  c.selected = !match
+  sel.appendChild(c)
+  sel.dataset.last = match ? match.id : customId
+}
+
+function onBedPresetChange() {
+  const sel = $('#bedPreset')
+  const id = sel.value
+  const b = BED_PRESETS.find((p) => p.id === id)
+  if (!b) return // Custom: leave the X/Y/Z fields as-is
+  state.bedX = b.x
+  state.bedY = b.y
+  state.bedZ = b.z
+  syncInputs({ force: true })
+  markCustom()
+  scheduleUpdate()
+}
+
 /* ------------------------------ inputs ------------------------------ */
 
 const NUM_BINDINGS = {
@@ -261,6 +316,9 @@ const NUM_BINDINGS = {
   cornerRadius: 'cornerRadius',
   clearance: 'clearance',
   margin: 'margin',
+  bedX: 'bedX',
+  bedY: 'bedY',
+  bedZ: 'bedZ',
 }
 
 function bindNumber(id, key, { refit = false } = {}) {
@@ -781,7 +839,7 @@ function showToast(msg, ms = 3600) {
 
 function bindControls() {
   for (const [id, key] of Object.entries(NUM_BINDINGS)) {
-    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin'].includes(key) })
+    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin', 'bedX', 'bedY', 'bedZ'].includes(key) })
   }
 
   const gapEl = $('#gap')
@@ -795,6 +853,9 @@ function bindControls() {
   bindStepper('rows', 1, 'maxRows')
   bindStepper('divX', 0, 'maxDivX')
   bindStepper('divY', 0, 'maxDivY')
+
+  const bedSel = $('#bedPreset')
+  if (bedSel) bedSel.addEventListener('change', onBedPresetChange)
 
   const scoopEl = $('#scoop')
   scoopEl.addEventListener('click', (e) => {
@@ -927,6 +988,7 @@ async function init() {
   }
 
   renderPresets()
+  renderBedPresets()
   bindControls()
   refreshProUI()
   refreshBuyUI()

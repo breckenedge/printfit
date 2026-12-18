@@ -104,6 +104,27 @@ console.log('\nGeometry: stepped rows (Pro)')
   check('front row cells (row 0) are at lower Y', L.cells[0].y < L.cells[L.cells.length - 1].y)
 }
 
+console.log('\nPrint-bed fit')
+{
+  // Big drawer, small bed (default 220x220x250): grid must auto-raise so bins fit.
+  const L = computeLayout({ drawerW: 1000, drawerD: 600, drawerH: 80, cols: 1, rows: 1, bedX: 220, bedY: 220, bedZ: 250 })
+  check('cols auto-raised so binW <= bedX', L.binW <= L.params.bedX, `${L.binW} > ${L.params.bedX}`)
+  check('rows auto-raised so binD <= bedY', L.binD <= L.params.bedY, `${L.binD} > ${L.params.bedY}`)
+  check('a note explains the grid increase', L.notes.some((n) => /increased/i.test(n)), JSON.stringify(L.notes))
+  check('bedFit exposes the dimensions', L.params.bedFit && L.params.bedFit.binW === L.binW)
+  // Already-fits grid is untouched.
+  const ok = computeLayout({ drawerW: 400, drawerD: 300, drawerH: 60, cols: 3, rows: 2, bedX: 220, bedY: 220, bedZ: 250 })
+  check('grid that fits is not changed', ok.params.cols === 3 && ok.params.rows === 2, `${ok.params.cols}x${ok.params.rows}`)
+  check('fits marks bedFit.ok true', ok.params.bedFit.ok === true)
+  // Tall bin flags the Z warning.
+  const tall = computeLayout({ drawerW: 400, drawerD: 300, drawerH: 380, cols: 3, rows: 2, bedX: 220, bedY: 220, bedZ: 250 })
+  check('tall bin flags bedFit.ok false', tall.params.bedFit.ok === false)
+  check('tall bin has a height note', tall.notes.some((n) => /tall/i.test(n)), JSON.stringify(tall.notes))
+  // Bigger bed preset (300) leaves a 3x2 grid untouched on the same drawer.
+  const big = computeLayout({ drawerW: 400, drawerD: 300, drawerH: 60, cols: 3, rows: 2, bedX: 300, bedY: 300, bedZ: 300 })
+  check('larger bed keeps the grid', big.params.cols === 3 && big.params.rows === 2)
+}
+
 console.log('\nPerformance')
 {
   const t0 = performance.now()

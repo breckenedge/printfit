@@ -130,8 +130,32 @@ export function normalizeParams(raw = {}) {
 
   const usableW = p.drawerW - 2 * p.margin
   const usableD = p.drawerD - 2 * p.margin
-  const binW = Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10
-  const binD = Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10
+  let binW = Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10
+  let binD = Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10
+
+  // Bed size (X/Y footprint, Z height). If the chosen grid makes any bin larger than
+  // the printer bed, auto-raise the grid so every bin fits, and tell the user.
+  // Bins in a uniform grid are all the same size, so fitting the bed means
+  // binW <= bedX && binD <= bedY.
+  for (const key of ['bedX', 'bedY', 'bedZ']) {
+    p[key] = round1(clamp(num(raw[key], DEFAULTS[key]), LIMITS[key][0], LIMITS[key][1]))
+  }
+  const needsMoreCols = () => Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10 > p.bedX
+  const needsMoreRows = () => Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10 > p.bedY
+  if (needsMoreCols()) {
+    const minCols = Math.min(maxCols, Math.max(1, Math.ceil((usableW + p.gap) / (p.bedX + p.gap))))
+    if (minCols > cols) { cols = minCols; notes.push(`Bin width exceeds your ${p.bedX} mm print bed; columns increased to ${cols}.`) }
+  }
+  if (needsMoreRows()) {
+    const minRows = Math.min(maxRows, Math.max(1, Math.ceil((usableD + p.gap) / (p.bedY + p.gap))))
+    if (minRows > rows) { rows = minRows; notes.push(`Bin depth exceeds your ${p.bedY} mm print bed; rows increased to ${rows}.`) }
+  }
+  cols = clamp(cols, 1, maxCols)
+  rows = clamp(rows, 1, maxRows)
+  p.cols = cols
+  p.rows = rows
+  binW = Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10
+  binD = Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10
 
   // Wall / floor sanity relative to the bin
   const maxWall = Math.max(LIMITS.wall[0], Math.min(LIMITS.wall[1], Math.min(binW, binD) / 2 - 6))
@@ -144,6 +168,20 @@ export function normalizeParams(raw = {}) {
     notes.push('Drawer height is very low; bins reduced to the minimum printable height.')
   }
   p.binH = binH
+  // Height warning: a bin taller than the Z bed can't be printed in one piece.
+  p.bedFit = {
+    ok: binW <= p.bedX && binD <= p.bedY && binH <= p.bedZ,
+    binW,
+    binD,
+    binH,
+    bedX: p.bedX,
+    bedY: p.bedY,
+    bedZ: p.bedZ,
+  }
+  if (binH > p.bedZ) {
+    p.bedFit.ok = false
+    notes.push(`Bins are ${binH} mm tall but your print bed is only ${p.bedZ} mm; reduce drawer height or use Pro row stepping.`)
+  }
 
   // Divider counts limited so compartments stay printable
   const innerW = binW - 2 * p.wall

@@ -134,6 +134,34 @@
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="group">
+          <div class="group-head">
+            <h3 class="group-title">Printer bed</h3>
+            <span class="group-hint">Grid auto-fits every bin</span>
+          </div>
+          <label class="field">
+            <span class="field-label" for="bedPreset">Common printer</span>
+            <select id="bedPreset" class="input-wrap" aria-label="Common printer bed preset"></select>
+          </label>
+          <div class="grid-3">
+            <label class="field">
+              <span class="field-label">Bed X</span>
+              <span class="input-wrap"><input id="bedX" type="number" inputmode="decimal" min="150" max="600" step="1" value="220" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Bed Y</span>
+              <span class="input-wrap"><input id="bedY" type="number" inputmode="decimal" min="150" max="600" step="1" value="220" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+            <label class="field">
+              <span class="field-label">Bed Z</span>
+              <span class="input-wrap"><input id="bedZ" type="number" inputmode="decimal" min="100" max="600" step="1" value="250" autocomplete="off"><span class="unit">mm</span></span>
+            </label>
+          </div>
+          <p class="field-note" id="bedFitNote" hidden></p>
+        </div>
+
           <div class="slider-field">
             <div class="slider-head">
               <label class="field-label" for="gap">Gap between bins</label>
