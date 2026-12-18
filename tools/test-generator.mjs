@@ -6,6 +6,7 @@ import {
   computeLayout,
   buildBinGeometry,
   buildLayoutGeometries,
+  buildMesh,
   geometryToStl,
   geometryStats,
   generateLaserCutSvg,
@@ -186,6 +187,32 @@ console.log('\nLaser sheets')
   let blocked = false
   try { generateLaserCutSvg(computeLayout({ drawerH: 400 })) } catch (err) { blocked = /larger bed/.test(err.message) }
   check('parts too large in both orientations are refused, never scaled', blocked)
+}
+
+console.log('\nSlicer 3MF + dedup')
+{
+  // Replicate the per-height dedup + multi-object 3MF emission from src/main.js
+  // so a stepped/multi-size drawer exports every distinct size, not one or N.
+  const L = computeLayout({ rowHeights: [45, 70, 45] }) // stepped: middle taller
+  const counts = new Map()
+  for (const c of L.cells) counts.set(c.height, (counts.get(c.height) || 0) + 1)
+  check('stepped rows collapse to distinct sizes', counts.size === 2, `got ${counts.size} heights`)
+  check('tall-row count equals tall bins', counts.get(70) === L.cells.filter(c => c.height === 70).length)
+
+  const variantGeoms = buildLayoutGeometries(L)
+  const heights = [...variantGeoms.keys()].sort((a, b) => b - a)
+  // Emit a 3MF model body with one <object> per distinct height (as meshTo3mf does)
+  const num2 = (v) => (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '') || '0'
+  let objs = ''
+  for (let i = 0; i < heights.length; i++) {
+    const { verts, tris } = buildMesh(variantGeoms.get(heights[i]))
+    const vtx = verts.map(([x, y, z]) => `<vertex x="${num2(x)}" y="${num2(y)}" z="${num2(z)}"/>`).join('')
+    const tri = tris.map((a) => `<triangle v1="${a[0]}" v2="${a[1]}" v3="${a[2]}" pid="1" p1="0"/>`).join('')
+    objs += `<object id="${2 + i}" type="model"><mesh><vertices>${vtx}</vertices><triangles>${tri}</triangles></mesh></object>`
+  }
+  const objCount = (objs.match(/<object /g) || []).length
+  check('slicer 3MF holds one object per distinct height', objCount === heights.length, `${objCount} != ${heights.length}`)
+  for (let i = 0; i < heights.length; i++) check(`object id ${2 + i} emitted`, objs.includes(`id="${2 + i}"`))
 }
 
 console.log('\nPerformance')

@@ -525,6 +525,11 @@ function downloadBlob(blob, filename) {
 function readmeText(L) {
   const p = L.params
   const heights = L.variantHeights
+  // Count how many bins of each size are needed, so the file list matches the
+  // deduped ZIP (one STL per distinct size + quantity to print).
+  const perHeight = new Map()
+  for (const c of L.cells) perHeight.set(c.height, (perHeight.get(c.height) || 0) + 1)
+  const distinctH = [...perHeight.keys()].sort((a, b) => b - a)
   const lines = [
     'PrintFit — DrawerFit',
     '====================',
@@ -538,11 +543,12 @@ function readmeText(L) {
     `Wall ${f1(p.wall)} mm · floor ${f1(p.floor)} mm · corner radius ${f1(p.cornerRadius)} mm`,
     `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'}`,
     '',
-    `Files (${L.cells.length})`,
+    `Files (${distinctH.length} distinct STL, ${L.cells.length} total bins)`,
     '-------',
   ]
-  for (const c of L.cells) {
-    lines.push(`- ${binFilename(L, c.height, c.row, c.col)}`)
+  for (const h of distinctH) {
+    const n = perHeight.get(h)
+    lines.push(`- ${binFilename(L, h).replace(/\.stl$/i, '')}${n > 1 ? `-x${n}.stl (print ×${n})` : '.stl'}`)
   }
   lines.push(
     '',
@@ -567,32 +573,46 @@ function binFilename(L, height, row, col) {
 }
 
 /*
- * Build a valid 3MF package (ZIP) from a geom3. Bambu Studio's native import
- * format is 3MF, so this gives Pro users a file that opens directly in Bambu
- * Studio. Uses the same watertight mesh the STL path uses.
+ * Build a valid multi-object 3MF package (ZIP) from a set of geom3, one object
+ * per distinct bin size. Bambu Studio's native import format is 3MF, so this
+ * gives Pro users a file that opens all bins directly in Bambu Studio. Uses the
+ * same watertight mesh the STL path uses. `items` is an ordered array of
+ * { geom, color? } — pass the distinct variants so a stepped/multi-size drawer
+ * exports every shape, not just the tallest one.
  */
-function meshTo3mf(geom) {
-  const { verts, tris } = buildMesh(geom)
+function meshTo3mf(items) {
+  if (!Array.isArray(items)) items = [{ geom: items }]
   const num = (v) => {
     // 3MF needs plain decimal numbers (no exponent notation); keep 3 decimals.
     const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '')
     return s || '0'
   }
-  let vertsXml = ''
-  for (const [x, y, z] of verts) {
-    vertsXml += `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`
+  let objsXml = ''
+  let buildXml = ''
+  for (let i = 0; i < items.length; i++) {
+    const { verts, tris } = buildMesh(items[i].geom)
+    if (!verts || !verts.length) continue
+    const oid = 2 + i // resources start the material at id 1, objects at 2+
+    let vertsXml = ''
+    for (const [x, y, z] of verts) {
+      vertsXml += `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`
+    }
+    let trisXml = ''
+    for (const [a, b, c] of tris) {
+      trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
+    }
+    objsXml += `<object id="${oid}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
+    buildXml += `<item objectid="${oid}"/>`
   }
-  let trisXml = ''
-  for (const [a, b, c] of tris) {
-    trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
+  if (!buildXml) {
+    return new Uint8Array(0)
   }
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
 <resources>
 <basematerials id="1"><base name="PETG" displaycolor="#3198CEFF"/></basematerials>
-<object id="2" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>
-</resources>
-<build><item objectid="2"/></build>
+${objsXml}</resources>
+<build>${buildXml}</build>
 </model>`
   const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -628,17 +648,23 @@ function openInSlicer(slicer) {
   if (!current) return
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => b - a)
-  const h = heights[0] // tallest variant (or the only one)
-  const geom = current.variantGeoms?.get(h) || null
-  if (!geom) {
+  // Every distinct bin size, so a stepped/multi-size drawer opens as the full
+  // collection in the slicer instead of only the tallest bin.
+  const geoms = heights.map((h) => current.variantGeoms?.get(h)).filter(Boolean)
+  if (!geoms.length) {
     showToast('Slicer export needs a generated model. Try again.')
     return
   }
-  const zip = meshTo3mf(geom)
-  const name = `${binFilename(L, h).replace(/\.stl$/i, '')}.${meta.ext}`
+  const zip = meshTo3mf(geoms.map((geom) => ({ geom })))
+  if (!zip.length) {
+    showToast('Slicer export failed to build. Try again.')
+    return
+  }
+  const numVariants = geoms.length
+  const name = `${binFilename(L, heights[0]).replace(/\.stl$/i, '')}-${numVariants === 1 ? 'single' : numVariants + 'sizes'}.${meta.ext}`
   downloadBlob(new Blob([zip], { type: 'model/3mf' }), name)
   track('ev_drawer_open_' + slicer)
-  showToast(meta.toast)
+  showToast(numVariants > 1 ? `${meta.label} 3MF ready — all ${numVariants} bin sizes included.` : meta.toast)
   closeSlicerMenu()
 }
 
@@ -686,15 +712,22 @@ function downloadAll() {
   const { L, buffers } = current
   if (L.count === 1) return downloadSingle()
   const files = {}
-  for (const c of L.cells) {
-    files[binFilename(L, c.height, c.row, c.col)] = new Uint8Array(buffers.get(c.height))
+  // One STL per distinct bin size (multi-shape collections collapse), with a
+  // count beside each so you know how many of each to print. Reading a single
+  // container of N identical tall bins is wasteful and redundant otherwise.
+  const perHeight = new Map()
+  for (const c of L.cells) perHeight.set(c.height, (perHeight.get(c.height) || 0) + 1)
+  const heights = [...perHeight.keys()].sort((a, b) => b - a)
+  for (const h of heights) {
+    const n = perHeight.get(h)
+    files[binFilename(L, h).replace(/\.stl$/i, '') + (n > 1 ? `-x${n}.stl` : '.stl')] = new Uint8Array(buffers.get(h))
   }
   files['README.txt'] = strToU8(readmeText(L))
   const zipped = zipSync(files, { level: 3 })
   const zipName = `printfit-drawerfit-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
   downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
   track('ev_drawer_zip')
-  showToast(`ZIP downloaded — ${L.count} STL files + print guide.`)
+  showToast(`ZIP downloaded — ${heights.length} distinct STL${heights.length === 1 ? '' : 's'} + print guide.`)
 }
 
 // One plan for preview and export. runUpdate replaces current on any layout edit.
