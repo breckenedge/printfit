@@ -2,3 +2,7 @@ node_modules/
 business/private/
 .DS_Store
 *.log
+
+# agent git worktrees (nested checkouts from printfit agents)
+printfit-wt-*/
+
