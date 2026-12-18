@@ -13,6 +13,23 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   await page.setViewport({ width: 1280, height: 960 })
   await page.goto(process.env.BASE_URL || 'http://localhost:4173/')
+  // Intercept the click locally so QA never opens a mail client or increments production counters.
+  const checkEmail = async subject => {
+    const result = await page.evaluate(() => {
+      const link = document.querySelector('#btnPOD')
+      const events = []
+      const track = window.__pfTrack
+      window.__pfTrack = key => events.push(key)
+      link.addEventListener('click', event => event.preventDefault(), { once: true })
+      link.click()
+      window.__pfTrack = track
+      return [link.href, events, !!document.querySelector('#podSignup')]
+    })
+    const href = new URL(result[0])
+    assert.equal(href.protocol + href.pathname, 'mailto:support@printfit.app')
+    assert.equal(href.searchParams.get('subject'), 'PrintFit request - ' + subject)
+    assert.deepEqual(result.slice(1), [['ev_pod_email_click'], false])
+  }
   const visible = selector => page.$eval(selector, el => !!el.getClientRects().length)
   const click = selector => page.click(selector)
   const input = async (selector, value) => {
@@ -27,6 +44,7 @@ try {
   assert(await visible('#printBedGroup'))
   assert(!await visible('#btnLaserCut'))
   const printer = () => page.$eval('#bedPreset', el => el.value)
+  await checkEmail('DrawerFit 3D printing')
   assert.equal(await printer(), 'p2s')
   assert(await page.evaluate(() => {
     const { L, stats } = window.__printfit.current
@@ -49,6 +67,7 @@ try {
   assert.equal(await printer(), 'custom')
   await input('#wall', 2)
   await click('#modeLaser')
+  await checkEmail('DrawerFit laser cutting')
   assert(await visible('#laserPreview svg'))
   for (const id of ['wall', 'floor', 'cornerRadius', 'printBedGroup', 'btnDownloadAll', 'btnDownloadOne', 'slicerDropdown']) {
     assert(!await visible('#' + id), id)
@@ -141,6 +160,7 @@ try {
   assert(await visible('#laserPreview svg'))
   await page.goto(new URL('skadisfit/', process.env.BASE_URL || 'http://localhost:4173/').href)
   await page.waitForFunction(() => document.querySelector('#stFilSub')?.textContent.includes('PETG'))
+  await checkEmail('SkådisFit 3D printing')
   assert.deepEqual(errors, [])
   console.log('Mode switching, fit, units, SVG ZIP, reload and mobile checks passed')
 } finally {

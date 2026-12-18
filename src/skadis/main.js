@@ -90,62 +90,6 @@ function showToast(msg, ms = 3200) {
   }, ms)
 }
 
-/* ---------------------- print-on-demand (false door) ---------------------- */
-
-const POD_KEY = 'printfit:podInterest:v2'
-
-function openPOD() {
-  const modal = $('#podModal')
-  if (!modal) return
-  track('ev_pod_modal')
-  if (hasPODInterest()) {
-    $('#podForm').hidden = true
-    $('#podDone').hidden = false
-  } else {
-    $('#podForm').hidden = false
-    $('#podDone').hidden = true
-    $('#podMsg').textContent = ''
-    setTimeout(() => $('#podEmail')?.focus(), 50)
-  }
-  if (typeof modal.showModal === 'function') {
-    if (!modal.open) modal.showModal()
-  } else {
-    modal.setAttribute('open', '')
-  }
-}
-
-function closePOD() {
-  const modal = $('#podModal')
-  if (!modal) return
-  if (modal.open) modal.close()
-  else modal.removeAttribute('open')
-}
-
-function hasPODInterest() {
-  try { return !!localStorage.getItem(POD_KEY) } catch { return false }
-}
-
-function onPodSignup(e) {
-  e.preventDefault()
-  const input = $('#podEmail')
-  const msg = $('#podMsg')
-  const email = (input.value || '').trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    msg.textContent = 'Please enter a valid email address.'
-    msg.className = 'pod-msg is-error'
-    input.focus()
-    return
-  }
-  const interests = []
-  if ($('#podInterest3d')?.checked) interests.push('3d')
-  if ($('#podInterestLaser')?.checked) interests.push('laser')
-  try { localStorage.setItem(POD_KEY, JSON.stringify({ email, at: Date.now(), interests })) } catch { /* storage unavailable */ }
-  track(interests.includes('laser') ? 'ev_pod_interest_laser' : 'ev_pod_interest')
-  $('#podForm').hidden = true
-  $('#podDone').hidden = false
-  showToast("You're on the list — we'll email you at launch.")
-}
-
 function currentQuery() {
   const q = new URLSearchParams()
   if (state.type === 'bucket') {
@@ -463,13 +407,7 @@ export function init() {
   })
   $('#btnDownload').addEventListener('click', downloadStl)
   $('#btnCopyLink').addEventListener('click', copyLink)
-  $('#btnPOD')?.addEventListener('click', openPOD)
-  $('#podClose')?.addEventListener('click', closePOD)
-  $('#podDoneClose')?.addEventListener('click', closePOD)
-  $('#podModal')?.addEventListener('click', (e) => {
-    if (e.target === $('#podModal')) closePOD()
-  })
-  $('#podSignup')?.addEventListener('submit', onPodSignup)
+  $('#btnPOD').addEventListener('click', () => track('ev_pod_email_click'))
   $('#viewReset').addEventListener('click', () => viewer && viewer.available && viewer.fitView())
   $('#year').textContent = String(new Date().getFullYear())
 

@@ -1221,21 +1221,6 @@ body:not([data-mode="laser"]) .canvas-wrap.no-webgl .canvas-hint {
 .actions-secondary .btn-outline {
   background: #fff;
 }
-.actions-pod {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.actions-pod-tag {
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: #a15c09;
-  background: #fef3c7;
-  border-radius: 999px;
-  padding: 2px 7px;
-}
 .slicer-drop {
   position: relative;
   flex: 0 1 auto;
@@ -1789,88 +1774,6 @@ dialog.modal[open] {
   display: none;
 }
 .lic-msg.is-ok {
-  color: #047857;
-}
-.pod-form {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.pod-row {
-  display: flex;
-  gap: 8px;
-}
-.pod-row input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--field);
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink);
-  outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.pod-row input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(242, 106, 27, 0.14);
-  background: #fff;
-}
-.pod-row .btn {
-  flex: none;
-  height: 40px;
-  padding: 0 16px;
-}
-.pod-interests {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 8px 0 14px;
-}
-.pod-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--field);
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: var(--ink);
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-.pod-option:hover {
-  border-color: var(--accent);
-}
-.pod-option input {
-  flex: none;
-  accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
-}
-@media (max-width: 520px) {
-  .pod-interests {
-    grid-template-columns: 1fr;
-  }
-}
-.pod-msg {
-  margin: 7px 0 0;
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--ink-2);
-}
-.pod-msg:empty {
-  display: none;
-}
-.pod-msg.is-error {
-  color: #b91c1c;
-}
-.pod-msg.is-ok {
   color: #047857;
 }
 .pro-active-card {

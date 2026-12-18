@@ -930,85 +930,6 @@ function closeProModal() {
   else modal.removeAttribute('open')
 }
 
-/* ---------------------- print-on-demand (false door) ---------------------- */
-
-const POD_KEY = 'printfit:podInterest:v2'
-
-function openPOD() {
-  const modal = $('#podModal')
-  if (!modal) return
-  track('ev_pod_modal')
-  if (hasPODInterest()) {
-    $('#podForm').hidden = true
-    $('#podDone').hidden = false
-  } else {
-    $('#podForm').hidden = false
-    $('#podDone').hidden = true
-    $('#podMsg').textContent = ''
-    setTimeout(() => $('#podEmail')?.focus(), 50)
-  }
-  if (typeof modal.showModal === 'function') {
-    if (!modal.open) modal.showModal()
-  } else {
-    modal.setAttribute('open', '')
-  }
-}
-
-function closePOD() {
-  const modal = $('#podModal')
-  if (!modal) return
-  if (modal.open) modal.close()
-  else modal.removeAttribute('open')
-}
-
-function hasPODInterest() {
-  try { return !!localStorage.getItem(POD_KEY) } catch { return false }
-}
-
-function onPodSignup(e) {
-  e.preventDefault()
-  const input = $('#podEmail')
-  const msg = $('#podMsg')
-  const email = (input.value || '').trim()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    msg.textContent = 'Please enter a valid email address.'
-    msg.className = 'pod-msg is-error'
-    input.focus()
-    return
-  }
-  const interests = []
-  if ($('#podInterest3d')?.checked) interests.push('3d')
-  if ($('#podInterestLaser')?.checked) interests.push('laser')
-  // Painted-door metrics: fire ONE event per interest selected (not a collapse),
-  // plus a combined any-submit event, and store the referring channel so you can
-  // segment demand by launch source / ad campaign.
-  if (interests.includes('3d')) track('ev_pod_interest_3d')
-  if (interests.includes('laser')) track('ev_pod_interest_laser')
-  track('ev_pod_interest')
-  const lead = {
-    email,
-    at: Date.now(),
-    interests,
-    source: utmSource(),
-  }
-  try { localStorage.setItem(POD_KEY, JSON.stringify(lead)) } catch { /* storage unavailable */ }
-  $('#podForm').hidden = true
-  $('#podDone').hidden = false
-  showToast("You're on the list — we'll email you at launch.")
-}
-
-// Which launch channel drove this visitor (for segmenting painted-door demand).
-function utmSource() {
-  try {
-    const s = new URLSearchParams(location.search)
-    const src = s.get('utm_source')
-    const cmp = s.get('utm_campaign')
-    return (src ? src + (cmp ? ':' + cmp : '') : (cmp || 'direct'))
-  } catch {
-    return 'direct'
-  }
-}
-
 function refreshBuyUI() {
   const buy = $('#buyBtn')
   const note = $('#buyNote')
@@ -1226,13 +1147,7 @@ function bindControls() {
   $('#proModal').addEventListener('click', (e) => {
     if (e.target === $('#proModal')) closeProModal()
   })
-  $('#btnPOD').addEventListener('click', openPOD)
-  $('#podClose').addEventListener('click', closePOD)
-  $('#podDoneClose').addEventListener('click', closePOD)
-  $('#podModal').addEventListener('click', (e) => {
-    if (e.target === $('#podModal')) closePOD()
-  })
-  $('#podSignup').addEventListener('submit', onPodSignup)
+  $('#btnPOD').addEventListener('click', () => track('ev_pod_email_click'))
   $('#licForm').addEventListener('submit', onLicenseSubmit)
   $('#proRemove').addEventListener('click', removeLicense)
 
@@ -1348,6 +1263,8 @@ function setMode(mode) {
   if (document.body.dataset.mode === mode) return
   const laser = mode === 'laser'
   $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
+  const subject = `PrintFit request - DrawerFit ${laser ? 'laser cutting' : '3D printing'}`
+  $('#btnPOD').href = 'mailto:support@printfit.app?subject=' + encodeURIComponent(subject)
   ui.mode = mode
   ui.view = laser ? 'sheets' : 'iso'
   document.body.dataset.mode = mode
