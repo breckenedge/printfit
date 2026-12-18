@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-IGW5I23A.js" as="script">
+  <link rel="preload" href="assets/app-2EAYUMIQ.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -57,6 +57,10 @@
         <a href="#how" class="toplink">How it works</a>
         <a href="#faq" class="toplink">FAQ</a>
         <a href="https://github.com/breckenedge/printfit" class="toplink" data-repo-link target="_blank" rel="noopener">GitHub</a>
+        <div class="units-toggle" role="group" aria-label="Units">
+          <button type="button" class="units-btn is-active" id="unitMetric" aria-pressed="true">mm</button>
+          <button type="button" class="units-btn" id="unitImperial" aria-pressed="false">in</button>
+        </div>
         <div class="mode-toggle" role="group" aria-label="Output mode">
           <button type="button" class="mode-toggle-btn is-active" id="modePrint" aria-pressed="true">3D&nbsp;print</button>
           <button type="button" class="mode-toggle-btn" id="modeLaser" aria-pressed="false">Laser&nbsp;cut</button>
@@ -85,7 +89,7 @@
       <aside class="controls" aria-label="Generator settings">
         <div class="controls-head">
           <h2 class="controls-title">Configure your bins</h2>
-          <span class="units-note">all units in mm</span>
+          <span class="units-note" id="unitsNote">all units in mm</span>
         </div>
 
         <div class="presets-block">
@@ -625,6 +629,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-IGW5I23A.js"></script>
+  <script type="module" src="assets/app-2EAYUMIQ.js"></script>
 </body>
 </html>

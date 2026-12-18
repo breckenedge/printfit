@@ -24,6 +24,39 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const trimNum = (v) => String(Math.round(v * 10) / 10)
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1)
 
+/* ------------------------------- units ------------------------------- */
+// Geometry, exports and file bytes stay in millimetres (slicers and lasers
+// work in mm). The unit toggle only converts what is shown and typed in the
+// controls; internal state is always mm so a view switch never corrupts a model.
+const MM_PER_IN = 25.4
+const UNITS_KEY = 'printfit:units'
+let units = 'metric' // 'metric' | 'imperial'
+const isImperial = () => units === 'imperial'
+const unitSuffix = () => (isImperial() ? 'in' : 'mm')
+// mm -> display value
+const mmToU = (v) => (isImperial() ? v / MM_PER_IN : v)
+// display value -> mm
+const uToMm = (v) => (isImperial() ? v * MM_PER_IN : v)
+// format a display value with a sensible number of decimals
+function fmtU(mm) {
+  const v = mmToU(mm)
+  return isImperial() ? (Math.round(v * 100) / 100).toFixed(2) : f1(v)
+}
+// format a min/max/step constraint: imperial needs enough decimals that a small
+// step (e.g. 0.1 mm -> 0.004 in) does not round to zero and break an input.
+function fmtConstraint(mm) {
+  return isImperial() ? String(Math.round(mmToU(mm) * 1000) / 1000) : trimNum(mm)
+}
+function loadUnits() {
+  try {
+    const s = localStorage.getItem(UNITS_KEY)
+    if (s === 'imperial' || s === 'metric') units = s
+  } catch { /* storage unavailable */ }
+}
+function saveUnits() {
+  try { localStorage.setItem(UNITS_KEY, units) } catch { /* storage unavailable */ }
+}
+
 const STATE_KEY = 'printfit:state:v1'
 const track = (name) => {
   try {
@@ -214,11 +247,12 @@ function renderStats(L, stats) {
   const heights = L.variantHeights
   const stepped = heights.length > 1
 
+  const sfx = unitSuffix()
   if (stepped) {
-    $('#statEachVal').textContent = `${f1(L.binW)} × ${f1(L.binD)} mm`
-    $('#statEachSub').textContent = `Heights ${L.rowHeights.map(f1).join(' / ')} mm, front → back`
+    $('#statEachVal').textContent = `${fmtU(L.binW)} × ${fmtU(L.binD)} ${sfx}`
+    $('#statEachSub').textContent = `Heights ${L.rowHeights.map(fmtU).join(' / ')} ${sfx}, front → back`
   } else {
-    $('#statEachVal').textContent = `${f1(L.binW)} × ${f1(L.binD)} × ${f1(heights[0])} mm`
+    $('#statEachVal').textContent = `${fmtU(L.binW)} × ${fmtU(L.binD)} × ${fmtU(heights[0])} ${sfx}`
     $('#statEachSub').textContent = 'W × D × H, sized to your drawer'
   }
   $('#statBinsVal').textContent = String(L.count)
@@ -233,7 +267,7 @@ function renderStats(L, stats) {
 
   $('#statFillVal').textContent = `${(L.fill * 100).toFixed(1)}%`
   const slack = Math.min(L.slackW, L.slackD)
-  $('#statFillSub').textContent = slack > 0.05 ? `${f1(slack)} mm spare in the grid` : 'bins fill the drawer exactly'
+  $('#statFillSub').textContent = slack > 0.05 ? `${fmtU(slack)} ${unitSuffix()} spare in the grid` : 'bins fill the drawer exactly'
 
   const allLabel = $('#downloadAllLabel')
   const allSub = $('#downloadAllSub')
@@ -272,9 +306,10 @@ function renderBedFitNote(L) {
   if (fit && !fit.ok) {
     host.hidden = false
     const bits = []
-    if (fit.binW > fit.bedX) bits.push(`${f1(fit.binW)} mm wide > ${fit.bedX} mm bed`)
-    if (fit.binD > fit.bedY) bits.push(`${f1(fit.binD)} mm deep > ${fit.bedY} mm bed`)
-    if (fit.binH > fit.bedZ) bits.push(`${f1(fit.binH)} mm tall > ${fit.bedZ} mm Z bed`)
+    const sfx = unitSuffix()
+    if (fit.binW > fit.bedX) bits.push(`${fmtU(fit.binW)} ${sfx} wide > ${fmtU(fit.bedX)} ${sfx} bed`)
+    if (fit.binD > fit.bedY) bits.push(`${fmtU(fit.binD)} ${sfx} deep > ${fmtU(fit.bedY)} ${sfx} bed`)
+    if (fit.binH > fit.bedZ) bits.push(`${fmtU(fit.binH)} ${sfx} tall > ${fmtU(fit.bedZ)} ${sfx} Z bed`)
     host.textContent = bits.length ? `Bins won't fit on this printer: ${bits.join(' · ')}.` : ''
     host.hidden = bits.length === 0
   } else {
@@ -293,7 +328,7 @@ function renderBedPresets() {
   for (const b of BED_PRESETS) {
     const opt = document.createElement('option')
     opt.value = b.id
-    opt.textContent = `${b.name} · ${b.x}×${b.y}×${b.z} mm`
+    opt.textContent = `${b.name} · ${fmtU(b.x)}×${fmtU(b.y)}×${fmtU(b.z)} ${unitSuffix()}`
     opt.selected = match === b
     sel.appendChild(opt)
   }
@@ -344,7 +379,7 @@ function bindNumber(id, key, { refit = false } = {}) {
   el.addEventListener('input', () => {
     const v = parseFloat(el.value)
     if (!Number.isFinite(v)) return
-    state[key] = v
+    state[key] = uToMm(v) // typed value is in the displayed unit; state stays mm
     markCustom()
     scheduleUpdate(refit)
   })
@@ -352,7 +387,7 @@ function bindNumber(id, key, { refit = false } = {}) {
     const p = normalizeParams(effectiveRaw()).params
     state[key] = p[key]
     markCustom()
-    el.value = trimNum(p[key])
+    el.value = fmtU(p[key])
     scheduleUpdate(refit)
   })
 }
@@ -395,7 +430,7 @@ function onRowHeightInput() {
   const p = normalizeParams(effectiveRaw()).params
   state.rowHeights = inputs.map((inp) => {
     const v = parseFloat(inp.value)
-    return Number.isFinite(v) ? v : p.binH
+    return Number.isFinite(v) ? uToMm(v) : p.binH
   })
   markCustom()
   scheduleUpdate(false)
@@ -422,7 +457,7 @@ function renderRowHeightsEditor(p) {
           : `Row ${i + 1}${i === 0 ? ' (front)' : i === p.rows - 1 ? ' (back)' : ''}`
       const field = document.createElement('label')
       field.className = 'rh-field'
-      field.innerHTML = `<span>${label}</span><span class="input-wrap sm"><input type="number" inputmode="decimal" step="0.5" data-rh="${i}" aria-label="${label} height"><span class="unit">mm</span></span>`
+      field.innerHTML = `<span>${label}</span><span class="input-wrap sm"><input type="number" inputmode="decimal" step="0.5" data-rh="${i}" aria-label="${label} height"><span class="unit">${unitSuffix()}</span></span>`
       host.appendChild(field)
     }
     $$('#rowHeightsEditor input').forEach((inp) => {
@@ -435,8 +470,83 @@ function renderRowHeightsEditor(p) {
     if (inp === document.activeElement) return
     const i = +inp.dataset.rh
     const v = arr && arr[i] != null ? arr[i] : p.binH
-    inp.value = trimNum(v)
+    inp.value = fmtU(v)
   })
+}
+
+// mm min/max/step per numeric input, captured from the HTML once (it is authored
+// in mm) so values and constraints can be shown in the chosen unit and restored.
+const NUM_MM = { GAP: null }
+function captureMmConstraints() {
+  for (const id of Object.keys(NUM_BINDINGS)) {
+    const el = document.getElementById(id)
+    if (!el) return // not ready yet
+    NUM_MM[id] = {
+      min: parseFloat(el.min),
+      max: parseFloat(el.max),
+      step: parseFloat(el.step) || 1,
+    }
+  }
+  const gapEl = $('#gap')
+  if (gapEl) NUM_MM.GAP = { min: parseFloat(gapEl.min), max: parseFloat(gapEl.max), step: parseFloat(gapEl.step) || 1, fixed: gapEl.dataset.fixed }
+}
+
+function applyUnits() {
+  const p = normalizeParams(effectiveRaw()).params
+  const suffix = unitSuffix()
+
+  // Numeric inputs: values, constraints and the visible mm/in suffix.
+  for (const [id, key] of Object.entries(NUM_BINDINGS)) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    if (NUM_MM[id]) {
+      el.min = fmtConstraint(NUM_MM[id].min)
+      el.max = fmtConstraint(NUM_MM[id].max)
+      el.step = fmtConstraint(NUM_MM[id].step)
+    }
+    el.value = fmtU(p[key])
+    const unitSpan = el.parentElement && el.parentElement.querySelector('.unit')
+    if (unitSpan) unitSpan.textContent = suffix
+  }
+
+  // Gap range slider + its suffix and live readout. Constraints are shown in the
+  // chosen unit too, or a small-inches value would clamp to the mm minimum (e.g.
+  // 0.06in clamps to the 0.4 mm minimum) and silently change the layout.
+  const gapEl = $('#gap')
+  if (gapEl) {
+    if (NUM_MM.GAP) {
+      gapEl.min = fmtConstraint(NUM_MM.GAP.min)
+      gapEl.max = fmtConstraint(NUM_MM.GAP.max)
+      gapEl.step = fmtConstraint(NUM_MM.GAP.step)
+    }
+    gapEl.value = String(Math.round(mmToU(p.gap) * 100) / 100)
+  }
+  $('#gapOut').textContent = `${fmtU(p.gap)} ${unitSuffix()}`
+
+  // Row-height editor inputs (values + suffixes).
+  renderRowHeightsEditor(p)
+
+  // Header note + bed presets re-render in the chosen unit.
+  const note = $('#unitsNote')
+  if (note) note.textContent = `all units in ${suffix}`
+  renderBedPresets()
+
+  // Switch button active states.
+  const mBtn = $('#unitMetric')
+  const iBtn = $('#unitImperial')
+  if (mBtn) mBtn.classList.toggle('is-active', !isImperial())
+  if (iBtn) iBtn.classList.toggle('is-active', isImperial())
+  if (mBtn) mBtn.setAttribute('aria-pressed', String(!isImperial()))
+  if (iBtn) iBtn.setAttribute('aria-pressed', String(isImperial()))
+}
+
+function setUnit(mode) {
+  if (mode !== 'metric' && mode !== 'imperial') return
+  if (units === mode) return
+  units = mode
+  saveUnits()
+  applyUnits()
+  scheduleUpdate(false)
 }
 
 function syncInputs({ force = false } = {}) {
@@ -446,12 +556,12 @@ function syncInputs({ force = false } = {}) {
     const el = document.getElementById(id)
     if (!el) continue
     if (!force && el === document.activeElement) continue
-    el.value = trimNum(p[key])
+    el.value = fmtU(p[key])
   }
 
   const gapEl = $('#gap')
-  if (force || gapEl !== document.activeElement) gapEl.value = String(p.gap)
-  $('#gapOut').textContent = `${p.gap.toFixed(1)} mm`
+  if (force || gapEl !== document.activeElement) gapEl.value = String(Math.round(mmToU(p.gap) * 100) / 100)
+  $('#gapOut').textContent = `${fmtU(p.gap)} ${unitSuffix()}`
 
   setStepper('cols', p.cols, 1, p.maxCols)
   setStepper('rows', p.rows, 1, p.maxRows)
@@ -543,10 +653,10 @@ function readmeText(L) {
     '',
     'Settings',
     '--------',
-    `Drawer inside: ${f1(p.drawerW)} × ${f1(p.drawerD)} × ${f1(p.drawerH)} mm`,
-    `Grid: ${p.cols} columns × ${p.rows} rows · gap ${f1(p.gap)} mm · outer margin ${f1(p.margin)} mm`,
-    `Each bin: ${f1(L.binW)} × ${f1(L.binD)} mm, ${heights.length > 1 ? 'row heights ' + L.rowHeights.map(f1).join(' / ') + ' mm (front to back)' : f1(L.binH) + ' mm tall'}`,
-    `Wall ${f1(p.wall)} mm · floor ${f1(p.floor)} mm · corner radius ${f1(p.cornerRadius)} mm`,
+    `Drawer inside: ${fmtU(p.drawerW)} × ${fmtU(p.drawerD)} × ${fmtU(p.drawerH)} ${unitSuffix()}`,
+    `Grid: ${p.cols} columns × ${p.rows} rows · gap ${fmtU(p.gap)} ${unitSuffix()} · outer margin ${fmtU(p.margin)} ${unitSuffix()}`,
+    `Each bin: ${fmtU(L.binW)} × ${fmtU(L.binD)} ${unitSuffix()}, ${heights.length > 1 ? 'row heights ' + L.rowHeights.map(fmtU).join(' / ') + ' ' + unitSuffix() + ' (front to back)' : fmtU(L.binH) + ' ' + unitSuffix() + ' tall'}`,
+    `Wall ${fmtU(p.wall)} ${unitSuffix()} · floor ${fmtU(p.floor)} ${unitSuffix()} · corner radius ${fmtU(p.cornerRadius)} ${unitSuffix()}`, 
     `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'}`,
     '',
     `Files (${distinctH.length} distinct STL, ${L.cells.length} total bins)`,
@@ -710,7 +820,7 @@ function downloadSingle() {
   const blob = new Blob([buffers.get(h)], { type: 'model/stl' })
   downloadBlob(blob, binFilename(L, h))
   track('ev_drawer_single')
-  showToast(`STL downloaded — ${f1(L.binW)} × ${f1(L.binD)} × ${f1(h)} mm.`)
+  showToast(`STL downloaded — ${fmtU(L.binW)} × ${fmtU(L.binD)} × ${fmtU(h)} ${unitSuffix()}.`)
 }
 
 function downloadAll() {
@@ -766,11 +876,11 @@ function downloadLaserCut() {
     }
   })
   files['README.txt'] = strToU8([
-    'DrawerFit laser plan | millimetres',
-    `Drawer: ${p.drawerW} x ${p.drawerD} x ${p.drawerH}. Laser sheet: ${p.laserSheetX} x ${p.laserSheetY}.`,
+    `DrawerFit laser plan | units: ${unitSuffix()}`,
+    `Drawer: ${fmtU(p.drawerW)} x ${fmtU(p.drawerD)} x ${fmtU(p.drawerH)} ${unitSuffix()}. Laser sheet: ${fmtU(p.laserSheetX)} x ${fmtU(p.laserSheetY)} ${unitSuffix()}.`,
     `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
-    `Each ${L.binW} x ${L.binD}. Heights front to back: ${L.rowHeights.join(', ')}. Gap ${p.gap}, margin ${p.margin}.`,
-    `Walls and dividers: ${p.wall} mm stock. Floors: ${p.floor} mm stock. Check actual thickness.`,
+    `Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`,
+    `Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`, 
     'Square wall joints; floor corner relief limited to half the wall thickness.',
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
@@ -1029,7 +1139,9 @@ function bindControls() {
 
   const gapEl = $('#gap')
   gapEl.addEventListener('input', () => {
-    state.gap = parseFloat(gapEl.value)
+    const v = parseFloat(gapEl.value)
+    if (!Number.isFinite(v)) return
+    state.gap = uToMm(v)
     markCustom()
     scheduleUpdate(false)
   })
@@ -1112,6 +1224,12 @@ function bindControls() {
   if (modePrint) modePrint.addEventListener('click', () => setMode('print'))
   if (modeLaser) modeLaser.addEventListener('click', () => setMode('laser'))
 
+  // Unit toggle (metric mm vs imperial in).
+  const unitMetric = $('#unitMetric')
+  const unitImperial = $('#unitImperial')
+  if (unitMetric) unitMetric.addEventListener('click', () => setUnit('metric'))
+  if (unitImperial) unitImperial.addEventListener('click', () => setUnit('imperial'))
+
   $('#proBtn').addEventListener('click', openProModal)
   $('#buyBtn').addEventListener('click', () => track('ev_pro_buy_click'))
   $('#proClose').addEventListener('click', closeProModal)
@@ -1179,14 +1297,14 @@ function showLaserSheet(index = 0) {
     return
   }
   if (index === 0) {
-    select.replaceChildren(...sheets.map((s, i) => new Option(`Sheet ${i + 1} of ${sheets.length} · ${s.stock} mm stock`)))
+    select.replaceChildren(...sheets.map((s, i) => new Option(`Sheet ${i + 1} of ${sheets.length} · ${fmtU(s.stock)} ${unitSuffix()} stock`)))
   }
   select.selectedIndex = index
   picker.firstElementChild.disabled = index === 0
   select.nextElementSibling.disabled = index === sheets.length - 1
   const sheet = sheets[index]
   viewer.setLaserSheet(sheet)
-  picker.lastElementChild.textContent = `${p.laserSheetX} × ${p.laserSheetY} mm sheet · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
+  picker.lastElementChild.textContent = `${fmtU(p.laserSheetX)} × ${fmtU(p.laserSheetY)} ${unitSuffix()} sheet · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
 }
 
 function setViewLaser() {
@@ -1230,7 +1348,7 @@ function setMode(mode) {
   // either mode is reflected in the other.
   const sync = () => {
     const p = effectiveRaw()
-    const set = (id, k) => { const el = $b(id); if (el) el.value = p[k] }
+    const set = (id, k) => { const el = $b(id); if (el) el.value = fmtU(p[k]) }
     set('bedX', 'bedX'); set('bedY', 'bedY'); set('bedZ', 'bedZ')
     set('sheetX', 'laserSheetX'); set('sheetY', 'laserSheetY'); set('sheetStock', 'wall')
   }
@@ -1318,10 +1436,13 @@ async function init() {
   }
 
   renderPresets()
+  loadUnits()
+  captureMmConstraints()
   renderBedPresets()
   bindControls()
   refreshProUI()
   refreshBuyUI()
+  applyUnits()
   syncInputs({ force: true })
   runUpdate(true)
   setView('iso')
