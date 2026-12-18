@@ -216,44 +216,43 @@ export class Viewer {
       i++
     }
 
-    // Drawer footprint outline
     const hw = p.drawerW / 2
     const hd = p.drawerD / 2
-    const pts = [
-      new Vector3(-hw, -hd, 0.25),
-      new Vector3(hw, -hd, 0.25),
-      new Vector3(hw, hd, 0.25),
-      new Vector3(-hw, hd, 0.25),
-    ]
-    const outlineGeo = new BufferGeometry().setFromPoints(pts)
-    const outlineMat = new LineBasicMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.55 })
-    this.helpersGroup.add(new LineLoop(outlineGeo, outlineMat))
-
-    // Ghost of the drawer: translucent walls + a thin floor so the bins read as
-    // sitting inside the actual drawer cavity, not floating on a bare grid.
+    // Ghost of the drawer: a faint floor pan + four deeply-translucent walls so
+    // the bins visibly sit inside a real drawer cavity, not floating on a grid.
+    // Single shared material + depthWrite:false avoids z-fighting and keeps the
+    // bins readable through the closer walls. Drawn instead of a second crisp
+    // outline so the cavity reads as a solid box rather than two stacked lines.
     const ghostH = Math.max(p.cornerRadius || 0, ...this.layout.rowHeights || [p.binH]) || p.binH || 4
     const ghostMat = new MeshStandardMaterial({
-      color: 0xc7d4ea,
+      color: 0xb8c6de,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.14,
       depthWrite: false,
-      side: 0, // FrontSide: keep ghosts from occluding bins
-      roughness: 0.6,
+      side: 2, // DoubleSide so walls read from inside and out
+      roughness: 0.7,
+      metalness: 0.02,
     })
-    const wall = (w, d, zOffset) => {
-      const m = new Mesh(new BoxGeometry(w, ghostH, d), ghostMat)
-      m.position.set(0, ghostH / 2, zOffset)
-      m.raycast = () => {} // ghosts never block orbit picking
+    const ghostFloorMat = new MeshStandardMaterial({
+      color: 0x9fb4d8,
+      transparent: true,
+      opacity: 0.07,
+      depthWrite: false,
+      side: 2,
+    })
+    const panels = [
+      { w: p.drawerW, d: 4, z: -hd }, // back
+      { w: p.drawerW, d: 4, z: hd }, // front
+      { w: 4, d: p.drawerD, z: -hw }, // left
+      { w: 4, d: p.drawerD, z: hw }, // right
+    ]
+    for (const pl of panels) {
+      const m = new Mesh(new BoxGeometry(pl.w, ghostH, pl.d), ghostMat)
+      m.position.set(0, ghostH / 2, pl.z)
+      m.raycast = () => {} // ghosts never intercept orbit picking
       this.helpersGroup.add(m)
     }
-    // Drawer walls (drawn just outside / at the footprint edges)
-    wall(p.drawerW, 4, -hd) // back
-    wall(p.drawerW, 4, hd) // front
-    wall(4, p.drawerD, -hw) // left
-    wall(4, p.drawerD, hw) // right
-    // Thin floor
-    const floorMat = new MeshStandardMaterial({ color: 0x9fb4d8, transparent: true, opacity: 0.05, depthWrite: false })
-    const floor = new Mesh(new BoxGeometry(p.drawerW, 1, p.drawerD), floorMat)
+    const floor = new Mesh(new BoxGeometry(p.drawerW - 0.5, 1, p.drawerD - 0.5), ghostFloorMat)
     floor.position.set(0, -0.5, 0)
     floor.raycast = () => {}
     this.helpersGroup.add(floor)

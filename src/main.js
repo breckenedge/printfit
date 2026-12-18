@@ -1207,6 +1207,7 @@ async function init() {
     get current() { return current },
     get state() { return state },
     get pro() { return pro },
+    get viewer() { return viewer },
     runUpdate,
   }
 }
