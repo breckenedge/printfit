@@ -1040,20 +1040,89 @@ body.is-pro .pro-group .pro-pill svg {
 
 /* actions */
 .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
   padding: 16px 16px 10px;
   background: #fff;
 }
-.actions .btn-primary {
-  flex: 1 1 280px;
+.actions-block + .actions-block {
+  margin-top: 14px;
 }
-.actions .btn-outline {
+
+/* Primary download action — the one thing first-time users are here to do,
+   kept visually loud, self-contained, and away from the secondary row so it
+   never competes with copy/share/print-on-demand buttons. */
+.actions-download {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdfa 0%, #fdf7ef 100%);
+}
+.actions-hero {
+  width: 100%;
+  min-height: 58px;
+  gap: 12px;
+  justify-content: center;
+  font-size: 16.5px;
+}
+.actions-hero-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  justify-content: center;
+  text-align: left;
+}
+.actions-hero-label {
+  font-size: 16.5px;
+  font-weight: 700;
+}
+.actions-hero-sub {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.85;
+  line-height: 1.25;
+}
+.actions-note {
+  margin: 9px 2px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #59637a;
+}
+
+/* Secondary cluster — quieter, out of the way of the main download. */
+.actions-block-label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: #8b8577;
+}
+.actions-secondary-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.actions-secondary-row .btn {
   flex: 0 1 auto;
 }
-.actions .btn-ghost {
-  flex: 0 0 auto;
+.actions-secondary .btn-outline {
+  background: #fff;
+}
+.actions-pod {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.actions-pod-tag {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #a15c09;
+  background: #fef3c7;
+  border-radius: 999px;
+  padding: 2px 7px;
 }
 .slicer-drop {
   position: relative;
@@ -1776,8 +1845,8 @@ dialog.modal[open] {
   .stat-value {
     font-size: 16.5px;
   }
-  .actions .btn-primary {
-    flex-basis: 100%;
+  .actions-hero {
+    min-height: 54px;
   }
 }
 
@@ -1865,8 +1934,23 @@ dialog.modal[open] {
   .actions {
     padding: 14px 12px 10px;
   }
-  .actions .btn {
-    flex: 1 1 100% !important;
+  .actions-download {
+    padding: 12px;
+  }
+  /* On narrow screens the quieter secondary buttons become full-width so
+     large (finger-friendly) taps, but the slicer split stays intact. */
+  .actions-secondary-row {
+    flex-direction: column;
+  }
+  .actions-secondary-row .btn {
+    width: 100%;
+  }
+  .actions-secondary-row .slicer-drop {
+    width: 100%;
+  }
+  .actions-secondary-row .slicer-drop .btn:not(.slicer-split-btn) {
+    width: auto;
+    flex: 1 1 auto;
   }
   .tip {
     margin: 0 12px 14px;

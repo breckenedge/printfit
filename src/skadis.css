@@ -72,8 +72,11 @@
 [data-tool='skadis'] .stats {
   grid-template-columns: 0.9fr 1.1fr 1.15fr 0.85fr;
 }
-[data-tool='skadis'] .actions .btn-primary {
-  flex: 1 1 220px;
+[data-tool='skadis'] .actions-hero {
+  min-height: 54px;
+}
+[data-tool='skadis'] .actions-note {
+  margin-bottom: 1px;
 }
 
 @media (max-width: 720px) {
