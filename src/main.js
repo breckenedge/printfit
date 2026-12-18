@@ -82,16 +82,10 @@ let rafId = 0
 let pendingRefit = false
 let urlTimer = 0
 
-const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2Zm-7-2a2 2 0 1 1 4 0v2h-4V7Zm2 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>`
-
 /* ------------------------------- state ------------------------------- */
 
 function effectiveRaw() {
   const raw = { ...state, mode: ui.mode }
-  if (!pro) {
-    raw.scoop = false
-    raw.rowHeights = null
-  }
   if (!ui.rowHeightsOn) raw.rowHeights = null
   return raw
 }
@@ -112,11 +106,7 @@ function loadSaved() {
 
 function saveState() {
   try {
-    const toSave = { mode: ui.mode, state: { ...state }, rowHeightsOn: ui.rowHeightsOn && pro }
-    if (!pro) {
-      toSave.state.scoop = false
-      toSave.state.rowHeights = null
-    }
+    const toSave = { mode: ui.mode, state, rowHeightsOn: ui.rowHeightsOn }
     localStorage.setItem(STATE_KEY, JSON.stringify(toSave))
   } catch {
     /* storage may be unavailable (private mode) */
@@ -148,7 +138,7 @@ const QUERY_MAP = {
 
 function paramsToQuery(raw) {
   const p = normalizeParams(raw).params
-  const q = new URLSearchParams({ mode: p.mode })
+  const q = new URLSearchParams({ mode: p.mode, printer: raw.printer })
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     // Retain requested grid and print settings across a mode switch.
     const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows'].includes(key) ? raw[key] : p[key]
@@ -176,8 +166,11 @@ function paramsToQuery(raw) {
 function paramsFromQuery() {
   const q = new URLSearchParams(location.search)
   const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
-  if (!hasAny && !q.has('mode')) return null
-  const s = {}
+  if (!hasAny && !q.has('mode') && !q.has('printer')) return null
+  const printer = BED_PRESETS.find(b => b.id === q.get('printer'))
+  // Older links omitted axes matching the previous 220 × 220 × 250 default.
+  const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
+    : q.has('printer') ? { printer: 'custom' } : { bedX: 220, bedY: 220, bedZ: 250 }
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
     const raw = q.get(short)
@@ -245,6 +238,10 @@ function runUpdate(refit) {
   saveState()
 }
 
+function previewOnly(params) {
+  return !pro && !!(params.scoop || params.rowHeights)
+}
+
 function renderStats(L, stats) {
   const heights = L.variantHeights
   const stepped = heights.length > 1
@@ -265,7 +262,15 @@ function renderStats(L, stats) {
   $('#statFillSub').textContent = slack > 0.05 ? `${fmtU(slack)} ${unitSuffix()} spare in the grid` : 'bins fill the drawer exactly'
 
   const laser = ui.mode === 'laser'
-  $('#btnDownloadOne').hidden = laser || L.count === 1
+  const preview = previewOnly(L.params)
+  $('#fileActions').hidden = preview
+  $('#previewActions').hidden = !preview
+  $('#btnDownloadOne').hidden = preview || laser || L.count === 1
+  $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
+  if (preview) {
+    const options = [L.params.rowHeights && 'stepped rows', L.params.scoop && 'finger scoops'].filter(Boolean)
+    $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
+  }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
   if (laser) {
     const { sheets, panels, error } = laserPlan()
@@ -279,9 +284,9 @@ function renderStats(L, stats) {
     return
   }
 
-  const totalG = L.cells.reduce((sum, cell) => sum + stats.get(cell.height).volume, 0) * 0.00124
+  const totalG = L.cells.reduce((sum, cell) => sum + stats.get(cell.height).gramsPetg, 0)
   $('#statFilamentVal').textContent = `≈ ${Math.round(totalG)} g`
-  $('#statFilamentSub').textContent = `≈ ${Math.round(totalG / L.count)} g per bin · PLA`
+  $('#statFilamentSub').textContent = `≈ ${Math.round(totalG / L.count)} g per bin · PETG`
 
   const allLabel = $('#downloadAllLabel')
   const allSub = $('#downloadAllSub')
@@ -332,35 +337,27 @@ function renderBedFitNote(L) {
 function renderBedPresets() {
   const sel = $('#bedPreset')
   if (!sel) return
-  const customId = 'custom'
-  sel.innerHTML = ''
-  const cur = { x: state.bedX, y: state.bedY, z: state.bedZ }
-  const match = BED_PRESETS.find((b) => b.x === cur.x && b.y === cur.y && b.z === cur.z)
+  sel.replaceChildren()
+  let group
   for (const b of BED_PRESETS) {
-    const opt = document.createElement('option')
-    opt.value = b.id
-    opt.textContent = `${b.name} · ${fmtU(b.x)}×${fmtU(b.y)}×${fmtU(b.z)} ${unitSuffix()}`
-    opt.selected = match === b
-    sel.appendChild(opt)
+    if (group?.label !== b.brand) {
+      group = document.createElement('optgroup')
+      group.label = b.brand
+      sel.append(group)
+    }
+    group.append(new Option(`${b.brand} ${b.name}`, b.id))
   }
-  const c = document.createElement('option')
-  c.value = customId
-  c.textContent = 'Custom'
-  c.selected = !match
-  sel.appendChild(c)
-  sel.dataset.last = match ? match.id : customId
+  sel.append(new Option('Custom', 'custom'))
+  sel.value = state.printer
 }
 
 function onBedPresetChange() {
-  const sel = $('#bedPreset')
-  const id = sel.value
-  const b = BED_PRESETS.find((p) => p.id === id)
-  if (!b) return // Custom: leave the X/Y/Z fields as-is
-  state.bedX = b.x
-  state.bedY = b.y
-  state.bedZ = b.z
-  syncInputs({ force: true })
-  markCustom()
+  state.printer = $('#bedPreset').value
+  const b = BED_PRESETS.find(b => b.id === state.printer)
+  if (b) {
+    Object.assign(state, { bedX: b.x, bedY: b.y, bedZ: b.z })
+    syncInputs({ force: true })
+  }
   scheduleUpdate()
 }
 
@@ -388,6 +385,10 @@ function bindNumber(id, key, { refit = false } = {}) {
   el.addEventListener('input', () => {
     const v = parseFloat(el.value)
     if (!Number.isFinite(v)) return
+    if (key.startsWith('bed')) {
+      state.printer = 'custom'
+      $('#bedPreset').value = 'custom'
+    }
     state[key] = uToMm(v) // typed value is in the displayed unit; state stays mm
     markCustom()
     scheduleUpdate(refit)
@@ -395,7 +396,6 @@ function bindNumber(id, key, { refit = false } = {}) {
   el.addEventListener('change', () => {
     const p = normalizeParams(effectiveRaw()).params
     state[key] = p[key]
-    if (key.startsWith('bed')) renderBedPresets()
     markCustom()
     el.value = fmtU(p[key])
     scheduleUpdate(refit)
@@ -498,7 +498,6 @@ function captureMmConstraints() {
       max: parseFloat(el.max),
     }
   }
-
 }
 
 function applyUnits() {
@@ -567,11 +566,10 @@ function syncInputs({ force = false } = {}) {
   setStepper('divY', p.divY, 0, p.maxDivY)
 
   const scoopEl = $('#scoop')
-  scoopEl.checked = !!p.scoop && pro
-  scoopEl.setAttribute('aria-disabled', String(!pro))
+  scoopEl.checked = !!p.scoop
 
   const rhToggle = $('#rowHeightsToggle')
-  rhToggle.checked = ui.rowHeightsOn && pro && p.rows >= 2
+  rhToggle.checked = ui.rowHeightsOn && p.rows >= 2
   rhToggle.disabled = p.rows < 2
   $('#rowHeightsHint').textContent = p.rows < 2 ? 'Needs 2+ rows' : `${p.rows} rows, front to back`
 
@@ -592,25 +590,22 @@ function renderPresets() {
     btn.className = 'chip'
     btn.dataset.preset = pr.id
     btn.title = pr.hint
-    btn.innerHTML = `<span>${pr.name}</span>${pr.pro ? LOCK_SVG : ''}`
+    btn.innerHTML = `<span>${pr.name}</span>${pr.pro ? '<span class="preview-hint">Preview</span>' : ''}`
     btn.addEventListener('click', () => applyPreset(pr))
     wrap.appendChild(btn)
   }
 }
 
 function applyPreset(pr) {
-  const { bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
-  const next = { ...DEFAULTS, ...pr.values, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
+  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
+  const next = { ...DEFAULTS, ...pr.values, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
   ui.sheet = 0
-  const wantsPro = !!(pr.values.scoop || pr.values.rowHeights)
-  if (!pro) {
-    next.scoop = false
-    next.rowHeights = null
-  }
+  // Ordinary presets should still be immediately downloadable for free.
+  if (!pro && !pr.pro) next.scoop = false
   state = next
   if (Array.isArray(next.rowHeights)) {
     state.rowHeights = next.rowHeights.slice()
-    ui.rowHeightsOn = pro
+    ui.rowHeightsOn = true
   } else {
     state.rowHeights = null
     ui.rowHeightsOn = false
@@ -619,9 +614,7 @@ function applyPreset(pr) {
   track('ev_drawer_preset')
   syncInputs({ force: true })
   runUpdate(true)
-  if (wantsPro && !pro) {
-    showToast('Pro options in this preset were skipped. Unlock Pro to use stepped rows and finger scoops.')
-  }
+  if (pr.pro && matchMedia('(max-width: 940px)').matches) $('#canvasWrap').scrollIntoView()
 }
 
 /* ------------------------------ downloads ------------------------------ */
@@ -813,7 +806,8 @@ function toggleSlicerMenu() {
 }
 
 function downloadSingle() {
-  if (!current) return
+  if (!current || ui.mode !== 'print') return
+  if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => b - a)
   const h = heights[0] // tallest variant (or the only one)
@@ -824,7 +818,8 @@ function downloadSingle() {
 }
 
 function downloadAll() {
-  if (!current) return
+  if (!current || ui.mode !== 'print') return
+  if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
   if (L.count === 1) return downloadSingle()
   const files = {}
@@ -860,7 +855,8 @@ function laserPlan() {
 }
 
 function downloadLaserCut() {
-  if (!current) return
+  if (!current || ui.mode !== 'laser') return
+  if (previewOnly(current.L.params)) return openProModal()
   const plan = laserPlan()
   if (plan.error) return showToast(plan.error, 7000)
   const files = {}
@@ -1158,39 +1154,33 @@ function bindControls() {
   if (bedSel) bedSel.addEventListener('change', onBedPresetChange)
 
   const scoopEl = $('#scoop')
-  scoopEl.addEventListener('click', (e) => {
-    if (!pro) {
-      e.preventDefault()
-      openProModal()
-    }
-  })
   scoopEl.addEventListener('change', () => {
-    if (!pro) { scoopEl.checked = false; return }
     state.scoop = scoopEl.checked
     markCustom()
     scheduleUpdate(false)
   })
 
   const rhToggle = $('#rowHeightsToggle')
-  rhToggle.addEventListener('click', (e) => {
-    if (!pro) {
-      e.preventDefault()
-      openProModal()
-      return
-    }
-    const p = normalizeParams(effectiveRaw()).params
-    if (p.rows < 2) {
-      e.preventDefault()
-      showToast('Add a second row first — stepped heights work per row.')
-    }
-  })
   rhToggle.addEventListener('change', () => {
-    if (!pro) { rhToggle.checked = false; return }
     ui.rowHeightsOn = rhToggle.checked
-    if (!ui.rowHeightsOn) state.rowHeights = null
+    const { rows, binH, floor } = current.L.params
+    // Start with a visible step, then let the user fine-tune each row.
+    const front = Math.max(floor + 4, binH * 0.55)
+    state.rowHeights = rhToggle.checked
+      ? Array.from({ length: rows }, (_, i) => +((front + (binH - front) * i / (rows - 1)).toFixed(1)))
+      : null
     markCustom()
-    scheduleUpdate(false)
-    if (ui.rowHeightsOn) showToast('Stepped rows on — set a height for each row in the panel.')
+    scheduleUpdate()
+  })
+
+  $('#unlockPreview').addEventListener('click', openProModal)
+  $('#clearPreview').addEventListener('click', () => {
+    state.scoop = false
+    state.rowHeights = null
+    ui.rowHeightsOn = false
+    markCustom()
+    runUpdate(false)
+    $(ui.mode === 'print' ? '#btnDownloadAll' : '#btnLaserCut').focus()
   })
 
   $('#btnDownloadAll').addEventListener('click', () => {
@@ -1405,18 +1395,16 @@ async function init() {
   const saved = fromUrl || loadSaved()
   if (saved) {
     state = { ...DEFAULTS, ...saved.state }
+    const matches = BED_PRESETS.filter(b => b.x === state.bedX && b.y === state.bedY && b.z === state.bedZ)
+    const selected = saved.state.printer
+    state.printer = (selected ? matches.find(b => b.id === selected) : matches[0])?.id || 'custom'
     ui.mode = saved.mode === 'laser' ? 'laser' : 'print'
-    ui.rowHeightsOn = pro && !!(fromUrl ? state.rowHeights : saved.rowHeightsOn)
-    if (!pro) {
-      state.scoop = false
-      state.rowHeights = null
-    }
+    ui.rowHeightsOn = !!(fromUrl ? state.rowHeights : saved.rowHeightsOn)
   }
 
   renderPresets()
   loadUnits()
   captureMmConstraints()
-  renderBedPresets()
   bindControls()
   refreshProUI()
   refreshBuyUI()

@@ -33,13 +33,34 @@ export const LIMITS = {
   minCompartment: 14,
 }
 
-// Common hobby printer bed presets (mm). Custom values are stored as bedX/Y/Z.
+// Nominal build volumes in mm. Use the main/single nozzle for multi-tool machines.
 export const BED_PRESETS = [
-  { id: '220', name: 'Ender 3', x: 220, y: 220, z: 250 },
-  { id: '256', name: 'P1 · X1 · A1', x: 256, y: 256, z: 256 },
-  { id: '300', name: 'Large', x: 300, y: 300, z: 300 },
-  { id: '350', name: 'Voron 350', x: 350, y: 350, z: 350 },
-]
+  ['p2s', 'Bambu Lab', 'P2S', 256, 256, 256],
+  ['p1s', 'Bambu Lab', 'P1S', 256, 256, 256],
+  ['p1p', 'Bambu Lab', 'P1P', 256, 256, 256],
+  ['a1', 'Bambu Lab', 'A1', 256, 256, 256],
+  ['a1-mini', 'Bambu Lab', 'A1 mini', 180, 180, 180],
+  ['x1c', 'Bambu Lab', 'X1 Carbon', 256, 256, 256],
+  ['x2d', 'Bambu Lab', 'X2D (main nozzle)', 256, 256, 260],
+  ['h2s', 'Bambu Lab', 'H2S', 340, 320, 340],
+  ['h2d', 'Bambu Lab', 'H2D (single nozzle)', 325, 320, 325],
+  ['h2c', 'Bambu Lab', 'H2C (single nozzle)', 305, 320, 325],
+  ['kobra-s1', 'Anycubic', 'Kobra S1', 250, 250, 250],
+  ['kobra-3', 'Anycubic', 'Kobra 3 / V2', 250, 250, 260],
+  ['ender-3', 'Creality', 'Ender-3 / V3 SE', 220, 220, 250],
+  ['k1c', 'Creality', 'K1C', 220, 220, 250],
+  ['k1-max', 'Creality', 'K1 Max', 300, 300, 300],
+  ['k2', 'Creality', 'K2', 260, 260, 260],
+  ['k2-pro', 'Creality', 'K2 Pro', 300, 300, 300],
+  ['k2-plus', 'Creality', 'K2 Plus', 350, 350, 350],
+  ['centauri', 'Elegoo', 'Centauri Carbon / 2', 256, 256, 256],
+  ['core-one', 'Prusa', 'CORE One / One+', 250, 220, 270],
+  ['core-one-l', 'Prusa', 'CORE One L', 300, 300, 330],
+  ['mk4s', 'Prusa', 'MK4S', 250, 210, 220],
+  ['voron-350', 'Voron', '350', 350, 350, 350],
+].map(([id, brand, name, x, y, z]) => ({ id, brand, name, x, y, z }))
+
+const defaultPrinter = BED_PRESETS.find(b => b.id === 'p2s')
 
 export const DEFAULTS = {
   drawerW: 520,
@@ -57,9 +78,10 @@ export const DEFAULTS = {
   divY: 0,
   scoop: false,
   rowHeights: null, // Pro: array of per-row bin heights (front row first)
-  bedX: 220,
-  bedY: 220,
-  bedZ: 250,
+  printer: defaultPrinter.id,
+  bedX: defaultPrinter.x,
+  bedY: defaultPrinter.y,
+  bedZ: defaultPrinter.z,
   laserStock: 3,
   laserSheetX: 600,
   laserSheetY: 400,
@@ -138,8 +160,6 @@ export function normalizeParams(raw = {}) {
   let rows = Math.round(num(raw.rows, DEFAULTS.rows))
   cols = clamp(cols, 1, maxCols)
   rows = clamp(rows, 1, maxRows)
-  p.cols = cols
-  p.rows = rows
 
   const usableW = p.drawerW - 2 * p.margin
   const usableD = p.drawerD - 2 * p.margin

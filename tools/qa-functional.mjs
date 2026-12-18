@@ -3,13 +3,14 @@
  *   1. start local server: npm run serve
  *   2. node tools/qa-functional.mjs
  */
+import { join } from 'node:path'
 import puppeteer from 'puppeteer-core'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { unzipSync, strFromU8 } from 'fflate'
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const BASE = process.env.BASE_URL || 'http://localhost:4173/'
-const DL = 'C:\\Users\\aaron\\AppData\\Local\\Temp\\printfit-downloads'
+const DL = mkdtempSync(join(process.env.TEMP, 'printfit-downloads-'))
 const LICENSE = readFileSync('C:/Users/aaron/AppData/Local/Temp/test-license.txt', 'utf8').trim()
 
 let passed = 0
@@ -20,13 +21,10 @@ function check(name, cond, detail = '') {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-rmSync(DL, { recursive: true, force: true })
-mkdirSync(DL, { recursive: true })
-
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: 'new',
-  args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--hide-scrollbars', '--disable-features=DownloadBubble,DownloadBubbleV2', '--safebrowsing-disable-download-protection', '--disable-popup-blocking'],
+  args: ['--enable-unsafe-swiftshader'],
 })
 const bcdp = await browser.target().createCDPSession()
 await bcdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL, eventsEnabled: true })
@@ -109,9 +107,9 @@ console.log('\n1. Fresh load + live inputs')
   console.log('\n3. Pro gating + purchase modal')
   await page.click('label[for="scoop"]')
   await sleep(250)
-  const modalOpen = await page.$eval('#proModal', (d) => d.open)
-  check('clicking locked scoop opens Pro modal', modalOpen)
-  check('scoop not enabled while locked', (await stats(page)).state.scoop === false)
+  check('scoop previews without a license', (await stats(page)).state.scoop && !await page.$eval('#proModal', d => d.open))
+  await page.click('#unlockPreview')
+  check('preview download opens Pro modal', await page.$eval('#proModal', d => d.open))
   const modalScreenshot = 'C:/Users/aaron/AppData/Local/Temp/qa-modal.png'
   await page.screenshot({ path: modalScreenshot })
   // invalid key
@@ -132,7 +130,6 @@ console.log('\n1. Fresh load + live inputs')
   check('topbar shows unlocked', (await page.$eval('#proBtnText', (el) => el.textContent)).includes('unlocked'))
 
   console.log('\n4. Pro features')
-  await page.click('label[for="scoop"]')
   await sleep(450)
   s = await stats(page)
   check('finger scoop enables', s.state.scoop === true)
@@ -179,7 +176,7 @@ console.log('\n1. Fresh load + live inputs')
     const zip = unzipSync(new Uint8Array(readFileSync(`${DL}/${zipName}`)))
     const names = Object.keys(zip)
     const stls = names.filter((n) => n.endsWith('.stl'))
-    check('ZIP has 8 STLs', stls.length === 8, `${stls.length}: ${names.join(', ')}`)
+    check('ZIP has two STL variants for eight bins', stls.length === 2 && stls.every(name => name.endsWith('-x4.stl')), `${stls.length}: ${names.join(', ')}`)
     check('ZIP has README.txt', names.includes('README.txt'))
     check('ZIP has both height variants', stls.some((n) => n.includes('x50.0mm')) && stls.some((n) => n.includes('x88.0mm')), stls.join(', '))
     const bytes = zip[stls[0]]
@@ -223,9 +220,9 @@ console.log('\n7. Shared Pro URL on a fresh browser (license absent)')
 {
   const page = await newPage(BASE + '?w=600&d=440&h=95&c=3&r=2&sc=1&rh=50,93&dy=1')
   const s = await stats(page)
-  check('fresh visitor gets layout without pro features', s.bins === '6' && s.state.scoop === false && s.variants.length === 1, JSON.stringify({ pro: s.pro, state: s.state, v: s.variants }))
+  check('fresh visitor previews shared Pro layout', s.bins === '6' && !s.pro && s.state.scoop && s.variants.length === 2, JSON.stringify({ pro: s.pro, state: s.state, v: s.variants }))
   check('non-pro params still applied (divider, dims)', s.state.divY === 1 && s.state.drawerW === 600 && s.state.drawerH === 95)
-  check('no pro variant leaked', s.each === '199.0 × 219.2 × 93.0 mm', s.each)
+  check('shared preview gates downloads', await page.$eval('#fileActions', el => el.hidden))
 }
 
 console.log('\n8. Mobile viewport')

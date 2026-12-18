@@ -256,9 +256,9 @@ function renderStats() {
   const p = current.params
   $('#stPegsVal').textContent = `${p.pegs} peg${p.pegs > 1 ? 's' : ''}`
   $('#stPegsSub').textContent = p.pegs > 1 ? '40 mm apart in one slot row' : 'fits one 5 × 15 mm slot'
-  const g = current.out?.stats?.gramsPla || 0
+  const g = current.out?.stats?.gramsPetg || 0
   $('#stFilVal').textContent = `≈ ${Math.max(1, Math.round(g))} g`
-  $('#stFilSub').textContent = 'PLA, solid estimate'
+  $('#stFilSub').textContent = 'PETG, solid estimate'
 
   if (current.type === 'bucket') {
     $('#stSizeLabel').textContent = 'Bucket'

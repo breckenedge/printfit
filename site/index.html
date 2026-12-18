@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-BAPELBPT.js" as="script">
+  <link rel="preload" href="assets/app-DBDFNH4I.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -174,21 +174,21 @@
             <span class="group-hint">Grid auto-fits every bin</span>
           </div>
           <label class="field">
-            <span class="field-label" for="bedPreset">Common printer</span>
-            <span class="input-wrap"><select id="bedPreset" aria-label="Common printer bed preset"></select></span>
+            <span class="field-label" for="bedPreset">Printer model</span>
+            <span class="input-wrap"><select id="bedPreset" aria-label="Printer model"></select></span>
           </label>
           <div class="grid-3">
             <label class="field">
               <span class="field-label">Bed X</span>
-              <span class="input-wrap"><input id="bedX" type="number" inputmode="decimal" min="150" max="600" step="1" value="220" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="bedX" type="number" inputmode="decimal" min="150" max="600" step="1" value="256" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Bed Y</span>
-              <span class="input-wrap"><input id="bedY" type="number" inputmode="decimal" min="150" max="600" step="1" value="220" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="bedY" type="number" inputmode="decimal" min="150" max="600" step="1" value="256" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Bed Z</span>
-              <span class="input-wrap"><input id="bedZ" type="number" inputmode="decimal" min="100" max="600" step="1" value="250" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="bedZ" type="number" inputmode="decimal" min="100" max="600" step="1" value="256" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
           <p class="field-note" id="bedFitNote" hidden></p>
@@ -257,6 +257,7 @@
             </span>
           </div>
 
+          <p class="field-note preview-hint">Preview these options for free. Downloading a design that uses them requires Pro.</p>
           <label class="toggle-row" for="scoop">
             <span class="toggle-text">
               <span class="toggle-title">Finger scoop</span>
@@ -340,7 +341,12 @@
         </div>
 
         <div class="actions">
-          <div class="actions-block actions-download">
+          <div id="previewActions" class="actions-block actions-download" hidden>
+            <p id="previewSummary" role="status"></p>
+            <button type="button" class="btn btn-dark" id="unlockPreview" aria-haspopup="dialog">Unlock Pro to download</button>
+            <button type="button" class="btn btn-outline" id="clearPreview">Remove Pro options</button>
+          </div>
+          <div id="fileActions" class="actions-block actions-download">
             <button type="button" class="btn btn-primary btn-lg actions-hero" data-laser hidden id="btnLaserCut">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
               <span class="actions-hero-text">
@@ -473,7 +479,7 @@
           </details>
           <details>
             <summary>How much filament does a drawer organizer use?</summary>
-            <p>The filament estimate comes from the actual model volume, so it's close to what you'll use: the walls and floor are thin enough to print as solid perimeters, and infill has little effect on them. A typical desk-drawer bin lands in the 40–150&nbsp;g range depending on size and wall thickness; the live total for your set is shown above the download buttons. Thinner walls, a lower drawer, or fewer bins reduce it.</p>
+            <p>The estimate uses the model volume and a PETG density of 1.27 g/cm³. Your slicer settings and filament brand can change the actual weight. Check the slicer estimate before printing a full set.</p>
           </details>
           <details>
             <summary>Is DrawerFit free? Can I sell the organizers I print?</summary>
@@ -580,7 +586,7 @@
       <div id="proActive" hidden>
         <span class="modal-badge is-active">Pro active</span>
         <h2 class="modal-title" id="proTitleActive">This browser is unlocked.</h2>
-        <p class="modal-lede">Thanks for supporting PrintFit. Stepped row heights and finger scoops are now available in the panel.</p>
+        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with stepped rows and finger scoops.</p>
         <div class="pro-active-card">
           <span class="feat-check" aria-hidden="true">✓</span>
           <div>
@@ -642,6 +648,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-BAPELBPT.js"></script>
+  <script type="module" src="assets/app-DBDFNH4I.js"></script>
 </body>
 </html>

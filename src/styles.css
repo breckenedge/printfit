@@ -478,19 +478,21 @@ body[data-mode="laser"] {
   color: var(--ink);
   transform: translateY(-1px);
 }
-.chip .lock {
-  color: #c2760f;
-  display: none;
+.is-pro .preview-hint { display: none; }
+.chip .preview-hint { color: var(--accent-strong); font-size: 11px; }
+#previewActions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
 }
-body:not(.is-pro) .chip .lock {
-  display: inline;
-}
+#previewSummary { flex: 1 0 100%; margin: 0; font-size: 14px; }
 .chip.is-active {
   background: var(--ink);
   border-color: var(--ink);
   color: #fff;
 }
-.chip.is-active .lock {
+.chip.is-active .preview-hint {
   color: #ffc46b;
 }
 .group {
