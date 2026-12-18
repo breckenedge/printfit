@@ -110,7 +110,7 @@ export const BUCKET_DEFAULTS = {
 export const BUCKET_PRESETS = [
   { id: 'bucket-pens', name: 'Pen / tool bucket', hint: 'Narrow tray with a raised front lip for pens, markers and small tools', values: { width: 72, depth: 50, height: 30, floorThickness: 4, wallThickness: 3, frontLip: 12, scallop: 0 } },
   { id: 'bucket-screws', name: 'Parts bin', hint: 'Wide, shallow open-top tray for screws, bits and spares', values: { width: 112, depth: 60, height: 40, floorThickness: 5, wallThickness: 4, frontLip: 8, scallop: 0 } },
-  { id: 'bucket-shelf', name: 'Tray with scoop', hint: 'Deep, wider tray with a scalloped front so fingertips can grab contents', values: { width: 152, depth: 70, height: 45, floorThickness: 5, wallThickness: 4, frontLip: 6, scallop: 20 } },
+  { id: 'bucket-shelf', name: 'Tray with scoop', hint: 'Deep, wider tray with a scalloped front so fingertips can grab contents', values: { width: 152, depth: 70, height: 45, floorThickness: 5, wallThickness: 4, frontLip: 0, scallop: 20 } },
 ]
 
 export const BUCKET_LIMITS = {
@@ -197,6 +197,15 @@ export function normalizeBucketParams(raw = {}) {
   if (p.scallop > wallH - 6) {
     p.scallop = r1(Math.max(0, Math.min(BUCKET_LIMITS.scallop[1], wallH - 6)))
     notes.push('Scoop reduced so the front wall keeps a lip for containment.')
+  }
+  // A raised front lip is drawn as a bar spanning the full width, so it always
+  // sits right across the scoop and caps the finger dip (the user-visible bug:
+  // the "Tray with scoop" preset shipped with both, the lip defeating the scoop).
+  // Scoop and full-width lip are therefore mutually exclusive: a scoop takes
+  // precedence and any lip is dropped so the scallop stays usable.
+  if (p.scallop > 0.05 && p.frontLip > 0.05) {
+    p.frontLip = 0
+    notes.push('Front lip turned off so it does not block the scoop.')
   }
   const pegXs = pegPositions(p.width)
   p.pegs = pegXs.length
