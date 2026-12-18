@@ -325,7 +325,10 @@ export class Viewer {
     if (mode === 'top') {
       dir = new Vector3(0.0001, 1, 0.0001).normalize()
     } else {
-      dir = new Vector3(0.72, 0.68, 1.0).normalize()
+      // Lower elevation + azimuth biased to the width (X) axis. The old
+      // (0.72, 0.68, 1.0) foreshortened the drawer depth so a 520x420 landscape
+      // drawer read as a near-square on-screen ("sideways" ghost/cabinet).
+      dir = new Vector3(1.25, 0.34, 1.0).normalize()
     }
     this.controls.target.copy(target)
     this.camera.position.copy(target).addScaledVector(dir, dist)
