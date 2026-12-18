@@ -63,7 +63,15 @@ export const BED_PRESETS = [
 
 const defaultPrinter = BED_PRESETS.find(b => b.id === 'p2s')
 
+export const VASE_PROFILES = [
+  { nozzle: 0.4, width: 0.45, layer: 0.2, layers: 6 },
+  { nozzle: 0.6, width: 0.65, layer: 0.3, layers: 4 },
+  { nozzle: 0.8, width: 0.85, layer: 0.4, layers: 3 },
+]
+
 export const DEFAULTS = {
+  lightweight: false,
+  nozzle: 0.4,
   drawerW: 520,
   drawerD: 420,
   drawerH: 80,
@@ -150,6 +158,15 @@ export function normalizeParams(raw = {}) {
   }
   p.wall = round1(p.wall)
   p.floor = round1(p.floor)
+  p.printer = raw.printer ?? DEFAULTS.printer
+  const profile = VASE_PROFILES.find(v => v.nozzle === raw.nozzle) || VASE_PROFILES[0]
+  p.nozzle = profile.nozzle
+  p.lightweight = printing && raw.lightweight === true
+  if (p.lightweight) {
+    p.wall = profile.width
+    p.floor = round1(profile.layer * profile.layers)
+    raw = { ...raw, scoop: false, divX: 0, divY: 0 }
+  }
   p.clearance = round1(p.clearance)
   p.margin = round1(p.margin)
   p.gap = round1(p.gap)
@@ -234,6 +251,14 @@ export function normalizeParams(raw = {}) {
     p.rowHeights = null
   }
 
+  if (p.lightweight) {
+    // Count complete layers so a slicer rounding up cannot consume the clearance.
+    const align = h => round1(Math.floor(h / profile.layer + 1e-8) * profile.layer)
+    const heights = p.rowHeights || [binH]
+    if (heights.some(h => align(h) !== h)) notes.push('Lightweight heights rounded down to full layers.')
+    p.binH = binH = align(binH)
+    if (p.rowHeights) p.rowHeights = p.rowHeights.map(align)
+  }
   const height = p.rowHeights ? Math.max(...p.rowHeights) : binH
   p.bedFit = printing ? {
     ok: binW <= p.bedX && binD <= p.bedY && height <= p.bedZ,
@@ -362,6 +387,7 @@ export function buildBinGeometry(opts) {
     divY = 0,
     scoop = false,
     scoopRadius = 14,
+    lightweight = false,
   } = opts
 
   const w = width
@@ -378,8 +404,8 @@ export function buildBinGeometry(opts) {
 
   // Adjacent pockets share a straight wall of exactly the selected thickness.
   // Only the four corners against the outside shell need the larger radius.
-  const inner = Math.max(2, radius - wall)
-  const bevel = Math.min(0.8, floor, wall / 2)
+  const inner = Math.max(lightweight ? 0 : 2, radius - wall)
+  const bevel = lightweight ? 0 : Math.min(0.8, floor, wall / 2)
   const pockets = []
   const pitchX = innerW / (divX + 1), pitchY = innerD / (divY + 1)
   for (let i = 0; i <= divX; i++) {
@@ -396,7 +422,7 @@ export function buildBinGeometry(opts) {
       const shoulder = outline(...bounds, radii, floor + bevel)
       const opening = shoulder.map(([x, y]) => [x, y, h])
       faces.push(bottom)
-      connect(faces, shoulder, bottom)
+      if (bevel) connect(faces, shoulder, bottom)
       connect(faces, opening, shoulder, front && scoop)
       if (!front || !scoop) {
         pockets.push(opening)
@@ -435,6 +461,16 @@ export function buildBinGeometry(opts) {
   return jscad.geometries.geom3.fromPoints(faces)
 }
 
+// Spiral slicing needs one closed solid. The hollow preview represents the
+// printed result and must never be used as the slicer's input.
+export function vaseSolid({ binW, binD, params }, height) {
+  const base = outline(-binW / 2, -binD / 2, binW / 2, binD / 2, Array(4).fill(params.cornerRadius), 0)
+  const top = base.map(([x, y]) => [x, y, height])
+  const faces = [base.slice().reverse(), top]
+  connect(faces, base, top)
+  return jscad.geometries.geom3.fromPoints(faces)
+}
+
 /** Build geometry for every unique height variant in a layout. */
 export function buildLayoutGeometries(layout) {
   const p = layout.params
@@ -451,6 +487,7 @@ export function buildLayoutGeometries(layout) {
       divY: p.divY,
       scoop: p.scoop,
       scoopRadius: p.scoopRadius,
+      lightweight: p.lightweight,
     })
     variants.set(h, geom)
   }

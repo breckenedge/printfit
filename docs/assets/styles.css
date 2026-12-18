@@ -2112,3 +2112,28 @@ dialog.modal[open] {
   [data-mode] :is(#settings, #canvasWrap) { scroll-margin-top: 108px; }
   [data-mode] .canvas-wrap { border-radius: 0; }
 }
+
+#vaseOptions {
+  padding: 12px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+#vaseOptions fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.nozzle-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
+.nozzle-options label {
+  padding: 9px 0;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nozzle-options input { accent-color: var(--accent-strong); margin: 0 4px 0 0; vertical-align: middle; }
+.nozzle-options label:has(:checked) { border-color: var(--accent-strong); color: var(--accent-strong); }
+.nozzle-options label:focus-within { outline: 2px solid var(--accent); }
+#wallSettings.vase { grid-template-columns: 1fr; }
+#wallSettings.vase label:not(:last-child) { display: none; }

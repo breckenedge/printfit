@@ -34,6 +34,7 @@ const PV_KEYS = [
 ]
 const EV_KEYS = [
   ['drawer: preset clicked', 'ev_drawer_preset'],
+  ['drawer: vase 3MF export', 'ev_drawer_vase'],
   ['drawer: ZIP download', 'ev_drawer_zip'],
   ['drawer: single STL download', 'ev_drawer_single'],
   ['drawer: copy link', 'ev_drawer_copylink'],

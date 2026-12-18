@@ -1,7 +1,10 @@
 /* Sanity tests for the DrawerFit geometry engine. Run: npm test */
+import { strFromU8, unzipSync } from 'fflate'
+import { vaseProject } from '../src/three-mf.js'
 import jscad from '@jscad/modeling'
 import {
   DEFAULTS,
+  vaseSolid,
   normalizeParams,
   computeLayout,
   buildBinGeometry,
@@ -240,6 +243,34 @@ console.log('\nSlicer 3MF + dedup')
   const objCount = (objs.match(/<object /g) || []).length
   check('slicer 3MF holds one object per distinct height', objCount === heights.length, `${objCount} != ${heights.length}`)
   for (let i = 0; i < heights.length; i++) check(`object id ${2 + i} emitted`, objs.includes(`id="${2 + i}"`))
+}
+
+console.log('\nLightweight 3MF')
+{
+  const raw = { lightweight: true, divX: 2, divY: 1, scoop: true, rowHeights: [43.1, 77.9] }
+  for (const [nozzle, layers] of [[0.4, 6], [0.6, 4], [0.8, 3]]) {
+    const layout = computeLayout({ ...raw, nozzle })
+    const p = layout.params
+    check(`${nozzle} mm suppresses conflicting geometry`, !p.divX && !p.divY && !p.scoop)
+    const geoms = buildLayoutGeometries(layout)
+    for (const h of layout.variantHeights) {
+      const pkg = unzipSync(vaseProject(layout, h))
+      const settings = JSON.parse(strFromU8(pkg['Metadata/project_settings.config']))
+      const xml = strFromU8(pkg['3D/3dmodel.model'])
+      const solid = vaseSolid(layout, h)
+      const { boundary, verts } = buildMesh(solid)
+      check('single solid, closed and centered on bed', boundary === 0 && verts.every(v => v[2] === 0 || v[2] === h) &&
+        (xml.match(/<item /g) || []).length === 1 && xml.includes('128 128 0"'))
+      check('hollow preview estimate excludes the core', geometryStats(geoms.get(h)).volume < geometryStats(solid).volume / 5)
+      check('one spiral wall with no top or infill', settings.spiral_mode === '1' && settings.wall_loops === '1' &&
+        settings.top_shell_layers === '0' && settings.sparse_infill_density === '0%')
+      check('nozzle profile and solid floor match preview', +settings.nozzle_diameter[0] === nozzle &&
+        +settings.outer_wall_line_width === p.wall && +settings.bottom_shell_layers === layers &&
+        approx(layers * settings.layer_height, 1.2) && approx(h / settings.layer_height, Math.round(h / settings.layer_height)))
+    }
+  }
+  check('laser ignores vase selection', !computeLayout({ ...raw, mode: 'laser' }).params.lightweight)
+  check('unknown nozzle falls back to 0.4', computeLayout({ ...raw, nozzle: 1 }).params.nozzle === 0.4)
 }
 
 console.log('\nPerformance')

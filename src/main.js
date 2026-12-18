@@ -10,10 +10,11 @@ import {
   buildLayoutGeometries,
   geometryToStl,
   geometryStats,
-  buildMesh,
+  VASE_PROFILES,
   generateLaserCutSvg,
   laserFileStem,
 } from './generator.js'
+import { meshTo3mf, vaseProject } from './three-mf.js'
 import { CONFIG } from './config.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
@@ -116,6 +117,7 @@ function saveState() {
 /* --------------------------- URL <-> params --------------------------- */
 
 const QUERY_MAP = {
+  vase: 'lightweight', nozzle: 'nozzle',
   bx: 'bedX', by: 'bedY', bz: 'bedZ',
   sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock',
   w: 'drawerW',
@@ -141,12 +143,13 @@ function paramsToQuery(raw) {
   const q = new URLSearchParams({ mode: p.mode, printer: raw.printer })
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     // Retain requested grid and print settings across a mode switch.
-    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows'].includes(key) ? raw[key] : p[key]
+    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'lightweight', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
     if (key === 'rowHeights') {
-      if (Array.isArray(v)) q.set(short, v.map(trimNum).join(','))
+      const requested = p.lightweight ? raw.rowHeights : v
+      if (Array.isArray(requested)) q.set(short, requested.map(trimNum).join(','))
       continue
     }
-    if (key === 'scoop') {
+    if (key === 'scoop' || key === 'lightweight') {
       if (v) q.set(short, '1')
       continue
     }
@@ -176,7 +179,7 @@ function paramsFromQuery() {
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
     const raw = q.get(short)
-    if (key === 'scoop') { s.scoop = raw === '1' || raw === 'true'; continue }
+    if (key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
     if (key === 'rowHeights') {
       const arr = raw.split(',').map((x) => parseFloat(x))
       if (arr.length && arr.every(Number.isFinite)) s.rowHeights = arr
@@ -240,7 +243,7 @@ function runUpdate(refit) {
 }
 
 function previewOnly(params) {
-  return !pro && !!(params.scoop || params.rowHeights)
+  return !pro && !!(params.lightweight || params.scoop || params.rowHeights)
 }
 
 function renderStats(L, stats) {
@@ -263,13 +266,17 @@ function renderStats(L, stats) {
   $('#statFillSub').textContent = slack > 0.05 ? `${fmtU(slack)} ${unitSuffix()} spare in the grid` : 'bins fill the drawer exactly'
 
   const laser = ui.mode === 'laser'
+  const vase = L.params.lightweight
   const preview = previewOnly(L.params)
+  $('#vaseGuide').hidden = !vase
+  $('#printTip').hidden = laser || vase
+  syncSlicerDropdown()
   $('#fileActions').hidden = preview
   $('#previewActions').hidden = !preview
-  $('#btnDownloadOne').hidden = preview || laser || L.count === 1
+  $('#btnDownloadOne').hidden = preview || laser || vase || L.count === 1
   $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
   if (preview) {
-    const options = [L.params.rowHeights && 'stepped rows', L.params.scoop && 'finger scoops'].filter(Boolean)
+    const options = [vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
   }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
@@ -292,7 +299,15 @@ function renderStats(L, stats) {
   const allLabel = $('#downloadAllLabel')
   const allSub = $('#downloadAllSub')
   const allBtn = $('#btnDownloadAll')
-  if (L.count === 1) {
+  allBtn.disabled = vase && !L.params.bedFit.ok
+  if (vase) {
+    const label = allBtn.disabled ? 'Check printer size' : stepped ? 'Download vase projects (ZIP)' : 'Download vase 3MF'
+    allLabel.textContent = label
+    allBtn.setAttribute('aria-label', label)
+    allSub.textContent = allBtn.disabled ? 'Bin exceeds the selected build volume' :
+      `${L.params.nozzle} mm nozzle · ${stepped ? heights.length + ' heights' : L.count + (L.count === 1 ? ' bin' : ' bins')} · Print one at a time`
+    allBtn.dataset.mode = 'vase'
+  } else if (L.count === 1) {
     allLabel.textContent = 'Download the bin'
     allBtn.setAttribute('aria-label', 'Download the single bin as an STL')
     allSub.textContent = 'Ready to slice and print'
@@ -566,6 +581,15 @@ function syncInputs({ force = false } = {}) {
   setStepper('divX', p.divX, 0, p.maxDivX)
   setStepper('divY', p.divY, 0, p.maxDivY)
 
+  $('#lightweight').checked = p.lightweight
+  $('#vaseOptions').hidden = !p.lightweight
+  $('#wallSettings').classList.toggle('vase', p.lightweight)
+  $('#dividerSettings').hidden = p.lightweight
+  $('label[for="scoop"]').hidden = p.lightweight
+  const profile = VASE_PROFILES.find(v => v.nozzle === p.nozzle)
+  $(`input[name="nozzle"][value="${p.nozzle}"]`).checked = true
+  $('#vaseSpec').textContent = `${profile.width} mm wall · ${profile.layers} × ${profile.layer} mm bottom layers · 1.2 mm base`
+
   const scoopEl = $('#scoop')
   scoopEl.checked = !!p.scoop
 
@@ -599,7 +623,7 @@ function renderPresets() {
 
 function applyPreset(pr) {
   const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
-  const next = { ...DEFAULTS, ...pr.values, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
+  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
   ui.sheet = 0
   // Ordinary presets should still be immediately downloadable for free.
   if (!pro && !pr.pro) next.scoop = false
@@ -685,67 +709,6 @@ function binFilename(L, height, row, col) {
   return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
 }
 
-/*
- * Build a valid multi-object 3MF package (ZIP) from a set of geom3, one object
- * per distinct bin size. Bambu Studio's native import format is 3MF, so this
- * gives Pro users a file that opens all bins directly in Bambu Studio. Uses the
- * same watertight mesh the STL path uses. `items` is an ordered array of
- * { geom, color? } — pass the distinct variants so a stepped/multi-size drawer
- * exports every shape, not just the tallest one.
- */
-function meshTo3mf(items) {
-  if (!Array.isArray(items)) items = [{ geom: items }]
-  const num = (v) => {
-    // 3MF needs plain decimal numbers (no exponent notation); keep 3 decimals.
-    const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '')
-    return s || '0'
-  }
-  let objsXml = ''
-  let buildXml = ''
-  for (let i = 0; i < items.length; i++) {
-    const { verts, tris } = buildMesh(items[i].geom)
-    if (!verts || !verts.length) continue
-    const oid = 2 + i // resources start the material at id 1, objects at 2+
-    let vertsXml = ''
-    for (const [x, y, z] of verts) {
-      vertsXml += `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`
-    }
-    let trisXml = ''
-    for (const [a, b, c] of tris) {
-      trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
-    }
-    objsXml += `<object id="${oid}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
-    buildXml += `<item objectid="${oid}"/>`
-  }
-  if (!buildXml) {
-    return new Uint8Array(0)
-  }
-  const model = `<?xml version="1.0" encoding="UTF-8"?>
-<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-<resources>
-<basematerials id="1"><base name="PETG" displaycolor="#3198CEFF"/></basematerials>
-${objsXml}</resources>
-<build>${buildXml}</build>
-</model>`
-  const contentTypes = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-<Override PartName="/3D/3dmodel.model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
-</Types>`
-  const rels = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-<Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
-</Relationships>`
-  return zipSync(
-    {
-      '[Content_Types].xml': strToU8(contentTypes),
-      '_rels/.rels': strToU8(rels),
-      '3D/3dmodel.model': strToU8(model),
-    },
-    { level: 3 },
-  )
-}
-
 const SLICERS = {
   bambu: { label: 'Bambu Studio', ext: '3mf', toast: '3MF ready — it opens in Bambu Studio (set Bambu Studio as your default .3mf app if prompted).' },
   prusa: { label: 'PrusaSlicer', ext: '3mf', toast: '3MF ready — it opens in PrusaSlicer (set PrusaSlicer as your default .3mf app if prompted).' },
@@ -757,6 +720,7 @@ function openInSlicer(slicer) {
     openProModal()
     return
   }
+  if (current?.L.params.lightweight) return downloadVase()
   const meta = SLICERS[slicer]
   if (!current) return
   const { L, buffers } = current
@@ -809,8 +773,27 @@ function toggleSlicerMenu() {
   if (first) first.focus()
 }
 
+function downloadVase() {
+  if (!pro) return openProModal()
+  const { L } = current
+  if (!L.params.lightweight || !L.params.bedFit.ok) return
+  const files = {}
+  const stem = `drawerfit-vase-${L.params.nozzle}mm-${L.binW}x${L.binD}`
+  for (const h of L.variantHeights) {
+    const count = L.cells.filter(c => c.height === h).length
+    files[`${stem}x${h}mm-print-${count}.3mf`] = vaseProject(L, h)
+  }
+  const names = Object.keys(files)
+  if (names.length === 1) {
+    downloadBlob(new Blob([files[names[0]]], { type: 'model/3mf' }), names[0])
+  } else {
+    downloadBlob(new Blob([zipSync(files, { level: 0 })], { type: 'application/zip' }), stem + '.zip')
+  }
+  track('ev_drawer_vase')
+}
+
 function downloadSingle() {
-  if (!current || ui.mode !== 'print') return
+  if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => b - a)
@@ -822,7 +805,7 @@ function downloadSingle() {
 }
 
 function downloadAll() {
-  if (!current || ui.mode !== 'print') return
+  if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
   if (L.count === 1) return downloadSingle()
@@ -951,7 +934,7 @@ function refreshBuyUI() {
 
 function syncSlicerDropdown() {
   const d = $('#slicerDropdown')
-  if (d) d.hidden = !pro || ui.mode === 'laser'
+  if (d) d.hidden = !pro || ui.mode === 'laser' || state.lightweight
   closeSlicerMenu()
 }
 
@@ -1078,6 +1061,16 @@ function bindControls() {
   const bedSel = $('#bedPreset')
   if (bedSel) bedSel.addEventListener('change', onBedPresetChange)
 
+  $('#lightweight').addEventListener('change', e => {
+    state.lightweight = e.target.checked
+    markCustom()
+    runUpdate(false)
+  })
+  $$('input[name="nozzle"]').forEach(input => input.addEventListener('change', () => {
+    state.nozzle = Number(input.value)
+    runUpdate(false)
+  }))
+
   const scoopEl = $('#scoop')
   scoopEl.addEventListener('change', () => {
     state.scoop = scoopEl.checked
@@ -1100,6 +1093,7 @@ function bindControls() {
 
   $('#unlockPreview').addEventListener('click', openProModal)
   $('#clearPreview').addEventListener('click', () => {
+    state.lightweight = false
     state.scoop = false
     state.rowHeights = null
     ui.rowHeightsOn = false
@@ -1109,6 +1103,7 @@ function bindControls() {
   })
 
   $('#btnDownloadAll').addEventListener('click', () => {
+    if (current.L.params.lightweight) return downloadVase()
     if ($('#btnDownloadAll').dataset.mode === 'single') downloadSingle()
     else downloadAll()
   })

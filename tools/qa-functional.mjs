@@ -213,6 +213,30 @@ console.log('\n1. Fresh load + live inputs')
   check('reload restores pro + stepped rows', s.pro === true && s.variants.length === 2, JSON.stringify({ pro: s.pro, v: s.variants }))
   check('reload restores scoop', s.state.scoop === true)
   await page.screenshot({ path: 'C:/Users/aaron/AppData/Local/Temp/qa-pro-stepped.png' })
+  await page.click('#lightweight')
+  await page.click('input[name="nozzle"][value="0.6"]')
+  await page.click('#btnDownloadAll')
+  const bundle = await waitDownload('drawerfit-vase-0.6mm')
+  check('stepped vase ZIP downloads', !!bundle)
+  if (bundle) {
+    const files = unzipSync(readFileSync(join(DL, bundle)))
+    check('one vase project per stepped height', Object.keys(files).length === 2 &&
+      Object.keys(files).every(name => name.endsWith('print-4.3mf')))
+  }
+  await page.click('#rowHeightsToggle')
+  await page.waitForSelector('#btnDownloadAll[data-mode="vase"]')
+  await page.click('input[name="nozzle"][value="0.8"]')
+  await page.click('#btnDownloadAll')
+  const project = await waitDownload('print-8.3mf')
+  check('uniform vase downloads as a single 3MF', !!project)
+  if (project) {
+    const files = unzipSync(readFileSync(join(DL, project)))
+    const config = JSON.parse(strFromU8(files['Metadata/project_settings.config']))
+    check('download retains chosen nozzle and spiral mode', config.nozzle_diameter[0] === '0.8' && config.spiral_mode === '1')
+  }
+  await page.click('#lightweight')
+  check('standard mode restores dividers and scoop', await page.evaluate(() =>
+    window.__printfit.current.L.params.divX === 2 && window.__printfit.current.L.params.scoop))
   check('no horizontal overflow on desktop', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)))
 }
 
