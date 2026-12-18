@@ -187,13 +187,17 @@ console.log('\nLaser sheets')
     return !across.inside(x - 1.49, 21.1) && across.inside(x - 1.51, 21.1) && across.inside(x, 20.9)
   }))
   check('a lone divider needs no half lap', plan.panels.find(p => p.name === 'r1c1-across-1').points.length === 4)
-  // Laser cut is never gated by a (print) bed: a part too big for the chosen
-  // sheet grows its own sheet instead of being refused.
-  const big = generateLaserCutSvg(computeLayout({ drawerH: 400 }))
-  const maxPart = Math.max(...big.panels.map(p => Math.max(p.w, p.h)))
-  check('oversize part grows its own sheet instead of refusing on the bed',
-    big.sheets.length >= 1 && big.panels.length > 0 &&
-    big.sheets.some(s => s.width >= maxPart - 2 && s.height >= maxPart - 2))
+  const raw = { mode: 'laser', cols: 1, rows: 1, bedX: 150, bedY: 150, bedZ: 100, drawerH: 180,
+    laserSheetY: 500, laserStock: 4 }
+  const single = computeLayout(raw)
+  check('laser grid ignores all printer limits', single.count === 1 && !single.params.bedFit && !single.notes.length)
+  const cut = generateLaserCutSvg(single)
+  check('sheet stock applies to every part', cut.panels.length === 5 && cut.panels.every(p => p.stock === 4))
+  check('sheet dimensions stay fixed', cut.sheets.every(s => s.width === 600 && s.height === 500))
+  let rejected = false
+  try { generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420 })) }
+  catch (err) { rejected = err instanceof RangeError && err.message.includes('floor') }
+  check('oversized floor requires a larger sheet including edge margins', rejected)
 }
 
 console.log('\nSlicer 3MF + dedup')

@@ -253,67 +253,46 @@ button {
 .toplink:hover {
   color: var(--accent-strong);
 }
-.mode-toggle {
+[hidden] { display: none !important; }
+.units-toggle, .mode-toggle {
   display: inline-flex;
-  align-items: center;
   gap: 2px;
   padding: 3px;
-  background: var(--surface-2, #eef0f4);
+  background: #e9e5dd;
   border-radius: 999px;
 }
-.units-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  background: var(--surface-2, #eef0f4);
-  border-radius: 999px;
-}
-.units-btn {
-  appearance: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 650;
-  color: var(--ink-3);
-  background: transparent;
-  padding: 5px 10px;
-  border-radius: 999px;
-  transition: all 0.15s ease;
-}
-.units-btn:hover {
-  color: var(--ink-1);
-}
-.units-btn.is-active {
-  color: #fff;
-  background: var(--ink-1, #1a2233);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-}
-.mode-toggle-btn {
-  appearance: none;
+.units-btn, .mode-toggle-btn {
   border: 0;
   cursor: pointer;
   font: inherit;
   font-size: 13px;
   font-weight: 600;
-  color: var(--ink-3);
+  color: var(--ink-2);
   background: transparent;
-  padding: 6px 12px;
+  padding: 7px 12px;
   border-radius: 999px;
-  transition: all 0.15s ease;
-  /* Laser mode feels distinct; the active segment signals the output kind. */
 }
-.mode-toggle-btn:hover {
-  color: var(--ink-1);
+.units-btn:hover, .mode-toggle-btn:hover { background: #ffffff80; }
+.units-btn.is-active, .mode-toggle-btn.is-active {
+  color: white;
+  background: var(--accent-strong);
+  box-shadow: 0 1px 3px #0002;
 }
-.mode-toggle-btn.is-active {
-  color: #fff;
-  background: var(--accent, #ff7a1f);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+body[data-mode="laser"] {
+  --accent: #7251cc;
+  --accent-strong: #5938ae;
+  --accent-soft: #f1ecff;
+  --accent-line: #d6c9fa;
 }
-#modeLaser.is-active {
-  background: var(--laser, #7a5cff);
+#btnLaserCut {
+  background: linear-gradient(#7655d6, #5938ae);
+  box-shadow: 0 8px 20px -10px #5938ae;
+}
+#btnLaserCut:disabled {
+  background: #535d70;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
 }
 .btn-price {
   font-size: 11px;
@@ -360,7 +339,7 @@ button {
   border-radius: 999px;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
-  color: #b44a0b;
+  color: var(--accent-strong);
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.005em;
@@ -1019,17 +998,31 @@ body.is-pro .pro-group .pro-pill svg {
   padding: 5px 7px;
   color: #b6c4e0;
 }
-.laser-part {
+#laserPreview {
   position: absolute;
-  pointer-events: none;
-  white-space: nowrap;
-  font-size: 11px;
-  font-weight: 650;
-  letter-spacing: 0.025em;
-  color: #753612;
-  text-transform: uppercase;
+  inset: 60px 18px 28px;
+  z-index: 2;
 }
-.laser-mode .canvas-hint,
+#laserPreview.has-sheets { bottom: 78px; }
+#laserPreview svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#laserPreview .sheet {
+  fill: #ffe1b8;
+  stroke: #744822;
+  stroke-width: 1px;
+}
+#laserPreview .sheet path { vector-effect: non-scaling-stroke; }
+#laserPreview .sheet path:hover { fill: #fff3df; }
+#laserPreview text {
+  stroke: none;
+  fill: #553522;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
 #laserPicker.laser-error :is(button, select) {
   display: none;
 }
@@ -1070,7 +1063,7 @@ body.is-pro .pro-group .pro-pill svg {
   font-size: 14px;
 }
 @media (max-width: 380px) {
-  .laser-mode .preview-badge { display: none; }
+  [data-mode="laser"] .preview-badge { display: none; }
 }
 .canvas-hint {
   position: absolute;
@@ -1103,11 +1096,13 @@ body.is-pro .pro-group .pro-pill svg {
 .viewer-fallback[hidden] {
   display: none;
 }
-.canvas-wrap.no-webgl .preview-badge,
-.canvas-wrap.no-webgl .view-switch,
-.canvas-wrap.no-webgl .canvas-hint {
+body:not([data-mode="laser"]) .canvas-wrap.no-webgl .preview-badge,
+body:not([data-mode="laser"]) .canvas-wrap.no-webgl .view-switch,
+body:not([data-mode="laser"]) .canvas-wrap.no-webgl .canvas-hint {
   display: none;
 }
+
+[data-mode="laser"] .viewer-fallback { display: none; }
 
 /* stats */
 .stats {
@@ -2043,10 +2038,7 @@ dialog.modal[open] {
   .stat:nth-child(2n) {
     border-right: none;
   }
-  .stat-wide {
-    grid-column: 1 / -1;
-    border-right: none;
-  }
+  .stat-wide { min-width: 0; }
   .stat:nth-last-child(-n + 2) {
     border-bottom: none;
   }
@@ -2147,4 +2139,70 @@ dialog.modal[open] {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@media (max-width: 1080px) {
+  [data-mode] .toplink { display: none; }
+}
+@media (max-width: 640px) {
+  [data-mode] .topbar-inner {
+    width: calc(100% - 24px);
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 8px 0;
+    gap: 8px;
+  }
+  [data-mode] .topnav { display: contents; }
+  [data-mode] #proBtn { grid-area: 1 / 2; justify-self: end; }
+  .mode-toggle { grid-area: 2 / 1; justify-self: start; }
+  .units-toggle { grid-area: 2 / 2; justify-self: end; }
+  .units-btn, .mode-toggle-btn { padding: 8px 10px; }
+}
+
+[data-mode] .hero {
+  padding: 22px 0 16px;
+  width: min(980px, calc(100% - 32px));
+}
+[data-mode] .hero h1 {
+  margin: 10px 0 8px;
+  font-size: clamp(28px, 3.6vw, 46px);
+}
+[data-mode] .lede { max-width: 760px; font-size: 15px; }
+[data-mode="laser"] .hl {
+  background: linear-gradient(transparent 65%, #dcd1fa 65% 93%, transparent 93%);
+}
+[data-mode="laser"] .actions-download { background: #faf8ff; }
+[data-mode="laser"] .eyebrow .pulse-dot { animation: none; }
+#laserSheetGroup {
+  padding: 14px 12px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  border-radius: 14px;
+}
+#laserSheetGroup input { background: white; padding-left: 6px; padding-right: 26px; }
+#laserSheetGroup .unit { right: 6px; }
+#bedPreset { font-size: 14px; }
+@media (max-width: 640px) {
+  [data-mode] .hero { padding: 16px 0 12px; }
+  [data-mode] .hero h1 { margin: 0 0 6px; }
+  [data-mode] .eyebrow { display: none; }
+  [data-mode] .lede { font-size: 14px; line-height: 1.4; }
+  #laserSheetGroup { margin-inline: -6px; padding-inline: 8px; }
+  [data-mode] .stat-wide .stat-value { font-size: 14px; }
+}
+
+#sheetFitNote { color: #932e19; font-weight: 600; }
+.mobile-jump { display: none; }
+@media (max-width: 940px) {
+  .mobile-jump {
+    display: block;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-strong);
+    text-align: center;
+  }
+  [data-mode] :is(#settings, #canvasWrap) { scroll-margin-top: 108px; }
+  [data-mode] .canvas-wrap { border-radius: 0; }
 }

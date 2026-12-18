@@ -142,19 +142,14 @@ function nest(parts, width, height, score) {
       }
     }
     if (!best) {
-      // Laser cutting isn't gated by a print bed: if a part is too big for the
-      // chosen sheet, grow this sheet to fit it rather than erroring. The part
-      // is cut on its own (larger) sheet.
-      let sheetW = width, sheetH = height
-      const fits = (w, h) => w <= mm(sheetW - 2*EDGE) && h <= mm(sheetH - 2*EDGE)
+      const fits = (w, h) => w <= mm(width - 2 * EDGE) && h <= mm(height - 2 * EDGE)
       const rotated = !fits(part.w, part.h)
-      let w = rotated ? part.h : part.w, h = rotated ? part.w : part.h
+      const w = rotated ? part.h : part.w, h = rotated ? part.w : part.h
       if (!fits(w, h)) {
-        if (w > mm(sheetW - 2*EDGE)) sheetW = mm(w + 2*EDGE)
-        if (h > mm(sheetH - 2*EDGE)) sheetH = mm(h + 2*EDGE)
+        throw new RangeError(`${part.name} needs at least ${mm(part.w + 2 * EDGE)} × ${mm(part.h + 2 * EDGE)} mm including margins. Use a larger sheet or smaller bins.`)
       }
-      const sheet = { stock: part.stock, width: sheetW, height: sheetH, panels: [], free: [{ x: EDGE, y: EDGE,
-        right: sheetW - EDGE + GAP, bottom: sheetH - EDGE + GAP }] }
+      const sheet = { stock: part.stock, width, height, panels: [], free: [{ x: EDGE, y: EDGE,
+        right: width - EDGE + GAP, bottom: height - EDGE + GAP }] }
       sheets.push(sheet)
       best = { sheet, x: EDGE, y: EDGE, rotated, w, h }
     }

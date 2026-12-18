@@ -26,6 +26,7 @@ export const LIMITS = {
   bedX: [150, 600],
   bedY: [150, 600],
   bedZ: [100, 600],
+  laserStock: [1, 6],
   laserSheetX: [150, 1500],
   laserSheetY: [150, 1500],
   minBin: 25,
@@ -34,10 +35,10 @@ export const LIMITS = {
 
 // Common hobby printer bed presets (mm). Custom values are stored as bedX/Y/Z.
 export const BED_PRESETS = [
-  { id: '220', name: '220 × 220 × 250 (Ender 3 · A1)', x: 220, y: 220, z: 250 },
-  { id: '256', name: '256 × 256 × 256 (P1 · X1)', x: 256, y: 256, z: 256 },
-  { id: '300', name: '300 × 300 × 300 (large)', x: 300, y: 300, z: 300 },
-  { id: '350', name: '350 × 350 × 350 (Voron 350)', x: 350, y: 350, z: 350 },
+  { id: '220', name: 'Ender 3', x: 220, y: 220, z: 250 },
+  { id: '256', name: 'P1 · X1 · A1', x: 256, y: 256, z: 256 },
+  { id: '300', name: 'Large', x: 300, y: 300, z: 300 },
+  { id: '350', name: 'Voron 350', x: 350, y: 350, z: 350 },
 ]
 
 export const DEFAULTS = {
@@ -59,6 +60,7 @@ export const DEFAULTS = {
   bedX: 220,
   bedY: 220,
   bedZ: 250,
+  laserStock: 3,
   laserSheetX: 600,
   laserSheetY: 400,
 }
@@ -116,6 +118,13 @@ export function normalizeParams(raw = {}) {
     const v = clamp(num(raw[key], DEFAULTS[key]), lim[0], lim[1])
     p[key] = v
   }
+  p.mode = raw.mode === 'laser' ? 'laser' : 'print'
+  const printing = p.mode === 'print'
+  p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))
+  if (!printing) {
+    p.wall = p.floor = p.laserStock
+    p.cornerRadius = 0
+  }
   p.wall = round1(p.wall)
   p.floor = round1(p.floor)
   p.clearance = round1(p.clearance)
@@ -134,13 +143,7 @@ export function normalizeParams(raw = {}) {
 
   const usableW = p.drawerW - 2 * p.margin
   const usableD = p.drawerD - 2 * p.margin
-  let binW = Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10
-  let binD = Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10
-
-  // Bed size (X/Y footprint, Z height). If the chosen grid makes any bin larger than
-  // the printer bed, auto-raise the grid so every bin fits, and tell the user.
-  // Bins in a uniform grid are all the same size, so fitting the bed means
-  // binW <= bedX && binD <= bedY.
+  // Only print mode constrains the grid to the printer footprint.
   for (const key of ['bedX', 'bedY', 'bedZ']) {
     p[key] = round1(clamp(num(raw[key], DEFAULTS[key]), LIMITS[key][0], LIMITS[key][1]))
   }
@@ -149,49 +152,32 @@ export function normalizeParams(raw = {}) {
   for (const key of ['laserSheetX', 'laserSheetY']) {
     p[key] = round1(clamp(Math.max(num(raw[key], DEFAULTS[key]), 150), LIMITS[key][0], LIMITS[key][1]))
   }
-  const needsMoreCols = () => Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10 > p.bedX
-  const needsMoreRows = () => Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10 > p.bedY
-  if (needsMoreCols()) {
-    const minCols = Math.min(maxCols, Math.max(1, Math.ceil((usableW + p.gap) / (p.bedX + p.gap))))
-    if (minCols > cols) { cols = minCols; notes.push(`Bin width exceeds your ${p.bedX} mm print bed; columns increased to ${cols}.`) }
+  const size = (span, count) => Math.floor(((span - (count - 1) * p.gap) / count) * 10 + 1e-9) / 10
+  const minimum = (span, bed, max) => {
+    let count = 1
+    while (printing && count < max && size(span, count) > bed) count++
+    return count
   }
-  if (needsMoreRows()) {
-    const minRows = Math.min(maxRows, Math.max(1, Math.ceil((usableD + p.gap) / (p.bedY + p.gap))))
-    if (minRows > rows) { rows = minRows; notes.push(`Bin depth exceeds your ${p.bedY} mm print bed; rows increased to ${rows}.`) }
-  }
-  cols = clamp(cols, 1, maxCols)
-  rows = clamp(rows, 1, maxRows)
-  p.cols = cols
-  p.rows = rows
-  binW = Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10
-  binD = Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10
+  p.minCols = minimum(usableW, p.bedX, maxCols)
+  p.minRows = minimum(usableD, p.bedY, maxRows)
+  if (cols < p.minCols) notes.push(`Bin width exceeds your ${p.bedX} mm print bed. Columns increased to ${p.minCols}.`)
+  if (rows < p.minRows) notes.push(`Bin depth exceeds your ${p.bedY} mm print bed. Rows increased to ${p.minRows}.`)
+  p.cols = cols = Math.max(cols, p.minCols)
+  p.rows = rows = Math.max(rows, p.minRows)
+  const binW = size(usableW, cols)
+  const binD = size(usableD, rows)
 
   // Wall / floor sanity relative to the bin
   const maxWall = Math.max(LIMITS.wall[0], Math.min(LIMITS.wall[1], Math.min(binW, binD) / 2 - 6))
-  if (p.wall > maxWall) p.wall = round1(maxWall)
+  if (printing && p.wall > maxWall) p.wall = round1(maxWall)
   const binHDefault = Math.max(10, round1(p.drawerH - p.clearance))
   const minH = p.floor + 4
   let binH = binHDefault
   if (binH < minH) {
     binH = round1(minH)
-    notes.push('Drawer height is very low; bins reduced to the minimum printable height.')
+    notes.push('Drawer height is very low; bins reduced to the minimum height.')
   }
   p.binH = binH
-  // Height warning: a bin taller than the Z bed can't be printed in one piece.
-  p.bedFit = {
-    ok: binW <= p.bedX && binD <= p.bedY && binH <= p.bedZ,
-    binW,
-    binD,
-    binH,
-    bedX: p.bedX,
-    bedY: p.bedY,
-    bedZ: p.bedZ,
-  }
-  if (binH > p.bedZ) {
-    p.bedFit.ok = false
-    notes.push(`Bins are ${binH} mm tall but your print bed is only ${p.bedZ} mm; reduce drawer height or use Pro row stepping.`)
-  }
-
   // Divider counts limited so compartments stay printable
   const innerW = binW - 2 * p.wall
   const innerD = binD - 2 * p.wall
@@ -199,8 +185,8 @@ export function normalizeParams(raw = {}) {
   const maxDivY = Math.max(0, Math.min(LIMITS.divY[1], Math.floor(innerD / LIMITS.minCompartment) - 1))
   let divX = Math.round(num(raw.divX, DEFAULTS.divX))
   let divY = Math.round(num(raw.divY, DEFAULTS.divY))
-  if (divX > maxDivX) { divX = maxDivX; notes.push('Horizontal dividers reduced to keep every compartment printable.') }
-  if (divY > maxDivY) { divY = maxDivY; notes.push('Vertical dividers reduced to keep every compartment printable.') }
+  if (divX > maxDivX) { divX = maxDivX; notes.push('Horizontal dividers reduced to leave room in each compartment.') }
+  if (divY > maxDivY) { divY = maxDivY; notes.push('Vertical dividers reduced to leave room in each compartment.') }
   p.divX = clamp(divX, 0, maxDivX)
   p.divY = clamp(divY, 0, maxDivY)
 
@@ -224,6 +210,13 @@ export function normalizeParams(raw = {}) {
   } else {
     p.rowHeights = null
   }
+
+  const height = p.rowHeights ? Math.max(...p.rowHeights) : binH
+  p.bedFit = printing ? {
+    ok: binW <= p.bedX && binD <= p.bedY && height <= p.bedZ,
+    binW, binD, binH: height, bedX: p.bedX, bedY: p.bedY, bedZ: p.bedZ,
+  } : null
+  if (printing && height > p.bedZ) notes.push(`The tallest bin is ${height} mm but your print bed is only ${p.bedZ} mm high.`)
 
   p.maxCols = maxCols
   p.maxRows = maxRows

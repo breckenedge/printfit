@@ -40,7 +40,7 @@ const uToMm = (v) => (isImperial() ? v * MM_PER_IN : v)
 // format a display value with a sensible number of decimals
 function fmtU(mm) {
   const v = mmToU(mm)
-  return isImperial() ? (Math.round(v * 100) / 100).toFixed(2) : f1(v)
+  return isImperial() ? v.toFixed(3) : f1(v)
 }
 // format a min/max/step constraint: imperial needs enough decimals that a small
 // step (e.g. 0.1 mm -> 0.004 in) does not round to zero and break an input.
@@ -70,7 +70,8 @@ const ui = {
   rowHeightsOn: false,
   activePreset: null,
   mode: 'print', // page-level output mode: 'print' (3D) or 'laser'
-  previewMode: 'bins', // preview: 'bins' (3D) or 'laser' (flat cut-sheet plan)
+  view: 'iso',
+  sheet: 0,
 }
 let state = { ...DEFAULTS }
 let pro = false
@@ -86,7 +87,7 @@ const LOCK_SVG = `<svg class="lock" viewBox="0 0 24 24" width="12" height="12" a
 /* ------------------------------- state ------------------------------- */
 
 function effectiveRaw() {
-  const raw = { ...state }
+  const raw = { ...state, mode: ui.mode }
   if (!pro) {
     raw.scoop = false
     raw.rowHeights = null
@@ -111,7 +112,7 @@ function loadSaved() {
 
 function saveState() {
   try {
-    const toSave = { state: { ...state }, rowHeightsOn: ui.rowHeightsOn && pro }
+    const toSave = { mode: ui.mode, state: { ...state }, rowHeightsOn: ui.rowHeightsOn && pro }
     if (!pro) {
       toSave.state.scoop = false
       toSave.state.rowHeights = null
@@ -125,6 +126,8 @@ function saveState() {
 /* --------------------------- URL <-> params --------------------------- */
 
 const QUERY_MAP = {
+  bx: 'bedX', by: 'bedY', bz: 'bedZ',
+  sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock',
   w: 'drawerW',
   d: 'drawerD',
   h: 'drawerH',
@@ -142,13 +145,13 @@ const QUERY_MAP = {
   m: 'margin',
   rh: 'rowHeights',
 }
-const INT_KEYS = new Set(['cols', 'rows', 'divX', 'divY'])
 
 function paramsToQuery(raw) {
   const p = normalizeParams(raw).params
-  const q = new URLSearchParams()
+  const q = new URLSearchParams({ mode: p.mode })
   for (const [short, key] of Object.entries(QUERY_MAP)) {
-    const v = p[key]
+    // Retain requested grid and print settings across a mode switch.
+    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows'].includes(key) ? raw[key] : p[key]
     if (key === 'rowHeights') {
       if (Array.isArray(v)) q.set(short, v.map(trimNum).join(','))
       continue
@@ -163,8 +166,8 @@ function paramsToQuery(raw) {
       continue
     }
     const def = DEFAULTS[key]
-    if (typeof v === 'number' && Math.abs(v - def) > (INT_KEYS.has(key) ? 0 : 0.049)) {
-      q.set(short, INT_KEYS.has(key) ? String(v) : trimNum(v))
+    if (typeof v === 'number' && Number.isFinite(v) && v !== def) {
+      q.set(short, String(+v.toFixed(5)))
     }
   }
   return q.toString()
@@ -173,7 +176,7 @@ function paramsToQuery(raw) {
 function paramsFromQuery() {
   const q = new URLSearchParams(location.search)
   const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
-  if (!hasAny) return null
+  if (!hasAny && !q.has('mode')) return null
   const s = {}
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
@@ -187,7 +190,7 @@ function paramsFromQuery() {
     const n = parseFloat(raw)
     if (Number.isFinite(n)) s[key] = n
   }
-  return { state: s }
+  return { state: s, mode: q.get('mode') }
 }
 
 function syncUrl() {
@@ -220,7 +223,7 @@ function scheduleUpdate(refit = false) {
 
 function runUpdate(refit) {
   const L = computeLayout(effectiveRaw())
-  const variantGeoms = buildLayoutGeometries(L)
+  const variantGeoms = ui.mode === 'print' ? buildLayoutGeometries(L) : new Map()
   const buffers = new Map()
   const stats = new Map()
   for (const [h, g] of variantGeoms) {
@@ -228,12 +231,11 @@ function runUpdate(refit) {
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
-  if (viewer && viewer.available) {
-    if (ui.previewMode === 'laser') {
-      showLaserSheet()
-    } else {
-      viewer.setLayout(L, buffers, { refit: !!refit })
-    }
+  if (ui.mode === 'laser') {
+    renderLaserPreview()
+  } else if (viewer) {
+    viewer.setLayout(L, buffers, { refit: false })
+    if (refit) viewer.fitView(ui.view)
   }
   renderStats(L, stats)
   renderNotes(L)
@@ -258,32 +260,41 @@ function renderStats(L, stats) {
   $('#statBinsVal').textContent = String(L.count)
   $('#statBinsSub').textContent = `${L.params.cols} × ${L.params.rows} grid`
 
-  let totalMm3 = 0
-  for (const cell of L.cells) totalMm3 += stats.get(cell.height)?.volume || 0
-  const totalG = (totalMm3 / 1000) * 1.24
-  const perG = L.count ? totalG / L.count : 0
-  $('#statFilamentVal').textContent = `≈ ${Math.round(totalG)} g`
-  $('#statFilamentSub').textContent = `≈ ${Math.round(perG)} g per bin · PLA, walls + floor`
-
   $('#statFillVal').textContent = `${(L.fill * 100).toFixed(1)}%`
   const slack = Math.min(L.slackW, L.slackD)
   $('#statFillSub').textContent = slack > 0.05 ? `${fmtU(slack)} ${unitSuffix()} spare in the grid` : 'bins fill the drawer exactly'
 
+  const laser = ui.mode === 'laser'
+  $('#btnDownloadOne').hidden = laser || L.count === 1
+  $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
+  if (laser) {
+    const { sheets, panels, error } = laserPlan()
+    $('#statFilamentVal').textContent = error ? 'Check fit' : String(sheets.length)
+    $('#statFilamentSub').textContent = error ? 'Review sheet settings' : `${panels.length} parts · ${fmtU(L.params.laserStock)} ${sfx} stock`
+    $('#sheetFitNote').hidden = !error
+    $('#sheetFitNote').textContent = error || ''
+    $('#btnLaserCut').disabled = !!error
+    $('#laserLabel').textContent = error ? 'Check sheet settings' : `Download ${sheets.length} SVG${sheets.length === 1 ? '' : 's'}`
+    $('#laserSub').textContent = error ? 'Increase the sheet size or use smaller bins' : 'Cut sheets and assembly guide (ZIP)'
+    return
+  }
+
+  const totalG = L.cells.reduce((sum, cell) => sum + stats.get(cell.height).volume, 0) * 0.00124
+  $('#statFilamentVal').textContent = `≈ ${Math.round(totalG)} g`
+  $('#statFilamentSub').textContent = `≈ ${Math.round(totalG / L.count)} g per bin · PLA`
+
   const allLabel = $('#downloadAllLabel')
   const allSub = $('#downloadAllSub')
-  const oneBtn = $('#btnDownloadOne')
   const allBtn = $('#btnDownloadAll')
   if (L.count === 1) {
     allLabel.textContent = 'Download the bin'
     allBtn.setAttribute('aria-label', 'Download the single bin as an STL')
     allSub.textContent = 'Ready to slice and print'
-    oneBtn.hidden = true
     allBtn.dataset.mode = 'single'
   } else {
     allLabel.textContent = `Download all ${L.count} bins`
     allBtn.setAttribute('aria-label', `Download all ${L.count} bins as a ZIP file`)
     allSub.textContent = 'Complete set as a ZIP, plus a print guide'
-    oneBtn.hidden = false
     allBtn.dataset.mode = 'zip'
   }
 }
@@ -367,11 +378,9 @@ const NUM_BINDINGS = {
   bedX: 'bedX',
   bedY: 'bedY',
   bedZ: 'bedZ',
-  // Laser-sheet inputs use their own sheet X/Y (independent of the 3D-print bed)
-  // and share the wall stock. Print-bed size must not gate a laser plan.
   sheetX: 'laserSheetX',
   sheetY: 'laserSheetY',
-  sheetStock: 'wall',
+  sheetStock: 'laserStock',
 }
 
 function bindNumber(id, key, { refit = false } = {}) {
@@ -386,6 +395,7 @@ function bindNumber(id, key, { refit = false } = {}) {
   el.addEventListener('change', () => {
     const p = normalizeParams(effectiveRaw()).params
     state[key] = p[key]
+    if (key.startsWith('bed')) renderBedPresets()
     markCustom()
     el.value = fmtU(p[key])
     scheduleUpdate(refit)
@@ -438,7 +448,7 @@ function onRowHeightInput() {
 
 function renderRowHeightsEditor(p) {
   const host = $('#rowHeightsEditor')
-  if (!ui.rowHeightsOn) {
+  if (!ui.rowHeightsOn || p.rows < 2) {
     host.hidden = true
     host.innerHTML = ''
     host.dataset.rows = ''
@@ -465,9 +475,11 @@ function renderRowHeightsEditor(p) {
       inp.addEventListener('change', onRowHeightInput)
     })
   }
-  const arr = Array.isArray(state.rowHeights) ? state.rowHeights : null
+  const arr = p.rowHeights
   $$('#rowHeightsEditor input').forEach((inp) => {
     if (inp === document.activeElement) return
+    inp.nextElementSibling.textContent = unitSuffix()
+    inp.step = isImperial() ? '0.001' : '0.1'
     const i = +inp.dataset.rh
     const v = arr && arr[i] != null ? arr[i] : p.binH
     inp.value = fmtU(v)
@@ -476,7 +488,7 @@ function renderRowHeightsEditor(p) {
 
 // mm min/max/step per numeric input, captured from the HTML once (it is authored
 // in mm) so values and constraints can be shown in the chosen unit and restored.
-const NUM_MM = { GAP: null }
+const NUM_MM = {}
 function captureMmConstraints() {
   for (const id of Object.keys(NUM_BINDINGS)) {
     const el = document.getElementById(id)
@@ -484,16 +496,15 @@ function captureMmConstraints() {
     NUM_MM[id] = {
       min: parseFloat(el.min),
       max: parseFloat(el.max),
-      step: parseFloat(el.step) || 1,
     }
   }
-  const gapEl = $('#gap')
-  if (gapEl) NUM_MM.GAP = { min: parseFloat(gapEl.min), max: parseFloat(gapEl.max), step: parseFloat(gapEl.step) || 1, fixed: gapEl.dataset.fixed }
+
 }
 
 function applyUnits() {
   const p = normalizeParams(effectiveRaw()).params
   const suffix = unitSuffix()
+  $('#sheetHint').textContent = `Use the measured thickness of your stock (${fmtU(1)}–${fmtU(6)} ${suffix}). Allow ${fmtU(2)} ${suffix} around the sheet and between parts.`
 
   // Numeric inputs: values, constraints and the visible mm/in suffix.
   for (const [id, key] of Object.entries(NUM_BINDINGS)) {
@@ -502,26 +513,12 @@ function applyUnits() {
     if (NUM_MM[id]) {
       el.min = fmtConstraint(NUM_MM[id].min)
       el.max = fmtConstraint(NUM_MM[id].max)
-      el.step = fmtConstraint(NUM_MM[id].step)
+      el.step = isImperial() ? '0.001' : '0.1'
     }
     el.value = fmtU(p[key])
     const unitSpan = el.parentElement && el.parentElement.querySelector('.unit')
     if (unitSpan) unitSpan.textContent = suffix
   }
-
-  // Gap range slider + its suffix and live readout. Constraints are shown in the
-  // chosen unit too, or a small-inches value would clamp to the mm minimum (e.g.
-  // 0.06in clamps to the 0.4 mm minimum) and silently change the layout.
-  const gapEl = $('#gap')
-  if (gapEl) {
-    if (NUM_MM.GAP) {
-      gapEl.min = fmtConstraint(NUM_MM.GAP.min)
-      gapEl.max = fmtConstraint(NUM_MM.GAP.max)
-      gapEl.step = fmtConstraint(NUM_MM.GAP.step)
-    }
-    gapEl.value = String(Math.round(mmToU(p.gap) * 100) / 100)
-  }
-  $('#gapOut').textContent = `${fmtU(p.gap)} ${unitSuffix()}`
 
   // Row-height editor inputs (values + suffixes).
   renderRowHeightsEditor(p)
@@ -560,11 +557,12 @@ function syncInputs({ force = false } = {}) {
   }
 
   const gapEl = $('#gap')
-  if (force || gapEl !== document.activeElement) gapEl.value = String(Math.round(mmToU(p.gap) * 100) / 100)
+  if (force || gapEl !== document.activeElement) gapEl.value = String(p.gap)
+  gapEl.setAttribute('aria-valuetext', `${fmtU(p.gap)} ${unitSuffix()}`)
   $('#gapOut').textContent = `${fmtU(p.gap)} ${unitSuffix()}`
 
-  setStepper('cols', p.cols, 1, p.maxCols)
-  setStepper('rows', p.rows, 1, p.maxRows)
+  setStepper('cols', p.cols, p.minCols, p.maxCols)
+  setStepper('rows', p.rows, p.minRows, p.maxRows)
   setStepper('divX', p.divX, 0, p.maxDivX)
   setStepper('divY', p.divY, 0, p.maxDivY)
 
@@ -573,7 +571,7 @@ function syncInputs({ force = false } = {}) {
   scoopEl.setAttribute('aria-disabled', String(!pro))
 
   const rhToggle = $('#rowHeightsToggle')
-  rhToggle.checked = ui.rowHeightsOn && pro
+  rhToggle.checked = ui.rowHeightsOn && pro && p.rows >= 2
   rhToggle.disabled = p.rows < 2
   $('#rowHeightsHint').textContent = p.rows < 2 ? 'Needs 2+ rows' : `${p.rows} rows, front to back`
 
@@ -601,7 +599,9 @@ function renderPresets() {
 }
 
 function applyPreset(pr) {
-  const next = { ...DEFAULTS, ...pr.values }
+  const { bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
+  const next = { ...DEFAULTS, ...pr.values, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
+  ui.sheet = 0
   const wantsPro = !!(pr.values.scoop || pr.values.rowHeights)
   if (!pro) {
     next.scoop = false
@@ -898,11 +898,14 @@ function downloadLaserCut() {
   ].join('\n'))
   downloadBlob(new Blob([zipSync(files, { level: 3 })], { type: 'application/zip' }), `${laserFileStem(L)}.zip`)
   track('ev_laser_zip')
-  showToast(`Laser ZIP: ${plan.panels.length} parts on ${plan.sheets.length} sheets, plus assembly guide.`)
+  $('#laserSub').textContent = 'ZIP prepared · SVG files and assembly guide'
 }
 
 async function copyLink() {
-  const url = location.href
+  const link = new URL(location.href)
+  link.search = paramsToQuery(effectiveRaw())
+  link.hash = ''
+  const url = link.href
   try {
     await navigator.clipboard.writeText(url)
     track('ev_drawer_copylink')
@@ -1027,7 +1030,7 @@ function refreshBuyUI() {
 
 function syncSlicerDropdown() {
   const d = $('#slicerDropdown')
-  if (d) d.hidden = !pro
+  if (d) d.hidden = !pro || ui.mode === 'laser'
   closeSlicerMenu()
 }
 
@@ -1141,7 +1144,7 @@ function bindControls() {
   gapEl.addEventListener('input', () => {
     const v = parseFloat(gapEl.value)
     if (!Number.isFinite(v)) return
-    state.gap = uToMm(v)
+    state.gap = v
     markCustom()
     scheduleUpdate(false)
   })
@@ -1214,15 +1217,12 @@ function bindControls() {
 
   $('#viewIso').addEventListener('click', () => setView('iso'))
   $('#viewTop').addEventListener('click', () => setView('top'))
-  $('#viewReset').addEventListener('click', resetView)
-  const laserViewBtn = $('#viewLaser')
-  if (laserViewBtn) laserViewBtn.addEventListener('click', setViewLaser)
+  $('#viewReset').addEventListener('click', () => setView('iso'))
+  $('#viewLaser').addEventListener('click', () => setView('sheets'))
 
   // Page-level output-mode toggle (3D print vs Laser cut).
-  const modePrint = $('#modePrint')
-  const modeLaser = $('#modeLaser')
-  if (modePrint) modePrint.addEventListener('click', () => setMode('print'))
-  if (modeLaser) modeLaser.addEventListener('click', () => setMode('laser'))
+  $('#modePrint').addEventListener('click', () => setMode('print'))
+  $('#modeLaser').addEventListener('click', () => setMode('laser'))
 
   // Unit toggle (metric mm vs imperial in).
   const unitMetric = $('#unitMetric')
@@ -1252,20 +1252,20 @@ function bindControls() {
   $('#year').textContent = String(new Date().getFullYear())
 }
 
-function setView(mode) {
-  if (!viewer || !viewer.available) return
-  // Leaving laser plan goes back to the 3D bins and re-renders them.
-  if (ui.previewMode === 'laser') {
-    ui.previewMode = 'bins'
-    $('#laserPicker').hidden = true
-    $('#canvasWrap').classList.remove('laser-mode')
-    setViewActive('')
-    const { L, buffers } = current
-    if (L && buffers) viewer.setLayout(L, buffers, { refit: mode === 'iso' })
+function syncViewButtons() {
+  const view = ui.view
+  for (const [id, name] of [['viewIso', 'iso'], ['viewTop', 'top'], ['viewLaser', 'sheets']]) {
+    const button = document.getElementById(id)
+    button.classList.toggle('is-active', view === name)
+    button.setAttribute('aria-pressed', String(view === name))
   }
-  viewer.fitView(mode)
-  $('#viewIso').classList.toggle('is-active', mode === 'iso')
-  $('#viewTop').classList.toggle('is-active', mode === 'top')
+}
+
+function setView(view) {
+  ui.view = view
+  syncViewButtons()
+  if (ui.mode === 'laser') renderLaserPreview()
+  else viewer?.fitView(view)
 }
 
 function initLaserPicker() {
@@ -1283,132 +1283,118 @@ function initLaserPicker() {
   select.nextElementSibling.onclick = () => showLaserSheet(select.selectedIndex + 1)
 }
 
-function showLaserSheet(index = 0) {
+function renderLaserPreview() {
+  const host = $('#laserPreview')
+  host.classList.toggle('has-sheets', ui.view === 'sheets')
+  $('#laserPicker').hidden = ui.view !== 'sheets'
+  if (ui.view === 'sheets') {
+    const { sheets } = laserPlan()
+    const select = $('#laserPicker select')
+    select.replaceChildren(...(sheets || []).map((sheet, i) =>
+      new Option(`Sheet ${i + 1} of ${sheets.length} · ${fmtU(sheet.stock)} ${unitSuffix()} stock`)))
+    showLaserSheet(ui.sheet)
+    return
+  }
+
+  const { params: p, cells, binW, binD } = current.L
+  const w = binW - 2 * p.wall, d = binD - 2 * p.wall
+  const bins = cells.map(({ x, y, row, col }) => {
+    const lines = []
+    for (let i = 1; i <= p.divX; i++) lines.push(`M${w * i / (p.divX + 1)} 0v${d}`)
+    for (let i = 1; i <= p.divY; i++) lines.push(`M0 ${d * i / (p.divY + 1)}h${w}`)
+    return `<g transform="translate(${x - w / 2} ${-y - d / 2})">
+      <title>Row ${row + 1}, column ${col + 1}</title>
+      <rect x="${-p.wall / 2}" y="${-p.wall / 2}" width="${w + p.wall}" height="${d + p.wall}"/>
+      <path d="${lines.join(' ')}"/></g>`
+  })
+  host.innerHTML = `<svg role="img" aria-label="Drawer layout, front at bottom" viewBox="${-p.drawerW / 2} ${-p.drawerD / 2} ${p.drawerW} ${p.drawerD}"
+    stroke="#f1d2a5" stroke-width="${p.wall}" fill="#57477f">${bins.join('')}</svg>`
+}
+
+function showLaserSheet(index) {
   const picker = $('#laserPicker')
   const select = picker.querySelector('select')
+  const host = $('#laserPreview')
   const { sheets, error } = laserPlan()
-  const p = current.L.params
-  picker.hidden = false
-  $('#canvasWrap').classList.add('laser-mode')
   picker.classList.toggle('laser-error', !!error)
   if (error) {
-    viewer.setLaserSheet({ width: p.laserSheetX, height: p.laserSheetY, panels: [] })
+    host.replaceChildren()
     picker.lastElementChild.textContent = error
     return
   }
-  if (index === 0) {
-    select.replaceChildren(...sheets.map((s, i) => new Option(`Sheet ${i + 1} of ${sheets.length} · ${fmtU(s.stock)} ${unitSuffix()} stock`)))
-  }
-  select.selectedIndex = index
-  picker.firstElementChild.disabled = index === 0
-  select.nextElementSibling.disabled = index === sheets.length - 1
-  const sheet = sheets[index]
-  viewer.setLaserSheet(sheet)
-  picker.lastElementChild.textContent = `${fmtU(p.laserSheetX)} × ${fmtU(p.laserSheetY)} ${unitSuffix()} sheet · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
+  ui.sheet = clamp(index, 0, sheets.length - 1)
+  select.selectedIndex = ui.sheet
+  picker.firstElementChild.disabled = ui.sheet === 0
+  select.nextElementSibling.disabled = ui.sheet === sheets.length - 1
+  const sheet = sheets[ui.sheet]
+  // Render the exported paths directly. Labels exist only in the preview.
+  host.innerHTML = sheet.svg
+  const svg = host.firstElementChild
+  svg.classList.add('sheet')
+  const background = document.createElementNS(svg.namespaceURI, 'rect')
+  background.setAttribute('width', sheet.width)
+  background.setAttribute('height', sheet.height)
+  background.setAttribute('fill', '#354267')
+  background.setAttribute('stroke', 'none')
+  svg.prepend(background)
+  svg.setAttribute('aria-label', select.value)
+  const font = Math.max(sheet.width / svg.clientWidth, sheet.height / svg.clientHeight) * 11
+  $$('path', svg).forEach((path, i) => {
+    const part = sheet.panels[i]
+    const title = document.createElementNS(svg.namespaceURI, 'title')
+    title.textContent = part.name
+    path.append(title)
+    if (Math.max(part.w, part.h) < font * (part.name.length * 0.62 + 1) || Math.min(part.w, part.h) < font * 3) return
+    const label = document.createElementNS(svg.namespaceURI, 'text')
+    label.textContent = part.name
+    label.setAttribute('font-size', font)
+    label.setAttribute('transform', `translate(${part.x + part.w / 2} ${part.y + part.h / 2}) rotate(${part.h > part.w ? 90 : 0})`)
+    svg.append(label)
+  })
+  picker.lastElementChild.textContent = `${fmtU(sheet.width)} × ${fmtU(sheet.height)} ${unitSuffix()} · ${sheet.panels.length} part${sheet.panels.length === 1 ? '' : 's'}`
 }
 
-function setViewLaser() {
-  if (!viewer?.available || !current) return
-  setMode('laser')
-  track('ev_drawer_laser_preview')
-}
-
-function setViewActive(mode) {
-  const iso = $('#viewIso')
-  const top = $('#viewTop')
-  const laser = $('#viewLaser')
-  if (iso) iso.classList.toggle('is-active', mode === 'iso')
-  if (top) top.classList.toggle('is-active', mode === 'top')
-  if (laser) laser.classList.toggle('is-active', mode === 'laser')
-}
-
-/**
- * Page-level 3D-print vs Laser-cut mode. "Laser" becomes its own mode: the
- * preview hides the 3D-bin stats and the printer-bed settings swap to a
- * laser-sheet group, since print-bed values don't apply to a laser plan.
- */
 function setMode(mode) {
-  if (!['print', 'laser'].includes(mode)) return
-  if (ui.mode === mode) return
+  if (document.body.dataset.mode === mode) return
+  const laser = mode === 'laser'
+  $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
   ui.mode = mode
-  const $b = (id) => document.getElementById(id)
-  const printBtn = $b('modePrint')
-  const laserBtn = $b('modeLaser')
-  if (printBtn) printBtn.classList.toggle('is-active', mode === 'print')
-  if (laserBtn) laserBtn.classList.toggle('is-active', mode === 'laser')
-  if (printBtn) printBtn.setAttribute('aria-pressed', String(mode === 'print'))
-  if (laserBtn) laserBtn.setAttribute('aria-pressed', String(mode === 'laser'))
-
-  const printBed = $b('printBedGroup')
-  const laserSheet = $b('laserSheetGroup')
-  if (printBed) printBed.hidden = mode !== 'print'
-  if (laserSheet) laserSheet.hidden = mode !== 'laser'
-
-  // Keep the two sheet-X/Y groups reading the same live values so a change in
-  // either mode is reflected in the other.
-  const sync = () => {
-    const p = effectiveRaw()
-    const set = (id, k) => { const el = $b(id); if (el) el.value = fmtU(p[k]) }
-    set('bedX', 'bedX'); set('bedY', 'bedY'); set('bedZ', 'bedZ')
-    set('sheetX', 'laserSheetX'); set('sheetY', 'laserSheetY'); set('sheetStock', 'wall')
+  ui.view = laser ? 'sheets' : 'iso'
+  document.body.dataset.mode = mode
+  for (const kind of ['print', 'laser']) {
+    $$('[data-' + kind + ']').forEach(el => { el.hidden = kind !== mode })
+    const button = $(kind === 'print' ? '#modePrint' : '#modeLaser')
+    button.classList.toggle('is-active', mode === kind)
+    button.setAttribute('aria-pressed', String(mode === kind))
   }
-  sync()
-
-  if (mode === 'laser') {
-    ui.previewMode = 'laser'
-    if (viewer?.available && current) {
-      setViewActive('laser')
-      showLaserSheet()
-    }
-  } else {
-    // Back to 3D bins: restore the print preview and re-render the bins.
-    ui.previewMode = 'bins'
-    const lp = $b('laserPicker')
-    if (lp) lp.hidden = true
-    if (current) {
-      const wrap = $b('canvasWrap')
-      if (wrap) wrap.classList.remove('laser-mode')
-      viewer?.setLayout(current.L, current.buffers, { refit: true })
-    }
-  }
-  // Camera placement is the same either way; just refit for the current mode.
-  if (viewer?.available) {
-    resetView()
-    viewer.needsRender = true
-  }
+  $('#laserPicker').hidden = !laser
+  syncSlicerDropdown()
+  runUpdate(true)
+  syncViewButtons()
+  if (!laser) loadViewer()
 }
 
-function resetView() {
-  if (!viewer || !viewer.available) return
-  if (ui.previewMode === 'laser') {
-    viewer.fitView('top')
-  } else {
-    viewer.fitView('iso')
-  }
-}
-
-/* -------------------------------- init -------------------------------- */
-
+let viewerStarted = false
 async function loadViewer() {
+  if (viewerStarted) return
+  viewerStarted = true
   try {
     const { Viewer } = await import('./viewer.js')
     const v = new Viewer($('#viewer'))
-    if (!v.available) {
-      $('#canvasWrap').classList.add('no-webgl')
-      $('#viewerFallback').hidden = false
+    if (v.available) {
+      viewer = v
+      if (ui.mode === 'print') {
+        v.setLayout(current.L, current.buffers, { refit: false })
+        v.fitView(ui.view)
+      }
       return
     }
-    viewer = v
-    if (current) {
-      v.setLayout(current.L, current.buffers, { refit: true })
-      setView('iso')
-    }
   } catch (err) {
-    $('#canvasWrap').classList.add('no-webgl')
-    $('#viewerFallback').hidden = false
+    console.warn('3D preview unavailable', err)
   }
+  $('#canvasWrap').classList.add('no-webgl')
+  $('#viewerFallback').hidden = false
 }
-
 
 async function init() {
   const entry = new URLSearchParams(location.search)
@@ -1416,22 +1402,14 @@ async function init() {
   await restorePro()
 
   const fromUrl = paramsFromQuery()
-  if (fromUrl) {
-    state = { ...DEFAULTS, ...fromUrl.state }
-    ui.rowHeightsOn = !!state.rowHeights && pro
+  const saved = fromUrl || loadSaved()
+  if (saved) {
+    state = { ...DEFAULTS, ...saved.state }
+    ui.mode = saved.mode === 'laser' ? 'laser' : 'print'
+    ui.rowHeightsOn = pro && !!(fromUrl ? state.rowHeights : saved.rowHeightsOn)
     if (!pro) {
       state.scoop = false
       state.rowHeights = null
-    }
-  } else {
-    const saved = loadSaved()
-    if (saved) {
-      state = { ...DEFAULTS, ...saved.state }
-      ui.rowHeightsOn = !!saved.rowHeightsOn && pro
-      if (!pro) {
-        state.scoop = false
-        state.rowHeights = null
-      }
     }
   }
 
@@ -1444,8 +1422,7 @@ async function init() {
   refreshBuyUI()
   applyUnits()
   syncInputs({ force: true })
-  runUpdate(true)
-  setView('iso')
+  setMode(ui.mode)
 
   if (purchaseSuccess) {
     if (pro) {
@@ -1456,8 +1433,6 @@ async function init() {
     }
   }
 
-  // The 3D preview (three.js) is loaded as a separate chunk after the UI is ready.
-  loadViewer()
 
   // expose a tiny hook for debugging / tests
   window.__printfit = {

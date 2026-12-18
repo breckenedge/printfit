@@ -16,17 +16,9 @@ import {
   DirectionalLight,
   Mesh,
   BoxGeometry,
-  ExtrudeGeometry,
-  MeshBasicMaterial,
-  OrthographicCamera,
-  Shape,
-  Vector2,
-  MOUSE,
-  TOUCH,
   PlaneGeometry,
   ShadowMaterial,
   Vector3,
-  LineBasicMaterial,
   BufferGeometry,
   LineLoop,
   LineDashedMaterial,
@@ -150,11 +142,8 @@ export class Viewer {
     const w = Math.max(1, parent.clientWidth)
     const h = Math.max(1, parent.clientHeight)
     this.renderer.setSize(w, h, false)
-    if (this.sheet) this._fitSheet()
-    else {
-      this.camera.aspect = w / h
-      this.camera.updateProjectionMatrix()
-    }
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
     this.needsRender = true
   }
 
@@ -164,13 +153,10 @@ export class Viewer {
     if (this.needsRender) {
       this.needsRender = false
       this.renderer.render(this.scene, this.camera)
-      if (this.sheet) this._positionPartLabels()
     }
   }
 
   _clearBins() {
-    for (const label of this.partLabels || []) label.remove()
-    this.partLabels = []
     for (const child of [...this.binsGroup.children]) {
       this.binsGroup.remove(child)
       if (child.geometry) child.geometry.dispose()
@@ -205,16 +191,6 @@ export class Viewer {
 
     this._clearBins()
     this._clearHelpers()
-
-    if (this.sheet) {
-      this.sheet = null
-      this.controls.dispose()
-      this.camera = this.binCamera
-      this.controls = this.binControls
-      this.controls.connect(this.canvas)
-      this.shadowPlane.visible = true
-      this.resize()
-    }
 
     // Parse each unique height once, then instance it per cell.
     const geometries = new Map()
@@ -340,7 +316,6 @@ export class Viewer {
   /** Fit the camera to the current layout. */
   fitView(mode = 'iso') {
     if (!this.available) return
-    if (this.sheet) return this._fitSheet()
     if (!this.layout) return
     const p = this.layout.params
     const maxH = Math.max(...this.layout.rowHeights)
@@ -369,86 +344,6 @@ export class Viewer {
     this.camera.updateProjectionMatrix()
     this.controls.minDistance = dist * 0.25
     this.controls.maxDistance = dist * 2.6
-    this.controls.update()
-    this.needsRender = true
-  }
-
-  // Use the SVG's actual placed vertices, not reconstructed bounding boxes.
-  // SVG +Y runs down the page, so negate it once in the local Z-up frame.
-  setLaserSheet(sheet) {
-    if (!this.available) return
-    this._clearBins()
-    this._clearHelpers()
-    if (!this.sheet) {
-      this.binCamera = this.camera
-      this.binControls = this.controls
-      this.controls.disconnect()
-      this.shadowPlane.visible = false
-      this.camera = new OrthographicCamera(-1, 1, 1, -1, 1, 2000)
-      this.camera.up.set(0, 0, -1)
-      this.camera.position.set(0, 1000, 0)
-      this.controls = new OrbitControls(this.camera, this.canvas)
-      this.controls.enableRotate = false
-      this.controls.mouseButtons.LEFT = MOUSE.PAN
-      this.controls.touches.ONE = TOUCH.PAN
-      this.controls.minZoom = 0.8
-      this.controls.maxZoom = 16
-      this.controls.zoomToCursor = true
-      this.controls.addEventListener('change', () => { this.needsRender = true })
-    }
-    this.sheet = sheet
-    const { width, height, panels } = sheet
-    const bed = new Mesh(new PlaneGeometry(width, height), new MeshBasicMaterial({ color: 0x273955, toneMapped: false }))
-    bed.position.z = -0.1
-    this.helpersGroup.add(bed)
-    for (const part of panels) {
-      const path = part.points.map(([x, y]) => new Vector2(x - width / 2, height / 2 - y))
-      const solid = new ExtrudeGeometry(new Shape(path), { depth: part.stock, bevelEnabled: false })
-      const plate = new Mesh(solid, new MeshBasicMaterial({ color: 0xffcc90, toneMapped: false }))
-      plate.name = part.name
-      this.binsGroup.add(plate)
-      // Names are preview overlays only. Never engrave text into the cut file.
-      const label = document.createElement('span')
-      label.className = 'laser-part'
-      label.textContent = part.name.replace('-', ' · ').replace('-', ' ')
-      this.canvas.parentElement.append(label)
-      this.partLabels.push(label)
-      const rim = path.map(p => new Vector3(p.x, p.y, part.stock + 0.02))
-      this.helpersGroup.add(new LineLoop(new BufferGeometry().setFromPoints(rim),
-        new LineBasicMaterial({ color: 0xd74921, toneMapped: false })))
-    }
-    this._fitSheet()
-  }
-
-  _positionPartLabels() {
-    const { width, height, panels } = this.sheet
-    const { clientWidth: w, clientHeight: h } = this.canvas
-    const px = w * this.camera.zoom / (this.camera.right - this.camera.left)
-    this.partLabels.forEach((label, i) => {
-      const p = panels[i]
-      const length = p.rotated ? p.h : p.w, depth = p.rotated ? p.w : p.h
-      label.hidden = length * px < label.textContent.length * 7 + 14 || depth * px < 42
-      if (label.hidden) return
-      // Put slat names on the unnotched half, not across a cut.
-      const y = p.name.includes('-long-') ? 0.75 : p.name.includes('-across-') ? 0.25 : 0.5
-      const x0 = p.x + p.w * (p.rotated ? 1 - y : 0.5)
-      const y0 = p.y + p.h * (p.rotated ? 0.5 : y)
-      const point = new Vector3(x0 - width / 2, p.stock, y0 - height / 2).project(this.camera)
-      label.style.left = (1 + point.x) * w / 2 + 'px'
-      label.style.top = (1 - point.y) * h / 2 + 'px'
-      label.style.transform = p.rotated ? 'translate(-50%, -50%) rotate(90deg)' : 'translate(-50%, -50%)'
-    })
-  }
-
-  _fitSheet() {
-    const w = this.canvas.clientWidth, h = this.canvas.clientHeight
-    // Reserve space for the mode switch and the sheet picker on small screens.
-    const scale = Math.max(this.sheet.width / Math.max(1, w - 32), this.sheet.height / Math.max(1, h - 132))
-    Object.assign(this.camera, { left: -w * scale / 2, right: w * scale / 2,
-      top: h * scale / 2, bottom: -h * scale / 2, zoom: 1 })
-    this.camera.position.set(0, 1000, 0)
-    this.camera.updateProjectionMatrix()
-    this.controls.target.set(0, 0, 0)
     this.controls.update()
     this.needsRender = true
   }
