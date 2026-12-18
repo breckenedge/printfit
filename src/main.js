@@ -166,6 +166,7 @@ function paramsToQuery(raw) {
     }
   }
   if (raw.table) q.set('table', JSON.stringify(raw.table))
+  if (ui.view==='top') q.set('view','top')
   return q.toString()
 }
 
@@ -1305,14 +1306,14 @@ function showLaserSheet(index) {
   picker.lastElementChild.textContent = `${fmtU(sheet.width)} × ${fmtU(sheet.height)} ${unitSuffix()} · ${sheet.panels.length} part${sheet.panels.length === 1 ? '' : 's'}`
 }
 
-function setMode(mode) {
+function setMode(mode, top = false) {
   if (document.body.dataset.mode === mode) return
   const laser = mode === 'laser'
   $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
   const subject = `PrintFit request - DrawerFit ${laser ? 'laser cutting' : '3D printing'}`
   $('#btnPOD').href = 'mailto:support@printfit.app?subject=' + encodeURIComponent(subject)
   ui.mode = mode
-  ui.view = laser ? 'sheets' : 'iso'
+  ui.view = top ? 'top' : laser ? 'sheets' : 'iso'
   document.body.dataset.mode = mode
   for (const kind of ['print', 'laser']) {
     $$('[data-' + kind + ']').forEach(el => { el.hidden = kind !== mode })
@@ -1373,7 +1374,7 @@ async function init() {
   refreshBuyUI()
   applyUnits()
   syncInputs({ force: true })
-  setMode(ui.mode)
+  setMode(ui.mode, entry.get('view')==='top')
 
   if (purchaseSuccess) {
     if (pro) {

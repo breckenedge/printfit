@@ -413,3 +413,19 @@ table.data td strong {
     width: 100%;
   }
 }
+
+.article-body .custom-example {
+  display:grid;
+  grid-template-columns:minmax(0, 42%) minmax(0, 1fr);
+  align-items:center;
+  gap:20px;
+  margin:20px 0;
+  scroll-margin-top:80px;
+}
+.custom-example img {display:block;width:100%}
+.custom-example .idea-meta {padding:0;margin:10px 0}
+.custom-example p + p, .custom-example .idea-foot {margin-top:10px}
+@media(max-width:720px) {
+  .article-body .custom-example {grid-template-columns:1fr;gap:14px}
+  .custom-example img {max-width:390px;margin:auto}
+}

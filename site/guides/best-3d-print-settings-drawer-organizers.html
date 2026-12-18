@@ -25,7 +25,7 @@
         "headline": "Best 3D print settings for drawer organizers (PLA vs PETG)",
         "description": "Recommended slicer settings for 3D-printed drawer organizers, PLA vs PETG guidance, and a realistic filament estimate.",
         "datePublished": "2026-12-15",
-        "dateModified": "2026-12-15",
+        "dateModified": "2026-12-18",
         "author": { "@type": "Organization", "name": "PrintFit" },
         "publisher": { "@type": "Organization", "name": "PrintFit", "url": "https://printfit.app/" },
         "mainEntityOfPage": "https://printfit.app/guides/best-3d-print-settings-drawer-organizers.html"
@@ -124,10 +124,13 @@
       <h2>How much filament will a set use?</h2>
       <p>DrawerFit estimates PETG weight at 1.27&nbsp;g/cm³. For ABS, check your slicer’s estimate with the correct filament profile. It's calculated from the model's actual volume, and because the walls and floor are thin enough to print as solid perimeters, the real print comes out close to the estimate — infill percentage won't save much.</p>
       <ul>
-        <li>A typical desk-drawer bin uses roughly <strong>80–150&nbsp;g</strong> of PLA depending on size and wall thickness.</li>
-        <li>The default 520 × 420 × 80&nbsp;mm desk set (six bins) lands around <strong>1&nbsp;kg</strong> — about one 1&nbsp;kg spool.</li>
-        <li>To use less filament: lower the drawer height setting, reduce wall thickness toward 1.2&nbsp;mm, remove dividers, or use fewer, larger bins.</li>
+        <li>The <a href="./drawer-organizer-ideas.html#stationery">five-bin stationery set</a> uses about 448 g of PETG. Its long pen tray accounts for about 109 g.</li>
+        <li>In the <a href="./drawer-organizer-ideas.html#charging">charging drawer</a>, only the battery bin in the front row needs 80 mm walls. The earbud tray is 32 mm tall and uses about 46 g. Select Height in Top to experiment with shorter walls. Custom heights require Pro to download.</li>
       </ul>
+
+      <h2>Slice a custom layout</h2>
+      <p>Check each distinct shape against your bed, including room for any brim. For standard STL sets, the ZIP includes one file per shape and a placement list. Row 1 is at the front. Check pocket counts as well as outside dimensions when matching bins to files.</p>
+      <p>Lightweight bins use a single wall and omit internal dividers. Heights round down to complete layers. For a divided tray, use the standard print mode. For separate Lightweight bins, open each 3MF project individually and check the layer preview.</p>
 
       <h2>Batch printing tips</h2>
       <ol class="steps-list">

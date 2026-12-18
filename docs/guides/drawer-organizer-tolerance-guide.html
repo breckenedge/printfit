@@ -25,7 +25,7 @@
         "headline": "3D-printed drawer organizer tolerances: gap, clearance and fit",
         "description": "How to choose the gap between bins and the top clearance for a fitted drawer organizer, and how to calibrate with one test print.",
         "datePublished": "2026-12-15",
-        "dateModified": "2026-12-15",
+        "dateModified": "2026-12-18",
         "author": { "@type": "Organization", "name": "PrintFit" },
         "publisher": { "@type": "Organization", "name": "PrintFit", "url": "https://printfit.app/" },
         "mainEntityOfPage": "https://printfit.app/guides/drawer-organizer-tolerance-guide.html"
@@ -84,14 +84,18 @@
       <p>Everything else is arithmetic. For each axis, DrawerFit fits the bins into the usable space and floors the result to 0.1&nbsp;mm, so the worst case is a hair of extra room — never an oversized bin.</p>
 
       <h2>How DrawerFit sizes each bin</h2>
-      <p>For a drawer with inside width <strong>W</strong>, outer margin <strong>m</strong>, <strong>C</strong> columns and gap <strong>g</strong>, each bin's width is:</p>
-      <div class="callout"><strong>bin width = floor₀.₁( (W − 2m − (C − 1)·g) ÷ C )</strong><br>The same formula runs for depth with the row count. Height is simply the drawer height minus the top clearance, unless you give rows individual heights.</div>
+      <p>For a uniform grid with inside drawer width <strong>W</strong>, outer margin <strong>m</strong>, <strong>C</strong> columns and gap <strong>g</strong>, each bin's width is:</p>
+      <div class="callout"><strong>bin width = floor₀.₁( (W − 2m − (C − 1)·g) ÷ C )</strong><br>The same formula runs for depth with the row count. Height is simply the drawer height minus the top clearance, unless you customize a row or an individual bin.</div>
       <p>Because each bin is rounded <em>down</em> to the next 0.1&nbsp;mm, the whole set always fits inside the drawer's real dimensions. The preview shows the drawer fill percentage and how many millimetres of spare room remain, so you can see the trade-off before you print.</p>
+
+      <h2>What happens to the gap when you merge bins?</h2>
+      <p>In the <a href="./drawer-organizer-ideas.html#hardware">fastener tray example</a>, merging two 110 mm bins also takes in their 2 mm gap. The new tray is 222 mm wide. Its internal dividers use wall thickness, while the next removable bin still sits 2 mm away.</p>
+      <p>Double-click the width in Top to enter a new value. DrawerFit resizes adjacent columns to keep the drawer width fixed. If a bin spans the entire drawer, change the outer margin to adjust its fit. Height changes apply only to the selected bin and stay within the available clearance.</p>
 
       <h2>Calibrate with one test bin</h2>
       <p>You don't need to recalibrate your printer to get a good fit — one quick print tells you everything:</p>
       <ol class="steps-list">
-        <li><strong>Pick a grid and download a single bin</strong> (the "Download 1 bin" button gives you the tallest variant). Print it with your normal profile.</li>
+        <li><strong>Test the tightest fit.</strong> In Top, select the widest or tallest bin you need to check. For a standard 3D print, choose Selected bin to download that STL. Custom heights require Pro to download.</li>
         <li><strong>Drop it into the drawer.</strong> It should slide in without force and sit with a little visible slack.</li>
         <li><strong>Too tight against the drawer walls or between bins?</strong> Increase the gap by 0.5&nbsp;mm and regenerate. Each extra millimetre of gap removes a little from every bin, adding slack all round.</li>
         <li><strong>Too loose or rattling?</strong> Reduce the gap by 0.3–0.5&nbsp;mm — a smaller gap makes each bin slightly larger. If it is still loose at the minimum gap, double-check that you measured the inside faces rather than the cabinet opening.</li>
