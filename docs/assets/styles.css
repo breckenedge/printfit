@@ -957,6 +957,59 @@ body.is-pro .pro-group .pro-pill svg {
   padding: 5px 7px;
   color: #b6c4e0;
 }
+.laser-part {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+  color: #753612;
+  text-transform: uppercase;
+}
+.laser-mode .canvas-hint,
+#laserPicker.laser-error :is(button, select) {
+  display: none;
+}
+#laserPicker:not([hidden]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto) auto;
+  gap: 3px 6px;
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(94%, 320px);
+  color: #dbe6ff;
+  font-size: 12px;
+  text-align: center;
+}
+#laserPicker :is(button, select) {
+  border: 1px solid #495978;
+  border-radius: 9px;
+  background: #17243b;
+  color: white;
+  height: 32px;
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+}
+#laserPicker button { font-size: 19px; line-height: 1; min-width: 32px; }
+#laserPicker button:disabled { opacity: 0.45; cursor: default; }
+#laserPicker span { grid-column: 1 / -1; }
+#laserPicker.laser-error:not([hidden]) {
+  bottom: 50%;
+  transform: translate(-50%, 50%);
+  padding: 12px;
+  border-radius: 12px;
+  color: #ffd8ae;
+  background: #101827;
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .laser-mode .preview-badge { display: none; }
+}
 .canvas-hint {
   position: absolute;
   bottom: 11px;

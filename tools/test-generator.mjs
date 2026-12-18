@@ -8,6 +8,7 @@ import {
   buildLayoutGeometries,
   geometryToStl,
   geometryStats,
+  generateLaserCutSvg,
 } from '../src/generator.js'
 
 const { measurements } = jscad
@@ -123,6 +124,68 @@ console.log('\nPrint-bed fit')
   // Bigger bed preset (300) leaves a 3x2 grid untouched on the same drawer.
   const big = computeLayout({ drawerW: 400, drawerD: 300, drawerH: 60, cols: 3, rows: 2, bedX: 300, bedY: 300, bedZ: 300 })
   check('larger bed keeps the grid', big.params.cols === 3 && big.params.rows === 2)
+}
+
+console.log('\nLaser sheets')
+{
+  const L = computeLayout({ drawerH: 75, divY: 1 })
+  const plan = generateLaserCutSvg(L)
+  check('each cell gets four walls, a floor and the selected slat', plan.panels.length === 36 &&
+    new Set(plan.panels.map(p => p.name)).size === 36 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
+  check('six trays fill 520 × 420 within gap and tenth-mm rounding',
+    Math.abs(3 * L.binW + 2 * L.params.gap - 520) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 420) < 0.2)
+  check('nominal outlines only, no labels, frames or open slot lines', plan.sheets.every(s =>
+    s.svg.includes('width="220mm" height="220mm"') && !/<(text|rect|line)\b/.test(s.svg) &&
+    s.panels.every(p => s.svg.includes(`<path id="${p.name}" d="M${p.points.map(xy => xy.join(' ')).join(' L')} Z"/>`))))
+  check('floor and wall stock never share a sheet when thickness differs', plan.sheets.every(s =>
+    s.panels.every(p => p.stock === s.stock && p.stock === (p.name.endsWith('-floor') ? 1.2 : 1.6))))
+
+  const mixed = generateLaserCutSvg(computeLayout({ margin: 4, wall: 3, floor: 3, bedX: 500, bedY: 400,
+    divX: 2, divY: 3, rowHeights: [45, 70], cornerRadius: 0 }))
+  const safe = s => s.panels.every((p, i) => p.points.every(([x, y]) =>
+    x >= 2 && y >= 2 && x <= s.width - 2 && y <= s.height - 2 &&
+    x >= p.x && y >= p.y && x <= p.x + p.w + 1e-6 && y <= p.y + p.h + 1e-6) &&
+    s.panels.slice(i + 1).every(q => p.x + p.w + 1.99999 <= q.x || q.x + q.w + 1.99999 <= p.x ||
+      p.y + p.h + 1.99999 <= q.y || q.y + q.h + 1.99999 <= p.y))
+  check('all sheets inside bed with 2 mm edge and part clearance', [...plan.sheets, ...mixed.sheets].every(safe))
+  check('mixed sheets use rotation and pack more than one tray worth of parts',
+    mixed.panels.some(p => p.rotated) && mixed.sheets.some(s => s.panels.length > 10))
+
+  // Invert sheet placement, then probe actual polygons, not the bounding boxes.
+  function part(pack, name) {
+    const p = pack.panels.find(q => q.name === name)
+    const w = p.rotated ? p.h : p.w, h = p.rotated ? p.w : p.h
+    const path = p.points.map(([x, y]) => p.rotated ? [y - p.y, p.w - (x - p.x)] : [x - p.x, y - p.y])
+    const inside = (x, y) => {
+      let hit = false
+      for (let i = 0; i < path.length; i++) {
+        const [ax, ay] = path[i], [bx, by] = path[(i + 1) % path.length]
+        if ((ay > y) !== (by > y) && x < ax + (bx - ax) * (y - ay) / (by - ay)) hit = !hit
+      }
+      return hit
+    }
+    return { w, h, inside }
+  }
+  const front = part(plan, 'r1c1-front'), side = part(plan, 'r1c1-left'), base = part(plan, 'r1c1-floor')
+  const everyMm = (length, fn) => Array.from({ length: Math.floor(length) }, (_, i) => i + 0.5).every(fn)
+  check('side and front fingers alternate and never collide or leave gaps', front.inside(0.8, 1) && !front.inside(0.8, 13) &&
+    everyMm(71.8, y => front.inside(0.8, y) !== side.inside(0.8, y)))
+  check('bottom tabs mesh with all four floor edges', base.w === L.binW && base.h === L.binD &&
+    everyMm(base.w, x => front.inside(x, 72.4) !== base.inside(x, 0.8) && base.inside(x, 0.8) === base.inside(x, base.h - 0.8)) &&
+    everyMm(base.h, y => side.inside(y, 72.4) !== base.inside(0.8, y) && base.inside(0.8, y) === base.inside(base.w - 0.8, y)))
+  const across = part(mixed, 'r1c1-across-1'), along = part(mixed, 'r1c1-long-1')
+  check('stepped walls preserve floor thickness and row heights', along.h === 42 && part(mixed, 'r2c1-front').h === 70)
+  check('all 2 × 3 crossings have opposing half laps exactly one stock width', [1, 2, 3].every(i => {
+    const x = along.w * i / 4
+    return !along.inside(x + 1.49, 20.9) && along.inside(x + 1.51, 20.9) && along.inside(x, 21.1)
+  }) && [1, 2].every(i => {
+    const x = across.w * i / 3
+    return !across.inside(x - 1.49, 21.1) && across.inside(x - 1.51, 21.1) && across.inside(x, 20.9)
+  }))
+  check('a lone divider needs no half lap', plan.panels.find(p => p.name === 'r1c1-across-1').points.length === 4)
+  let blocked = false
+  try { generateLaserCutSvg(computeLayout({ drawerH: 400 })) } catch (err) { blocked = /larger bed/.test(err.message) }
+  check('parts too large in both orientations are refused, never scaled', blocked)
 }
 
 console.log('\nPerformance')

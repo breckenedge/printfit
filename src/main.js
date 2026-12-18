@@ -196,7 +196,7 @@ function runUpdate(refit) {
   current = { L, buffers, stats, variantGeoms }
   if (viewer && viewer.available) {
     if (ui.previewMode === 'laser') {
-      viewer.setLaserPanels(laserPanelsFor(L), L, { refit: !!refit })
+      showLaserSheet()
     } else {
       viewer.setLayout(L, buffers, { refit: !!refit })
     }
@@ -697,55 +697,59 @@ function downloadAll() {
   showToast(`ZIP downloaded — ${L.count} STL files + print guide.`)
 }
 
+// One plan for preview and export. runUpdate replaces current on any layout edit.
+function laserPlan() {
+  if (!current.laser) {
+    try {
+      current.laser = generateLaserCutSvg(current.L)
+    } catch (err) {
+      if (!(err instanceof RangeError)) throw err
+      current.laser = { error: err.message }
+    }
+  }
+  return current.laser
+}
+
 function downloadLaserCut() {
   if (!current) return
-  const { L } = current
-  const { svg, panels } = generateLaserCutSvg(L)
-  const name = `${laserFileStem(L)}.svg`
-  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), name)
-  track('ev_laser_export')
-  showToast(`Laser-cut files saved — ${panels.length} panels, ${f1(L.binW)} × ${f1(L.binD)} × ${f1(L.binH)} mm.`)
-}
-
-function downloadLaserCutZip() {
-  if (!current) return
-  const { L } = current
+  const plan = laserPlan()
+  if (plan.error) return showToast(plan.error, 7000)
   const files = {}
-  for (const c of L.cells) {
-    const { svg } = generateLaserCutSvg(L)
-    files[`${laserFileStem(L)}-bin${c.row + 1}x${c.col + 1}.svg`] = strToU8(svg)
-  }
-  files[`${laserFileStem(L)}-README.txt`] = strToU8(laserReadmeText(L))
-  const zipped = zipSync(files, { level: 3 })
-  const zipName = `printfit-laser-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
-  downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
-  track('ev_laser_zip')
-  showToast(`Laser-cut pack downloaded — ${L.count} cut-file SVGs + README.`)
-}
-
-function laserReadmeText(L) {
+  const { L } = current
   const p = L.params
-  return [
-    'PrintFit — DrawerFit laser-cut pack',
-    '==================================',
-    `Generated ${new Date().toISOString().slice(0, 10)} · ${CONFIG.siteUrl}`,
+  const index = []
+  plan.sheets.forEach((sheet, i) => {
+    const file = `sheet-${String(i + 1).padStart(3, '0')}-${sheet.stock}mm.svg`
+    files[file] = strToU8(sheet.svg)
+    index.push(file)
+    for (const part of sheet.panels) {
+      index.push(`  ${part.name} at (${part.x}, ${part.y}) mm${part.rotated ? ' rotated 90 degrees clockwise' : ''}`)
+    }
+  })
+  files['README.txt'] = strToU8([
+    'DrawerFit laser plan | millimetres',
+    `Drawer: ${p.drawerW} x ${p.drawerD} x ${p.drawerH}. Bed: ${p.bedX} x ${p.bedY}.`,
+    `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
+    `Each ${L.binW} x ${L.binD}. Heights front to back: ${L.rowHeights.join(', ')}. Gap ${p.gap}, margin ${p.margin}.`,
+    `Walls and dividers: ${p.wall} mm stock. Floors: ${p.floor} mm stock. Check actual thickness.`,
+    'Square wall joints; floor corner relief limited to half the wall thickness.',
     '',
-    `Drawer inside: ${f1(p.drawerW)} × ${f1(p.drawerD)} × ${f1(p.drawerH)} mm`,
-    `Grid: ${p.cols} columns × ${p.rows} rows · gap ${f1(p.gap)} mm`,
-    `Each bin: ${f1(L.binW)} × ${f1(L.binD)} mm, ${f1(L.binH)} mm tall`,
-    `Dividers: ${p.divX} across, ${p.divY} deep`,
+    'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
+    'No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.',
+    'Test a mating pair on scrap before cutting all sheets. Sheet edge and part gaps: 2 mm.',
+    'Laser profiles, not router toolpaths: routers need inside-corner relief and bit clearance.',
     '',
-    'Each SVG is one bin, ready to cut from sheet stock (acrylic, plywood or MDF).',
-    '- Base: the tray floor.',
-    '- Walls (front/back + left/right): stand up and join with glue or solvent.',
-    '- Divider slats: stand inside the walls; crossing slats lock via the half-lap notch.',
-    '- Use the millimetre dimensions, add kerf in your cutter settings, and cut all panels.',
-    '',
-    'Material thickness used for the divider notches: ' + f1(p.wall) + ' mm (matches your bin walls).',
+    'Group parts by row and column (r1c1 = front left). Coordinates start at the sheet top left.',
+    'Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
+    'Seat all four walls into matching floor sockets. Glue joints and clamp square.',
+    'Long dividers run front to back with slots up; lower across dividers slots down.',
+    'Space dividers evenly inside the walls; glue to the floor and walls.',
     'License: personal use. PrintFit Pro includes a commercial-use license.',
-    'Questions or feedback: ' + CONFIG.repoUrl + '/issues',
-    '',
-  ].join('\n')
+    '', ...index,
+  ].join('\n'))
+  downloadBlob(new Blob([zipSync(files, { level: 3 })], { type: 'application/zip' }), `${laserFileStem(L)}.zip`)
+  track('ev_laser_zip')
+  showToast(`Laser ZIP: ${plan.panels.length} parts on ${plan.sheets.length} sheets, plus assembly guide.`)
 }
 
 async function copyLink() {
@@ -1040,15 +1044,8 @@ function bindControls() {
     else downloadAll()
   })
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
-  const laserBtn = $('#btnLaserCut')
-  if (laserBtn) {
-    laserBtn.addEventListener('click', () => {
-      // A single bin = single SVG; a grid = the full pack. Keeps the button
-      // useful whether you want one tray or the whole drawer cut.
-      if (current && current.L.count === 1) downloadLaserCut()
-      else downloadLaserCutZip()
-    })
-  }
+  $('#btnLaserCut')?.addEventListener('click', downloadLaserCut)
+  initLaserPicker()
   $('#btnOpenBambu').addEventListener('click', () => openInSlicer('bambu'))
   $('#btnSlicerCaret').addEventListener('click', toggleSlicerMenu)
   $$('#slicerMenu [data-slicer]').forEach((item) =>
@@ -1097,6 +1094,8 @@ function setView(mode) {
   // Leaving laser plan goes back to the 3D bins and re-renders them.
   if (ui.previewMode === 'laser') {
     ui.previewMode = 'bins'
+    $('#laserPicker').hidden = true
+    $('#canvasWrap').classList.remove('laser-mode')
     setViewActive('')
     const { L, buffers } = current
     if (L && buffers) viewer.setLayout(L, buffers, { refit: mode === 'iso' })
@@ -1106,17 +1105,50 @@ function setView(mode) {
   $('#viewTop').classList.toggle('is-active', mode === 'top')
 }
 
-// One laser-plan panel ref is enough to share between the preview and download.
-function laserPanelsFor(L) {
-  return generateLaserCutSvg(L).panels
+function initLaserPicker() {
+  const picker = document.createElement('div')
+  picker.id = 'laserPicker'
+  picker.hidden = true
+  picker.innerHTML = `<button type="button" aria-label="Previous sheet">‹</button>
+    <select aria-label="Laser sheet"></select>
+    <button type="button" aria-label="Next sheet">›</button>
+    <span role="status"></span>`
+  $('#canvasWrap').append(picker)
+  const select = picker.querySelector('select')
+  select.onchange = () => showLaserSheet(select.selectedIndex)
+  picker.firstElementChild.onclick = () => showLaserSheet(select.selectedIndex - 1)
+  select.nextElementSibling.onclick = () => showLaserSheet(select.selectedIndex + 1)
+}
+
+function showLaserSheet(index = 0) {
+  const picker = $('#laserPicker')
+  const select = picker.querySelector('select')
+  const { sheets, error } = laserPlan()
+  const p = current.L.params
+  picker.hidden = false
+  $('#canvasWrap').classList.add('laser-mode')
+  picker.classList.toggle('laser-error', !!error)
+  if (error) {
+    viewer.setLaserSheet({ width: p.bedX, height: p.bedY, panels: [] })
+    picker.lastElementChild.textContent = error
+    return
+  }
+  if (index === 0) {
+    select.replaceChildren(...sheets.map((s, i) => new Option(`Sheet ${i + 1} of ${sheets.length} · ${s.stock} mm stock`)))
+  }
+  select.selectedIndex = index
+  picker.firstElementChild.disabled = index === 0
+  select.nextElementSibling.disabled = index === sheets.length - 1
+  const sheet = sheets[index]
+  viewer.setLaserSheet(sheet)
+  picker.lastElementChild.textContent = `${p.bedX} × ${p.bedY} mm bed · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
 }
 
 function setViewLaser() {
-  if (!viewer || !viewer.available) return
-  if (!current) return
+  if (!viewer?.available || !current) return
   ui.previewMode = 'laser'
   setViewActive('laser')
-  viewer.setLaserPanels(laserPanelsFor(current.L), current.L, { refit: true })
+  showLaserSheet()
   track('ev_drawer_laser_preview')
 }
 
