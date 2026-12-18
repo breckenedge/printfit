@@ -190,7 +190,9 @@ console.log('\nShelf mode')
 console.log('\nBucket mode')
 {
   const { params: rp, notes } = normalizeBucketParams(BUCKET_DEFAULTS)
-  check('bucket defaults valid, 2 pegs, no notes', rp.pegs === 2 && notes.length === 0, JSON.stringify({ pegs: rp.pegs, notes }))
+  // Default carries a scoop (scallop 12), so its full-width lip is dropped to
+  // keep the scoop honest; the note explains why the default has no lip.
+  check('bucket defaults valid, 2 pegs, lip dropped for scoop', rp.pegs === 2 && rp.scallop > 0.05 && rp.frontLip === 0 && notes.some((n) => /lip/i.test(n)), JSON.stringify({ pegs: rp.pegs, scallop: rp.scallop, frontLip: rp.frontLip, notes }))
   check('bucket width clamps', normalizeBucketParams({ width: 999 }).params.width === BUCKET_LIMITS.width[1])
   check('bucket height clamps', normalizeBucketParams({ height: 999 }).params.height === BUCKET_LIMITS.height[1])
   check('bucket depth clamps', normalizeBucketParams({ depth: 1 }).params.depth === BUCKET_LIMITS.depth[0])
@@ -208,19 +210,49 @@ console.log('\nBucket mode')
   const b = bbox(g)
   check('bucket width matches', approx(b.sx, 72), String(b.sx))
   check('bucket bottom at y=0', approx(b.y0, 0), String(b.y0))
-  check('bucket top = height + lip (46)', approx(b.y1, 46), String(b.y1))
+  // DEFAULTS has a scoop (scallop 12), so its full-width lip is dropped to keep
+  // the scoop honest -> top equals height, not height + lip.
+  check('scoop-bearing default: top = height (lip dropped for scoop)', approx(b.y1, 40), String(b.y1))
   check('bucket front reaches -depth (-50)', approx(b.z0, -50), String(b.z0))
   check('bucket latch back at 13.9', approx(b.z1, 13.9), String(b.z1))
   check('bucket volume positive', buildSkadisBucketStl(BUCKET_DEFAULTS).stats.volume > 4000)
+  // A NON-scoop bucket keeps its full-width lip intact.
+  const lipped = bbox(buildSkadisBucket({ ...BUCKET_DEFAULTS, scallop: 0, frontLip: 6 }))
+  check('non-scoop bucket keeps its front lip', approx(lipped.y1, 46), String(lipped.y1))
 
   const pg = buildSkadisBucketPrint(BUCKET_DEFAULTS)
   const pb = bbox(pg)
   check('bucket print height = width', approx(pb.sz, 72), String(pb.sz))
   check('bucket print on bed z=0', approx(pb.z0, 0), String(pb.z0))
   check('bucket print x spans -13.9..depth', approx(pb.x0, -13.9) && approx(pb.x1, 50), pb.x0 + '..' + pb.x1)
-  check('bucket print y spans 0..46', approx(pb.y0, 0) && approx(pb.y1, 46), pb.y0 + '..' + pb.y1)
+  check('bucket print y spans 0..40 (lip dropped for scoop)', approx(pb.y0, 0) && approx(pb.y1, 40), pb.y0 + '..' + pb.y1)
+  const lippedPrint = bbox(buildSkadisBucketPrint({ ...BUCKET_DEFAULTS, scallop: 0, frontLip: 6 }))
+  check('non-scoop bucket print keeps the lip (0..46)', approx(lippedPrint.y0, 0) && approx(lippedPrint.y1, 46), lippedPrint.y0 + '..' + lippedPrint.y1)
   const { buffer } = buildSkadisBucketStl(BUCKET_DEFAULTS)
   check('bucket STL watertight', isWatertight(buffer))
+  // Regression: the "Tray with scoop" preset used to ship with a full-width
+  // front lip that caps the scallop (frontLip:6 + scallop:20). The scoop must be
+  // actually usable, so the preset drops the lip and a manual scoop+lip combo
+  // has the lip turned off rather than silently defeating the hand notch.
+  const scoop = BUCKET_PRESETS.find((x) => x.id === 'bucket-shelf')
+  const sc = normalizeBucketParams(scoop.values)
+  check('scoop preset: scoop on AND no full-width lip', sc.params.scallop > 0.05 && sc.params.frontLip === 0, JSON.stringify({ scallop: sc.params.scallop, frontLip: sc.params.frontLip }))
+  check('scoop preset: no clamp notes', sc.notes.length === 0, sc.notes.join('; '))
+  const combo = normalizeBucketParams({ width: 120, depth: 50, height: 30, floorThickness: 3, wallThickness: 3, scallop: 12, frontLip: 10 })
+  check('scoop+lip combo: lip dropped so scoop stays open', combo.params.frontLip === 0 && combo.params.scallop > 0.05, JSON.stringify({ frontLip: combo.params.frontLip, scallop: combo.params.scallop }))
+  check('scoop+lip combo: explains the lip was dropped', combo.notes.some((n) => /lip/i.test(n)), combo.notes.join('; '))
+  // Geometry: no material bridges the front-top center above the scoop floor.
+  // A full-width lip would fill the center 'front-top' region; with the scoop
+  // open that region must be empty.
+  {
+    const g = buildSkadisBucket(scoop.values)
+    const frontZ = -(scoop.values.depth - scoop.values.wallThickness / 2)
+    const probe = jscad.primitives.cuboid({ size: [60, 30, scoop.values.wallThickness], center: [0, scoop.values.height + 2, frontZ] }) // y band above rim height
+    const isect = jscad.booleans.intersect(g, probe)
+    const ib = bbox(isect)
+    const empty = ib.sx < 1 && ib.sy < 1 && ib.sz < 1
+    check('scoop front-top center has NO full-width lip over the dip', empty, JSON.stringify(ib))
+  }
   const rp2 = normalizeBucketParams(BUCKET_DEFAULTS).params
   check('bucket filename', bucketFilename(rp2) === 'skadisfit-bucket-72x50x40mm-2peg.stl', bucketFilename(rp2))
   for (const pr of BUCKET_PRESETS) {
