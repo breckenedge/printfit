@@ -36,7 +36,8 @@ const track = (name) => {
 const ui = {
   rowHeightsOn: false,
   activePreset: null,
-  previewMode: 'bins', // 'bins' (3D) or 'laser' (flat cut-sheet plan)
+  mode: 'print', // page-level output mode: 'print' (3D) or 'laser'
+  previewMode: 'bins', // preview: 'bins' (3D) or 'laser' (flat cut-sheet plan)
 }
 let state = { ...DEFAULTS }
 let pro = false
@@ -331,6 +332,11 @@ const NUM_BINDINGS = {
   bedX: 'bedX',
   bedY: 'bedY',
   bedZ: 'bedZ',
+  // Laser-sheet inputs mirror the same sheet X/Y and share the wall stock, but
+  // live under a laser-specific group that only shows in laser mode.
+  sheetX: 'bedX',
+  sheetY: 'bedY',
+  sheetStock: 'wall',
 }
 
 function bindNumber(id, key, { refit = false } = {}) {
@@ -1100,6 +1106,12 @@ function bindControls() {
   const laserViewBtn = $('#viewLaser')
   if (laserViewBtn) laserViewBtn.addEventListener('click', setViewLaser)
 
+  // Page-level output-mode toggle (3D print vs Laser cut).
+  const modePrint = $('#modePrint')
+  const modeLaser = $('#modeLaser')
+  if (modePrint) modePrint.addEventListener('click', () => setMode('print'))
+  if (modeLaser) modeLaser.addEventListener('click', () => setMode('laser'))
+
   $('#proBtn').addEventListener('click', openProModal)
   $('#buyBtn').addEventListener('click', () => track('ev_pro_buy_click'))
   $('#proClose').addEventListener('click', closeProModal)
@@ -1179,9 +1191,7 @@ function showLaserSheet(index = 0) {
 
 function setViewLaser() {
   if (!viewer?.available || !current) return
-  ui.previewMode = 'laser'
-  setViewActive('laser')
-  showLaserSheet()
+  setMode('laser')
   track('ev_drawer_laser_preview')
 }
 
@@ -1192,6 +1202,62 @@ function setViewActive(mode) {
   if (iso) iso.classList.toggle('is-active', mode === 'iso')
   if (top) top.classList.toggle('is-active', mode === 'top')
   if (laser) laser.classList.toggle('is-active', mode === 'laser')
+}
+
+/**
+ * Page-level 3D-print vs Laser-cut mode. "Laser" becomes its own mode: the
+ * preview hides the 3D-bin stats and the printer-bed settings swap to a
+ * laser-sheet group, since print-bed values don't apply to a laser plan.
+ */
+function setMode(mode) {
+  if (!['print', 'laser'].includes(mode)) return
+  if (ui.mode === mode) return
+  ui.mode = mode
+  const $b = (id) => document.getElementById(id)
+  const printBtn = $b('modePrint')
+  const laserBtn = $b('modeLaser')
+  if (printBtn) printBtn.classList.toggle('is-active', mode === 'print')
+  if (laserBtn) laserBtn.classList.toggle('is-active', mode === 'laser')
+  if (printBtn) printBtn.setAttribute('aria-pressed', String(mode === 'print'))
+  if (laserBtn) laserBtn.setAttribute('aria-pressed', String(mode === 'laser'))
+
+  const printBed = $b('printBedGroup')
+  const laserSheet = $b('laserSheetGroup')
+  if (printBed) printBed.hidden = mode !== 'print'
+  if (laserSheet) laserSheet.hidden = mode !== 'laser'
+
+  // Keep the two sheet-X/Y groups reading the same live values so a change in
+  // either mode is reflected in the other.
+  const sync = () => {
+    const p = effectiveRaw()
+    const set = (id, k) => { const el = $b(id); if (el) el.value = p[k] }
+    set('bedX', 'bedX'); set('bedY', 'bedY'); set('bedZ', 'bedZ')
+    set('sheetX', 'bedX'); set('sheetY', 'bedY'); set('sheetStock', 'wall')
+  }
+  sync()
+
+  if (mode === 'laser') {
+    ui.previewMode = 'laser'
+    if (viewer?.available && current) {
+      setViewActive('laser')
+      showLaserSheet()
+    }
+  } else {
+    // Back to 3D bins: restore the print preview and re-render the bins.
+    ui.previewMode = 'bins'
+    const lp = $b('laserPicker')
+    if (lp) lp.hidden = true
+    if (current) {
+      const wrap = $b('canvasWrap')
+      if (wrap) wrap.classList.remove('laser-mode')
+      viewer?.setLayout(current.L, current.buffers, { refit: true })
+    }
+  }
+  // Camera placement is the same either way; just refit for the current mode.
+  if (viewer?.available) {
+    resetView()
+    viewer.needsRender = true
+  }
 }
 
 function resetView() {

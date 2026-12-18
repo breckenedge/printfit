@@ -253,6 +253,39 @@ button {
 .toplink:hover {
   color: var(--accent-strong);
 }
+.mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-2, #eef0f4);
+  border-radius: 999px;
+}
+.mode-toggle-btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-3);
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 999px;
+  transition: all 0.15s ease;
+  /* Laser mode feels distinct; the active segment signals the output kind. */
+}
+.mode-toggle-btn:hover {
+  color: var(--ink-1);
+}
+.mode-toggle-btn.is-active {
+  color: #fff;
+  background: var(--accent, #ff7a1f);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+#modeLaser.is-active {
+  background: var(--laser, #7a5cff);
+}
 .btn-price {
   font-size: 11px;
   font-weight: 650;
@@ -1941,6 +1974,10 @@ dialog.modal[open] {
   }
   .toplink {
     display: none;
+  }
+  .mode-toggle-btn {
+    padding: 5px 9px;
+    font-size: 12.5px;
   }
   .brand-tag {
     display: none;
