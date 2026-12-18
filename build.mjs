@@ -3,7 +3,7 @@
  * (the folder GitHub Pages serves).
  */
 import { build } from 'esbuild'
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync, writeFileSync, statSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, copyFileSync, writeFileSync, statSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -23,12 +23,34 @@ const result = await build({
   splitting: true,
   target: ['es2020', 'chrome100', 'firefox100', 'safari15.4', 'edge100'],
   outdir: join(docs, 'assets'),
-  entryNames: '[name]',
+  // Content-hash the entry name so every deploy gets a NEW app-<hash>.js URL.
+  // A stable filename (app.js) is cached ~10 min by the Pages CDN *and* by
+  // browsers, so returning visitors keep an old chunk map pointing at old
+  // chunks — which is exactly what made the live site run stale JS.
+  entryNames: '[name]-[hash]',
   chunkNames: 'chunk-[hash]',
   legalComments: 'none',
+  metafile: true,
   logLevel: 'warning',
 })
 if (result.errors.length) process.exit(1)
+
+// Locate the emitted entry bundle and rewrite the HTML <script>/<preload>
+// references from the stable `app.js` to the hashed filename.
+let entryOut = 'app.js'
+for (const out of Object.keys(result.metafile.outputs)) {
+  const base = out.split(/[\\/]/).pop()
+  if (/^app-.*\.js$/.test(base)) { entryOut = base; break }
+}
+for (const html of [join(site, 'index.html'), join(site, 'skadisfit', 'index.html')]) {
+  if (!existsSync(html)) continue
+  const text = readFileSync(html, 'utf8')
+  // Match the plain entry (app.js) or a previously-inserted hashed entry
+  // (app-<hash>.js; esbuild hashes are uppercase+digits), so every rebuild
+  // points at the newest bundle instead of leaving a dangling stale hash.
+  const updated = text.replace(/assets\/app(?:-[A-Za-z0-9]*)?\.js/g, 'assets/' + entryOut)
+  if (updated !== text) writeFileSync(html, updated)
+}
 
 // CSS + fonts
 copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))

@@ -36,6 +36,7 @@ const track = (name) => {
 const ui = {
   rowHeightsOn: false,
   activePreset: null,
+  previewMode: 'bins', // 'bins' (3D) or 'laser' (flat cut-sheet plan)
 }
 let state = { ...DEFAULTS }
 let pro = false
@@ -194,7 +195,11 @@ function runUpdate(refit) {
   }
   current = { L, buffers, stats, variantGeoms }
   if (viewer && viewer.available) {
-    viewer.setLayout(L, buffers, { refit: !!refit })
+    if (ui.previewMode === 'laser') {
+      viewer.setLaserPanels(laserPanelsFor(L), L, { refit: !!refit })
+    } else {
+      viewer.setLayout(L, buffers, { refit: !!refit })
+    }
   }
   renderStats(L, stats)
   renderNotes(L)
@@ -1056,7 +1061,9 @@ function bindControls() {
 
   $('#viewIso').addEventListener('click', () => setView('iso'))
   $('#viewTop').addEventListener('click', () => setView('top'))
-  $('#viewReset').addEventListener('click', () => setView('iso'))
+  $('#viewReset').addEventListener('click', resetView)
+  const laserViewBtn = $('#viewLaser')
+  if (laserViewBtn) laserViewBtn.addEventListener('click', setViewLaser)
 
   $('#proBtn').addEventListener('click', openProModal)
   $('#buyBtn').addEventListener('click', () => track('ev_pro_buy_click'))
@@ -1082,9 +1089,48 @@ function bindControls() {
 
 function setView(mode) {
   if (!viewer || !viewer.available) return
+  // Leaving laser plan goes back to the 3D bins and re-renders them.
+  if (ui.previewMode === 'laser') {
+    ui.previewMode = 'bins'
+    setViewActive('')
+    const { L, buffers } = current
+    if (L && buffers) viewer.setLayout(L, buffers, { refit: mode === 'iso' })
+  }
   viewer.fitView(mode)
   $('#viewIso').classList.toggle('is-active', mode === 'iso')
   $('#viewTop').classList.toggle('is-active', mode === 'top')
+}
+
+// One laser-plan panel ref is enough to share between the preview and download.
+function laserPanelsFor(L) {
+  return generateLaserCutSvg(L).panels
+}
+
+function setViewLaser() {
+  if (!viewer || !viewer.available) return
+  if (!current) return
+  ui.previewMode = 'laser'
+  setViewActive('laser')
+  viewer.setLaserPanels(laserPanelsFor(current.L), current.L, { refit: true })
+  track('ev_drawer_laser_preview')
+}
+
+function setViewActive(mode) {
+  const iso = $('#viewIso')
+  const top = $('#viewTop')
+  const laser = $('#viewLaser')
+  if (iso) iso.classList.toggle('is-active', mode === 'iso')
+  if (top) top.classList.toggle('is-active', mode === 'top')
+  if (laser) laser.classList.toggle('is-active', mode === 'laser')
+}
+
+function resetView() {
+  if (!viewer || !viewer.available) return
+  if (ui.previewMode === 'laser') {
+    viewer.fitView('top')
+  } else {
+    viewer.fitView('iso')
+  }
 }
 
 /* -------------------------------- init -------------------------------- */

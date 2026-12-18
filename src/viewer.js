@@ -15,6 +15,9 @@ import {
   HemisphereLight,
   DirectionalLight,
   Mesh,
+  BoxGeometry,
+  EdgesGeometry,
+  LineSegments,
   PlaneGeometry,
   ShadowMaterial,
   Vector3,
@@ -305,6 +308,60 @@ export class Viewer {
     this.controls.maxDistance = dist * 2.6
     this.controls.update()
     this.needsRender = true
+  }
+
+  /**
+   * Switch the live preview to "laser plan" mode: instead of standing 3D bins,
+   * show the flat panels exactly as they'll be cut (a sheet laid on the bed).
+   * Panels come from generateLaserCutSvg(). Panels are thin extruded plates
+   * in material colour with a light cut-line frame so you can check the layout
+   * before cutting. Drawer footprint stays as the reference outline.
+   */
+  setLaserPanels(panels, layout, opts = {}) {
+    if (!this.available || !layout) return
+    this.layout = layout
+    const p = layout.params
+
+    this._clearBins()
+    this._clearHelpers()
+
+    // Lay the panels flat on the sheet, matching the SVG sheet layout
+    // (left-to-right, top-to-bottom, spaced 18mm). We reconstruct positions
+    // from the returned array which already carries cx/cy in sheet space.
+    // Visual plate thickness so thin cut pieces read as a flat sheet layout.
+    const LASER_TH = 3
+    for (const panel of panels) {
+      const w = panel.w || 0
+      const h = panel.h || 0
+      if (!(w > 0 && h > 0)) continue
+      // Material plate
+      const plate = new Mesh(
+        new BoxGeometry(w, LASER_TH, h),
+        new MeshStandardMaterial({ color: 0xffb27a, roughness: 0.78 }),
+      )
+      plate.position.set(panel.cx || 0, 0, panel.cy || 0)
+      plate.receiveShadow = true
+      this.binsGroup.add(plate)
+      // Red cut outline, sitting on the plate top face
+      const cut = new LineSegments(
+        new EdgesGeometry(new BoxGeometry(w, LASER_TH, h)),
+        new LineBasicMaterial({ color: 0xd63d2f, transparent: true, opacity: 0.95 }),
+      )
+      cut.position.copy(plate.position)
+      this.helpersGroup.add(cut)
+    }
+
+    // The plan is flat, so fit from the top so all panels are visible.
+    if (opts.refit !== false) this.fitView('top')
+    this.needsRender = true
+    if (!this.grid) {
+      // Recreate a blueprint grid if one isn't already in the scene.
+      const size = Math.max(p.drawerW, p.drawerD) * 2.2
+      this.grid = new GridHelper(size, Math.round(size / 25), 0x3b4f78, 0x22304d)
+      this.grid.material.transparent = true
+      this.grid.material.opacity = 0.5
+      this.scene.add(this.grid)
+    }
   }
 
   dispose() {
