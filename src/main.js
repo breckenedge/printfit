@@ -11,6 +11,8 @@ import {
   geometryToStl,
   geometryStats,
   buildMesh,
+  generateLaserCutSvg,
+  laserFileStem,
 } from './generator.js'
 import { CONFIG } from './config.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
@@ -685,6 +687,57 @@ function downloadAll() {
   showToast(`ZIP downloaded — ${L.count} STL files + print guide.`)
 }
 
+function downloadLaserCut() {
+  if (!current) return
+  const { L } = current
+  const { svg, panels } = generateLaserCutSvg(L)
+  const name = `${laserFileStem(L)}.svg`
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), name)
+  track('ev_laser_export')
+  showToast(`Laser-cut files saved — ${panels.length} panels, ${f1(L.binW)} × ${f1(L.binD)} × ${f1(L.binH)} mm.`)
+}
+
+function downloadLaserCutZip() {
+  if (!current) return
+  const { L } = current
+  const files = {}
+  for (const c of L.cells) {
+    const { svg } = generateLaserCutSvg(L)
+    files[`${laserFileStem(L)}-bin${c.row + 1}x${c.col + 1}.svg`] = strToU8(svg)
+  }
+  files[`${laserFileStem(L)}-README.txt`] = strToU8(laserReadmeText(L))
+  const zipped = zipSync(files, { level: 3 })
+  const zipName = `printfit-laser-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
+  downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
+  track('ev_laser_zip')
+  showToast(`Laser-cut pack downloaded — ${L.count} cut-file SVGs + README.`)
+}
+
+function laserReadmeText(L) {
+  const p = L.params
+  return [
+    'PrintFit — DrawerFit laser-cut pack',
+    '==================================',
+    `Generated ${new Date().toISOString().slice(0, 10)} · ${CONFIG.siteUrl}`,
+    '',
+    `Drawer inside: ${f1(p.drawerW)} × ${f1(p.drawerD)} × ${f1(p.drawerH)} mm`,
+    `Grid: ${p.cols} columns × ${p.rows} rows · gap ${f1(p.gap)} mm`,
+    `Each bin: ${f1(L.binW)} × ${f1(L.binD)} mm, ${f1(L.binH)} mm tall`,
+    `Dividers: ${p.divX} across, ${p.divY} deep`,
+    '',
+    'Each SVG is one bin, ready to cut from sheet stock (acrylic, plywood or MDF).',
+    '- Base: the tray floor.',
+    '- Walls (front/back + left/right): stand up and join with glue or solvent.',
+    '- Divider slats: stand inside the walls; crossing slats lock via the half-lap notch.',
+    '- Use the millimetre dimensions, add kerf in your cutter settings, and cut all panels.',
+    '',
+    'Material thickness used for the divider notches: ' + f1(p.wall) + ' mm (matches your bin walls).',
+    'License: personal use. PrintFit Pro includes a commercial-use license.',
+    'Questions or feedback: ' + CONFIG.repoUrl + '/issues',
+    '',
+  ].join('\n')
+}
+
 async function copyLink() {
   const url = location.href
   try {
@@ -764,11 +817,34 @@ function onPodSignup(e) {
   const interests = []
   if ($('#podInterest3d')?.checked) interests.push('3d')
   if ($('#podInterestLaser')?.checked) interests.push('laser')
-  try { localStorage.setItem(POD_KEY, JSON.stringify({ email, at: Date.now(), interests })) } catch { /* storage unavailable */ }
-  track(interests.includes('laser') ? 'ev_pod_interest_laser' : 'ev_pod_interest')
+  // Painted-door metrics: fire ONE event per interest selected (not a collapse),
+  // plus a combined any-submit event, and store the referring channel so you can
+  // segment demand by launch source / ad campaign.
+  if (interests.includes('3d')) track('ev_pod_interest_3d')
+  if (interests.includes('laser')) track('ev_pod_interest_laser')
+  track('ev_pod_interest')
+  const lead = {
+    email,
+    at: Date.now(),
+    interests,
+    source: utmSource(),
+  }
+  try { localStorage.setItem(POD_KEY, JSON.stringify(lead)) } catch { /* storage unavailable */ }
   $('#podForm').hidden = true
   $('#podDone').hidden = false
   showToast("You're on the list — we'll email you at launch.")
+}
+
+// Which launch channel drove this visitor (for segmenting painted-door demand).
+function utmSource() {
+  try {
+    const s = new URLSearchParams(location.search)
+    const src = s.get('utm_source')
+    const cmp = s.get('utm_campaign')
+    return (src ? src + (cmp ? ':' + cmp : '') : (cmp || 'direct'))
+  } catch {
+    return 'direct'
+  }
 }
 
 function refreshBuyUI() {
@@ -954,6 +1030,15 @@ function bindControls() {
     else downloadAll()
   })
   $('#btnDownloadOne').addEventListener('click', downloadSingle)
+  const laserBtn = $('#btnLaserCut')
+  if (laserBtn) {
+    laserBtn.addEventListener('click', () => {
+      // A single bin = single SVG; a grid = the full pack. Keeps the button
+      // useful whether you want one tray or the whole drawer cut.
+      if (current && current.L.count === 1) downloadLaserCut()
+      else downloadLaserCutZip()
+    })
+  }
   $('#btnOpenBambu').addEventListener('click', () => openInSlicer('bambu'))
   $('#btnSlicerCaret').addEventListener('click', toggleSlicerMenu)
   $$('#slicerMenu [data-slicer]').forEach((item) =>
