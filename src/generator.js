@@ -633,11 +633,11 @@ export function generateLaserCutSvg(layout, { mat } = {}) {
   const PAD = 18 // spacing between panels on the sheet
 
   // Compartment dimensions inside the wall rectangle (walls width = TH when
-  // we model the tray as lap/butt-jointed). We treat inner size as W-.. but for
-  // a glued tray the wall inner face sits at the panel edges. Keep it simple:
-  // dividers span the full inner width/depth between opposite walls.
-  const compW = W // full interior width of the tray
-  const compD = D
+  // we model the tray as lap/butt-jointed). Dividers span the interior between
+  // opposite wall INNER faces (walls stand on edge), so subtract two wall
+  // thicknesses or a ~1.6mm panel would never fit between the walls.
+  const compW = round1(Math.max(1, W - 2 * TH)) // interior width of the tray
+  const compD = round1(Math.max(1, D - 2 * TH)) // interior depth of the tray
 
   // Panel library
   const panels = []
@@ -693,7 +693,10 @@ export function generateLaserCutSvg(layout, { mat } = {}) {
   }
 
   let out = []
-  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round1(sheetWidth)}" height="${round1(cursorY + sheetPad)}" viewBox="0 0 ${round1(sheetWidth)} ${round1(cursorY + sheetPad)}" font-family="sans-serif" fill="none">`)
+  // Units in `mm` explicitly: without them an SVG metric is taken as px by most
+  // cutters (LightBurn, Glowforge) and every panel cuts at ~3.8x too small.
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${round1(sheetWidth)}mm" height="${round1(cursorY + sheetPad)}mm" viewBox="0 0 ${round1(sheetWidth)} ${round1(cursorY + sheetPad)}" font-family="sans-serif" fill="none">`) 
+  out.push(`<title>PrintFit laser-cut panel pack — ${W} x ${D} x ${H} mm, ~${TH}mm stock</title>`)
   out.push(`<style>.cut{stroke:#d00;stroke-width:0.3;fill:none}.txt{fill:#111;stroke:none;font-size:12;font-family:sans-serif}</style>`)
   out.push(`<!-- PrintFit laser-cut panel pack - W x D x H: ${W} x ${D} x ${H} mm, material ~${TH}mm. Click "Cut" / send to laser. -->`)
   for (const { cx, cy, path } of placed) {
