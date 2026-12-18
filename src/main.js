@@ -717,7 +717,7 @@ function closeProModal() {
 
 /* ---------------------- print-on-demand (false door) ---------------------- */
 
-const POD_KEY = 'printfit:podInterest:v1'
+const POD_KEY = 'printfit:podInterest:v2'
 
 function openPOD() {
   const modal = $('#podModal')
@@ -761,8 +761,11 @@ function onPodSignup(e) {
     input.focus()
     return
   }
-  try { localStorage.setItem(POD_KEY, JSON.stringify({ email, at: Date.now() })) } catch { /* storage unavailable */ }
-  track('ev_pod_interest')
+  const interests = []
+  if ($('#podInterest3d')?.checked) interests.push('3d')
+  if ($('#podInterestLaser')?.checked) interests.push('laser')
+  try { localStorage.setItem(POD_KEY, JSON.stringify({ email, at: Date.now(), interests })) } catch { /* storage unavailable */ }
+  track(interests.includes('laser') ? 'ev_pod_interest_laser' : 'ev_pod_interest')
   $('#podForm').hidden = true
   $('#podDone').hidden = false
   showToast("You're on the list — we'll email you at launch.")

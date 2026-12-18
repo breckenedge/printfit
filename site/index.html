@@ -538,14 +538,25 @@
 
       <div id="podForm" class="pod-body">
         <span class="modal-badge">Coming soon</span>
-        <h2 class="modal-title" id="podTitle">Get it printed for you</h2>
-        <p class="modal-lede">No printer, no problem. Print-on-demand is almost here — we print your design and ship it to your door.</p>
+        <h2 class="modal-title" id="podTitle">Get it made for you</h2>
+        <p class="modal-lede">No printer or cutter, no problem. Print &amp; laser-cut on demand is almost here — we make your design and ship it to your door.</p>
         <ul class="pro-features">
-          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>You design, we print</strong> — PETG or PLA, in the size and color you pick.</span></li>
-          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>Shipped to you</strong> — anywhere in the world, ready to drop into your drawer.</span></li>
+          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>You design, we make it</strong> — 3D-printed in PETG or PLA, or laser-cut to your size.</span></li>
+          <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>Files too</strong> — download laser-ready cut files if you'd rather cut it yourself.</span></li>
           <li><span class="feat-check" aria-hidden="true">✓</span><span><strong>Early access</strong> — join the waitlist to be first in line at launch.</span></li>
         </ul>
         <form class="pod-form" id="podSignup" novalidate>
+          <label class="lic-label" id="podInterestsLabel">What are you interested in?</label>
+          <div class="pod-interests" role="group" aria-labelledby="podInterestsLabel">
+            <label class="pod-option">
+              <input type="checkbox" id="podInterest3d" checked>
+              <span>3D-printed organizers</span>
+            </label>
+            <label class="pod-option">
+              <input type="checkbox" id="podInterestLaser">
+              <span>Laser-cut files &amp; prints</span>
+            </label>
+          </div>
           <label for="podEmail" class="lic-label">Leave your email to hear when it's live</label>
           <div class="pod-row">
             <input id="podEmail" type="email" placeholder="you@example.com" autocomplete="email" required>
@@ -558,7 +569,7 @@
       <div id="podDone" class="pod-body" hidden>
         <span class="modal-badge is-active">You're on the list</span>
         <h2 class="modal-title">We'll email you at launch</h2>
-        <p class="modal-lede">Thanks for your interest. When print-on-demand goes live, you'll be the first to know — no spam, ever.</p>
+        <p class="modal-lede">Thanks for your interest. When print &amp; laser-cut on demand goes live, you'll be the first to know — no spam, ever.</p>
         <button type="button" class="btn btn-ghost btn-block" id="podDoneClose">Back to the generator</button>
       </div>
     </div>

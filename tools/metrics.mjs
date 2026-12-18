@@ -47,6 +47,7 @@ const EV_KEYS = [
   ['skadis: copy link', 'ev_skadisfit_copylink'],
   ['pod: print-on-demand modal opened', 'ev_pod_modal'],
   ['pod: print-on-demand interest signup', 'ev_pod_interest'],
+  ['pod: laser-cut interest signup', 'ev_pod_interest_laser'],
 ]
 
 // utm_source channel tags. Add new ad variants / keywords to REF_TAGS below as
@@ -159,7 +160,7 @@ if (args.has('--record')) {
   mkdirSync(dir, { recursive: true })
   const file = resolve(dir, 'metrics-log.csv')
   if (!existsSync(file)) {
-    appendFileSync(file, 'checked_at,pv_total,pv_home,pv_skadisfit,pv_guides,ev_drawer_zip,ev_drawer_single,ev_pro_modal,ev_pro_buy_click,ev_pro_unlock,ev_skadisfit_download_hook,ev_skadisfit_download_shelf,ev_pod_modal,ev_pod_interest,checkouts_total,checkouts_succeeded,orders_paid,revenue_subtotal_usd,license_validations\n')
+    appendFileSync(file, 'checked_at,pv_total,pv_home,pv_skadisfit,pv_guides,ev_drawer_zip,ev_drawer_single,ev_pro_modal,ev_pro_buy_click,ev_pro_unlock,ev_skadisfit_download_hook,ev_skadisfit_download_shelf,ev_pod_modal,ev_pod_interest,ev_pod_interest_laser,checkouts_total,checkouts_succeeded,orders_paid,revenue_subtotal_usd,license_validations\n')
   }
   const g = (k) => (typeof ev[k] === 'number' ? ev[k] : 0)
   appendFileSync(
@@ -179,6 +180,7 @@ if (args.has('--record')) {
       g('ev_skadisfit_download_shelf'),
       g('ev_pod_modal'),
       g('ev_pod_interest'),
+      g('ev_pod_interest_laser'),
       checkouts.length,
       succeededCheckouts,
       paid.length,
