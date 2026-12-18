@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-Z6T2XNGP.js" as="script">
+  <link rel="preload" href="assets/app-TKROADB2.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -218,7 +218,7 @@
             <label class="toggle-row" for="lightweight">
               <span class="toggle-text">
                 <span class="toggle-title">Lightweight <span class="mini-lock">Pro</span></span>
-                <span class="toggle-sub">One continuous wall in spiral vase mode</span>
+                <span class="toggle-sub">One thin wall and a solid base</span>
               </span>
               <input class="switch" id="lightweight" type="checkbox" aria-controls="vaseOptions">
             </label>
@@ -232,7 +232,7 @@
                 </div>
               </fieldset>
               <p id="vaseSpec" class="field-note"></p>
-              <p class="field-note">For light items. Dividers and scoops return when you switch this off. Preview for free, export with Pro.</p>
+              <p class="field-note"><span id="wallMethod"></span> Dividers return when you switch Lightweight off.</p>
             </div>
           </div>
           <div class="grid-3" data-print id="wallSettings">
@@ -382,7 +382,7 @@
                 <span class="actions-hero-sub" id="downloadAllSub">Complete set as a ZIP, plus a print guide</span>
               </span>
             </button>
-            <p id="vaseGuide" class="actions-note" hidden>Open as a project in Bambu Studio. Select your installed printer and nozzle profiles, then verify the plate and filament. Defaults assume textured PEI and PETG. The model looks solid until sliced. Check for one continuous wall and an open top before printing.</p>
+            <p id="vaseGuide" class="actions-note" hidden>Open as a project in Bambu Studio. Select your installed printer and nozzle profiles, then verify the plate and filament. Defaults assume textured PEI and PETG. <span id="sliceCheck"></span></p>
             <p class="actions-note" data-laser hidden>Cut at 100% scale. Apply kerf compensation once in CAM and test a joint on scrap.</p>
           </div>
           <div class="actions-block actions-secondary">
@@ -508,9 +508,11 @@
             <p><a href="guides/best-3d-print-settings-drawer-organizers.html#warping">See PETG and ABS troubleshooting tips</a></p>
           </details>
           <details>
-            <summary>Why does my lightweight bin look solid in the slicer?</summary>
-            <p>Open the 3MF as a project in Bambu Studio to load Spiral vase. The slicer follows the outside of the solid shape. Check the sliced preview for a 1.2&nbsp;mm floor, one wall, zero infill and no lid. Verify the printer, nozzle, plate and filament profiles before printing.</p>
-            <p>Print one bin at a time. The filename tells you how many copies to make. For stepped rows, unzip the download and open each height separately. Other slicers may ignore project settings, so confirm spiral vase mode before slicing.</p>
+            <summary>How do I slice a lightweight bin with or without a finger scoop?</summary>
+            <p>Open the 3MF as a project in Bambu Studio. Confirm the printer, nozzle, plate and filament profiles. Check the sliced preview for a 1.2&nbsp;mm floor, a single wall and an open top.</p>
+            <p><strong>With a finger scoop</strong> the project uses a thin shell and prints one layer at a time, leaving the notch open. Keep Spiral vase off and the Arachne wall generator on.</p>
+            <p><strong>Without a scoop</strong> the project uses Spiral vase. The model looks solid until sliced because the nozzle follows its outside contour.</p>
+            <p>Print one bin at a time. For stepped rows, unzip the download and open each height separately. Check these settings manually if your slicer ignores project settings.</p>
           </details>
           <details>
             <summary>How much filament does a drawer organizer use?</summary>
@@ -586,7 +588,7 @@
         <ul class="pro-features">
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Lightweight bins</strong> — spiral vase 3MF projects for 0.4, 0.6 and 0.8 mm nozzles.</span>
+            <span><strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
           </li>
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
@@ -643,6 +645,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-Z6T2XNGP.js"></script>
+  <script type="module" src="assets/app-TKROADB2.js"></script>
 </body>
 </html>

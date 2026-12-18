@@ -247,11 +247,27 @@ console.log('\nSlicer 3MF + dedup')
 
 console.log('\nLightweight 3MF')
 {
-  const raw = { lightweight: true, divX: 2, divY: 1, scoop: true, rowHeights: [43.1, 77.9] }
+  const raw = { lightweight: true, divX: 2, divY: 1, scoop: false, rowHeights: [43.1, 77.9] }
   for (const [nozzle, layers] of [[0.4, 6], [0.6, 4], [0.8, 3]]) {
     const layout = computeLayout({ ...raw, nozzle })
     const p = layout.params
     check(`${nozzle} mm suppresses conflicting geometry`, !p.divX && !p.divY && !p.scoop)
+    const withScoop = computeLayout({ ...raw, nozzle, scoop: true })
+    const shells = buildLayoutGeometries(withScoop)
+    check(`${nozzle} mm lightweight accepts scoops without dividers`, withScoop.params.scoop &&
+      withScoop.params.lightweight && !withScoop.params.divX && !withScoop.params.divY)
+    for (const [h, shell] of shells) {
+      const pkg = unzipSync(vaseProject(withScoop, h))
+      const settings = JSON.parse(strFromU8(pkg['Metadata/project_settings.config']))
+      const xml = strFromU8(pkg['3D/3dmodel.model'])
+      const mesh = buildMesh(shell)
+      check('3MF traces a single thin wall with an open notch', settings.spiral_mode === '0' &&
+        settings.wall_generator === 'arachne' && settings.wall_loops === '1' && +settings.outer_wall_line_width === p.wall &&
+        settings.sparse_infill_density === '0%' && +settings.bottom_shell_layers === layers)
+      check('3MF matches watertight preview including low point of scoop', !mesh.boundary &&
+        (xml.match(/<triangle /g) || []).length === mesh.tris.length &&
+        xml.includes(`<vertex x="0" y="${-withScoop.binD / 2}" z="${+(h - withScoop.params.scoopRadius).toFixed(3)}"/>`))
+    }
     const geoms = buildLayoutGeometries(layout)
     for (const h of layout.variantHeights) {
       const pkg = unzipSync(vaseProject(layout, h))

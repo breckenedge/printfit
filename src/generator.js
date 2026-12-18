@@ -165,7 +165,7 @@ export function normalizeParams(raw = {}) {
   if (p.lightweight) {
     p.wall = profile.width
     p.floor = round1(profile.layer * profile.layers)
-    raw = { ...raw, scoop: false, divX: 0, divY: 0 }
+    raw = { ...raw, divX: 0, divY: 0 }
   }
   p.clearance = round1(p.clearance)
   p.margin = round1(p.margin)
@@ -471,27 +471,14 @@ export function vaseSolid({ binW, binD, params }, height) {
   return jscad.geometries.geom3.fromPoints(faces)
 }
 
+// The preview is also the printable shell when a scoop interrupts the wall.
+export function binForHeight({ binW, binD, params }, height) {
+  return buildBinGeometry({ ...params, width: binW, depth: binD, height })
+}
+
 /** Build geometry for every unique height variant in a layout. */
 export function buildLayoutGeometries(layout) {
-  const p = layout.params
-  const variants = new Map()
-  for (const h of layout.variantHeights) {
-    const geom = buildBinGeometry({
-      width: layout.binW,
-      depth: layout.binD,
-      height: h,
-      wall: p.wall,
-      floor: p.floor,
-      cornerRadius: p.cornerRadius,
-      divX: p.divX,
-      divY: p.divY,
-      scoop: p.scoop,
-      scoopRadius: p.scoopRadius,
-      lightweight: p.lightweight,
-    })
-    variants.set(h, geom)
-  }
-  return variants
+  return new Map(layout.variantHeights.map(h => [h, binForHeight(layout, h)]))
 }
 
 /* ----------------------------- mesh export ----------------------------- */

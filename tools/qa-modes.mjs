@@ -60,6 +60,8 @@ try {
   await click('#lightweight')
   assert(await visible('#previewActions'))
   assert(!await visible('#btnDownloadAll') && !await visible('#dividerSettings'))
+  await click('#scoop')
+  assert(await page.evaluate(() => window.__printfit.current.L.params.scoop && window.__printfit.current.L.params.lightweight))
   if (process.env.SHOTS) {
     await page.$eval('#vaseOptions', el => el.scrollIntoView({ block: 'center' }))
     await page.screenshot({ path: 'vase-qa.png' })
@@ -69,6 +71,8 @@ try {
   await page.reload()
   await page.waitForSelector('#vaseOptions', { visible: true })
   assert.equal(await page.$eval('[name=nozzle]:checked', el => el.value), '0.8')
+  assert(await page.$eval('#scoop', el => el.checked))
+  await click('#scoop')
   await click('#modeLaser')
   assert(!await visible('#vaseOptions') && await visible('#btnLaserCut'))
   await click('#modePrint')

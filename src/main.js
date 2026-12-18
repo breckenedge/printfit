@@ -301,7 +301,8 @@ function renderStats(L, stats) {
   const allBtn = $('#btnDownloadAll')
   allBtn.disabled = vase && !L.params.bedFit.ok
   if (vase) {
-    const label = allBtn.disabled ? 'Check printer size' : stepped ? 'Download vase projects (ZIP)' : 'Download vase 3MF'
+    const style = L.params.scoop ? 'lightweight' : 'vase'
+    const label = allBtn.disabled ? 'Check printer size' : `Download ${style} ${stepped ? 'projects (ZIP)' : '3MF'}`
     allLabel.textContent = label
     allBtn.setAttribute('aria-label', label)
     allSub.textContent = allBtn.disabled ? 'Bin exceeds the selected build volume' :
@@ -585,7 +586,12 @@ function syncInputs({ force = false } = {}) {
   $('#vaseOptions').hidden = !p.lightweight
   $('#wallSettings').classList.toggle('vase', p.lightweight)
   $('#dividerSettings').hidden = p.lightweight
-  $('label[for="scoop"]').hidden = p.lightweight
+  $('#wallMethod').textContent = p.scoop
+    ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
+    : 'Spiral vase mode prints one continuous wall. Add a finger scoop for a layered single wall.'
+  $('#sliceCheck').textContent = p.scoop
+    ? 'Keep Spiral vase off and Arachne on. Check that the notch stays open in the sliced preview.'
+    : 'The model looks solid until sliced. Check for one continuous wall and an open top before printing.'
   const profile = VASE_PROFILES.find(v => v.nozzle === p.nozzle)
   $(`input[name="nozzle"][value="${p.nozzle}"]`).checked = true
   $('#vaseSpec').textContent = `${profile.width} mm wall · ${profile.layers} × ${profile.layer} mm bottom layers · 1.2 mm base`
@@ -778,7 +784,7 @@ function downloadVase() {
   const { L } = current
   if (!L.params.lightweight || !L.params.bedFit.ok) return
   const files = {}
-  const stem = `drawerfit-vase-${L.params.nozzle}mm-${L.binW}x${L.binD}`
+  const stem = `drawerfit-${L.params.scoop ? 'lightweight-scoop' : 'vase'}-${L.params.nozzle}mm-${L.binW}x${L.binD}`
   for (const h of L.variantHeights) {
     const count = L.cells.filter(c => c.height === h).length
     files[`${stem}x${h}mm-print-${count}.3mf`] = vaseProject(L, h)
@@ -1075,7 +1081,7 @@ function bindControls() {
   scoopEl.addEventListener('change', () => {
     state.scoop = scoopEl.checked
     markCustom()
-    scheduleUpdate(false)
+    runUpdate(false)
   })
 
   const rhToggle = $('#rowHeightsToggle')

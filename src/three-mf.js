@@ -1,4 +1,4 @@
-import { buildMesh, vaseSolid, VASE_PROFILES, BED_PRESETS } from './generator.js'
+import { buildMesh, binForHeight, vaseSolid, VASE_PROFILES, BED_PRESETS } from './generator.js'
 import { zipSync, strToU8 } from 'fflate'
 
 /*
@@ -107,7 +107,7 @@ export function vaseProject(layout, height) {
     cool_plate_temp: ['0'], cool_plate_temp_initial_layer: ['0'],
   }
   const processSettings = {
-    spiral_mode: '1', wall_loops: '1', top_shell_layers: '0', top_shell_thickness: '0',
+    spiral_mode: p.scoop ? '0' : '1', wall_loops: '1', top_shell_layers: '0', top_shell_thickness: '0',
     sparse_infill_density: '0%', bottom_shell_layers: String(profile.layers), bottom_shell_thickness: '0',
     enable_support: '0', enable_prime_tower: '0', enforce_support_layers: '0',
     layer_height: layer, initial_layer_print_height: layer,
@@ -115,7 +115,7 @@ export function vaseProject(layout, height) {
     inner_wall_line_width: width, internal_solid_infill_line_width: width,
     top_surface_line_width: width, sparse_infill_line_width: width, support_line_width: width,
     skin_infill_line_width: width, skeleton_infill_line_width: width, initial_layer_infill_line_width: width,
-    print_sequence: 'by layer', wall_generator: 'classic',
+    print_sequence: 'by layer', wall_generator: p.scoop ? 'arachne' : 'classic',
     retract_when_changing_layer: ['0'],
   }
   // Keep process overrides when Studio resolves its installed printer presets.
@@ -125,14 +125,17 @@ export function vaseProject(layout, height) {
     different_settings_to_system: [Object.keys(processSettings).join(';'), '', ''],
   }
   const count = layout.cells.filter(c => c.height === height).length
-  const name = `DrawerFit vase - ${height} mm - print ${count} individually`
+  const name = `DrawerFit ${p.scoop ? 'lightweight scoop' : 'vase'} - ${height} mm - print ${count} individually`
   const config = `<?xml version="1.0" encoding="UTF-8"?>
 <config>
 <object id="2"><metadata key="name" value="${name}"/><metadata key="extruder" value="1"/></object>
 <plate><metadata key="plater_id" value="1"/><metadata key="plater_name" value="Lightweight"/>
 <model_instance><metadata key="object_id" value="2"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="1"/></model_instance></plate>
 </config>`
-  return meshTo3mf([{ geom: vaseSolid(layout, height) }], {
+  // A spiral follows a closed perimeter and would bridge the finger opening.
+  // Arachne instead traces the open runs of the actual thin shell.
+  const geom = p.scoop ? binForHeight(layout, height) : vaseSolid(layout, height)
+  return meshTo3mf([{ geom }], {
     x: p.bedX / 2, y: p.bedY / 2,
     files: {
       'Metadata/project_settings.config': strToU8(JSON.stringify(settings)),

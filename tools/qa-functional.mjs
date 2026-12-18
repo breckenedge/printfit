@@ -216,13 +216,18 @@ console.log('\n1. Fresh load + live inputs')
   await page.click('#lightweight')
   await page.click('input[name="nozzle"][value="0.6"]')
   await page.click('#btnDownloadAll')
-  const bundle = await waitDownload('drawerfit-vase-0.6mm')
-  check('stepped vase ZIP downloads', !!bundle)
+  const bundle = await waitDownload('drawerfit-lightweight-scoop-0.6mm')
+  check('stepped lightweight scoop ZIP downloads', !!bundle)
   if (bundle) {
     const files = unzipSync(readFileSync(join(DL, bundle)))
-    check('one vase project per stepped height', Object.keys(files).length === 2 &&
+    check('one scooped project per stepped height', Object.keys(files).length === 2 &&
       Object.keys(files).every(name => name.endsWith('print-4.3mf')))
+    for (const file of Object.values(files)) {
+      const config = JSON.parse(strFromU8(unzipSync(file)['Metadata/project_settings.config']))
+      check('scooped export has one layered wall', config.wall_generator === 'arachne' && config.spiral_mode === '0' && config.wall_loops === '1')
+    }
   }
+  await page.click('#scoop')
   await page.click('#rowHeightsToggle')
   await page.waitForSelector('#btnDownloadAll[data-mode="vase"]')
   await page.click('input[name="nozzle"][value="0.8"]')
@@ -234,6 +239,7 @@ console.log('\n1. Fresh load + live inputs')
     const config = JSON.parse(strFromU8(files['Metadata/project_settings.config']))
     check('download retains chosen nozzle and spiral mode', config.nozzle_diameter[0] === '0.8' && config.spiral_mode === '1')
   }
+  await page.click('#scoop')
   await page.click('#lightweight')
   check('standard mode restores dividers and scoop', await page.evaluate(() =>
     window.__printfit.current.L.params.divX === 2 && window.__printfit.current.L.params.scoop))
