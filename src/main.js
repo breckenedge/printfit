@@ -235,14 +235,19 @@ function renderStats(L, stats) {
   $('#statFillSub').textContent = slack > 0.05 ? `${f1(slack)} mm spare in the grid` : 'bins fill the drawer exactly'
 
   const allLabel = $('#downloadAllLabel')
+  const allSub = $('#downloadAllSub')
   const oneBtn = $('#btnDownloadOne')
   const allBtn = $('#btnDownloadAll')
   if (L.count === 1) {
-    allLabel.textContent = 'Download STL'
+    allLabel.textContent = 'Download the bin'
+    allBtn.setAttribute('aria-label', 'Download the single bin as an STL')
+    allSub.textContent = 'Ready to slice and print'
     oneBtn.hidden = true
     allBtn.dataset.mode = 'single'
   } else {
-    allLabel.textContent = `Download all ${L.count} bins (.zip)`
+    allLabel.textContent = `Download all ${L.count} bins`
+    allBtn.setAttribute('aria-label', `Download all ${L.count} bins as a ZIP file`)
+    allSub.textContent = 'Complete set as a ZIP, plus a print guide'
     oneBtn.hidden = false
     allBtn.dataset.mode = 'zip'
   }
