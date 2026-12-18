@@ -223,7 +223,13 @@ export class Viewer {
     // Single shared material + depthWrite:false avoids z-fighting and keeps the
     // bins readable through the closer walls. Drawn instead of a second crisp
     // outline so the cavity reads as a solid box rather than two stacked lines.
-    const ghostH = Math.max(p.cornerRadius || 0, ...this.layout.rowHeights || [p.binH]) || p.binH || 4
+    // Ghost of the drawer. Everything here is in local Z-up space (matches the
+    // bins and the root rotation local->world x,z,-y), so a "height" is the box's
+    // Z extent and each wall's offset lives on the horizontal axis it belongs to.
+    // The old build used BoxGeometry(w, h, d) with all offsets on Z, which stood
+    // the walls on edge (vertical sheets) -> the "sideways cabinet".
+    const ghostH = p.drawerH || Math.max(...this.layout.rowHeights) || p.binH || 4
+    const wallT = 4 // mm, keeps the walls just outside the usable cavity
     const ghostMat = new MeshStandardMaterial({
       color: 0xb8c6de,
       transparent: true,
@@ -240,20 +246,22 @@ export class Viewer {
       depthWrite: false,
       side: 2,
     })
+    // Local axes: X = width, Y = depth, Z = height. BoxGeometry(w, d, h).
     const panels = [
-      { w: p.drawerW, d: 4, z: -hd }, // back
-      { w: p.drawerW, d: 4, z: hd }, // front
-      { w: 4, d: p.drawerD, z: -hw }, // left
-      { w: 4, d: p.drawerD, z: hw }, // right
+      // { w, d, x, y, z } sheet: width across X, thickness across Y (depth wall)
+      { w: p.drawerW, d: wallT, h: ghostH, x: 0,    y: -(hd + wallT / 2) }, // back  (deep end)
+      { w: p.drawerW, d: wallT, h: ghostH, x: 0,    y:  (hd + wallT / 2) }, // front (open end)
+      { w: wallT,     d: p.drawerD, h: ghostH, x: -(hw + wallT / 2), y: 0 }, // left
+      { w: wallT,     d: p.drawerD, h: ghostH, x:  (hw + wallT / 2), y: 0 }, // right
     ]
     for (const pl of panels) {
-      const m = new Mesh(new BoxGeometry(pl.w, ghostH, pl.d), ghostMat)
-      m.position.set(0, ghostH / 2, pl.z)
+      const m = new Mesh(new BoxGeometry(pl.w, pl.d, pl.h), ghostMat)
+      m.position.set(pl.x, pl.y, pl.h / 2)
       m.raycast = () => {} // ghosts never intercept orbit picking
       this.helpersGroup.add(m)
     }
-    const floor = new Mesh(new BoxGeometry(p.drawerW - 0.5, 1, p.drawerD - 0.5), ghostFloorMat)
-    floor.position.set(0, -0.5, 0)
+    const floor = new Mesh(new BoxGeometry(p.drawerW - 0.5, p.drawerD - 0.5, 1), ghostFloorMat)
+    floor.position.set(0, 0, -0.5)
     floor.raycast = () => {}
     this.helpersGroup.add(floor)
 
