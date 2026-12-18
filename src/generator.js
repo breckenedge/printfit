@@ -26,6 +26,8 @@ export const LIMITS = {
   bedX: [150, 600],
   bedY: [150, 600],
   bedZ: [100, 600],
+  laserSheetX: [150, 1500],
+  laserSheetY: [150, 1500],
   minBin: 25,
   minCompartment: 14,
 }
@@ -57,6 +59,8 @@ export const DEFAULTS = {
   bedX: 220,
   bedY: 220,
   bedZ: 250,
+  laserSheetX: 600,
+  laserSheetY: 400,
 }
 
 export const PRESETS = [
@@ -139,6 +143,11 @@ export function normalizeParams(raw = {}) {
   // binW <= bedX && binD <= bedY.
   for (const key of ['bedX', 'bedY', 'bedZ']) {
     p[key] = round1(clamp(num(raw[key], DEFAULTS[key]), LIMITS[key][0], LIMITS[key][1]))
+  }
+  // Laser-cut sheet stock is independent of the 3D-print bed: print-bed size must
+  // never gate a laser plan.
+  for (const key of ['laserSheetX', 'laserSheetY']) {
+    p[key] = round1(clamp(Math.max(num(raw[key], DEFAULTS[key]), 150), LIMITS[key][0], LIMITS[key][1]))
   }
   const needsMoreCols = () => Math.floor(((usableW - (cols - 1) * p.gap) / cols) * 10 + 1e-9) / 10 > p.bedX
   const needsMoreRows = () => Math.floor(((usableD - (rows - 1) * p.gap) / rows) * 10 + 1e-9) / 10 > p.bedY

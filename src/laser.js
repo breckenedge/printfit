@@ -142,15 +142,21 @@ function nest(parts, width, height, score) {
       }
     }
     if (!best) {
-      const sheet = { stock: part.stock, width, height, panels: [], free: [{ x: EDGE, y: EDGE,
-        right: width - EDGE + GAP, bottom: height - EDGE + GAP }] }
-      sheets.push(sheet)
-      const fits = (w, h) => w <= mm(width - 2*EDGE) && h <= mm(height - 2*EDGE)
+      // Laser cutting isn't gated by a print bed: if a part is too big for the
+      // chosen sheet, grow this sheet to fit it rather than erroring. The part
+      // is cut on its own (larger) sheet.
+      let sheetW = width, sheetH = height
+      const fits = (w, h) => w <= mm(sheetW - 2*EDGE) && h <= mm(sheetH - 2*EDGE)
       const rotated = !fits(part.w, part.h)
-      if (rotated && !fits(part.h, part.w)) {
-        throw new RangeError(`${part.name} (${part.w} × ${part.h} mm) needs a larger bed or smaller bins. Allow ${EDGE} mm around each edge of the bed.`)
+      let w = rotated ? part.h : part.w, h = rotated ? part.w : part.h
+      if (!fits(w, h)) {
+        if (w > mm(sheetW - 2*EDGE)) sheetW = mm(w + 2*EDGE)
+        if (h > mm(sheetH - 2*EDGE)) sheetH = mm(h + 2*EDGE)
       }
-      best = { sheet, x: EDGE, y: EDGE, rotated, w: rotated ? part.h : part.w, h: rotated ? part.w : part.h }
+      const sheet = { stock: part.stock, width: sheetW, height: sheetH, panels: [], free: [{ x: EDGE, y: EDGE,
+        right: sheetW - EDGE + GAP, bottom: sheetH - EDGE + GAP }] }
+      sheets.push(sheet)
+      best = { sheet, x: EDGE, y: EDGE, rotated, w, h }
     }
     const { sheet, x, y, w, h, rotated } = best
     sheet.free = subtract(sheet.free, x, y, mm(x + w + GAP), mm(y + h + GAP))
@@ -171,17 +177,18 @@ function sheetSvg(sheet) {
 }
 
 export function generateLaserCutSvg(layout, { mat = layout.params.wall } = {}) {
-  const { bedX, bedY } = layout.params
+  const p = layout.params
+  const sheetX = p.laserSheetX, sheetY = p.laserSheetY
   const parts = partsFor(layout, mat)
   const sheets = []
-  for (const stock of new Set(parts.map(p => p.stock))) {
-    const group = parts.filter(p => p.stock === stock)
-    const area = nest(group, bedX, bedY, p => p.w * p.h)
-    const longest = nest(group, bedX, bedY, p => Math.max(p.w, p.h))
+  for (const stock of new Set(parts.map(part => part.stock))) {
+    const group = parts.filter(part => part.stock === stock)
+    const area = nest(group, sheetX, sheetY, part => part.w * part.h)
+    const longest = nest(group, sheetX, sheetY, part => Math.max(part.w, part.h))
     sheets.push(...(area.length <= longest.length ? area : longest))
   }
   for (const sheet of sheets) sheet.svg = sheetSvg(sheet)
-  return { sheets, panels: sheets.flatMap(s => s.panels), sheetWidth: bedX, sheetHeight: bedY,
+  return { sheets, panels: sheets.flatMap(sheet => sheet.panels), sheetWidth: sheetX, sheetHeight: sheetY,
     svg: sheets.length === 1 ? sheets[0].svg : null }
 }
 

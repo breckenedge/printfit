@@ -136,8 +136,11 @@ console.log('\nLaser sheets')
   check('six trays fill 520 × 420 within gap and tenth-mm rounding',
     Math.abs(3 * L.binW + 2 * L.params.gap - 520) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 420) < 0.2)
   check('nominal outlines only, no labels, frames or open slot lines', plan.sheets.every(s =>
-    s.svg.includes('width="220mm" height="220mm"') && !/<(text|rect|line)\b/.test(s.svg) &&
+    s.svg.includes(`width="${L.params.laserSheetX}mm" height="${L.params.laserSheetY}mm"`) &&
+    !/<(text|rect|line)\b/.test(s.svg) &&
     s.panels.every(p => s.svg.includes(`<path id="${p.name}" d="M${p.points.map(xy => xy.join(' ')).join(' L')} Z"/>`))))
+  check('laser sheet is independent of the print bed', L.params.laserSheetX === 600 &&
+    L.params.laserSheetY === 400 && !plan.sheets.some(s => s.width === L.params.bedX && s.height === L.params.bedY))
   check('floor and wall stock never share a sheet when thickness differs', plan.sheets.every(s =>
     s.panels.every(p => p.stock === s.stock && p.stock === (p.name.endsWith('-floor') ? 1.2 : 1.6))))
 
@@ -184,9 +187,13 @@ console.log('\nLaser sheets')
     return !across.inside(x - 1.49, 21.1) && across.inside(x - 1.51, 21.1) && across.inside(x, 20.9)
   }))
   check('a lone divider needs no half lap', plan.panels.find(p => p.name === 'r1c1-across-1').points.length === 4)
-  let blocked = false
-  try { generateLaserCutSvg(computeLayout({ drawerH: 400 })) } catch (err) { blocked = /larger bed/.test(err.message) }
-  check('parts too large in both orientations are refused, never scaled', blocked)
+  // Laser cut is never gated by a (print) bed: a part too big for the chosen
+  // sheet grows its own sheet instead of being refused.
+  const big = generateLaserCutSvg(computeLayout({ drawerH: 400 }))
+  const maxPart = Math.max(...big.panels.map(p => Math.max(p.w, p.h)))
+  check('oversize part grows its own sheet instead of refusing on the bed',
+    big.sheets.length >= 1 && big.panels.length > 0 &&
+    big.sheets.some(s => s.width >= maxPart - 2 && s.height >= maxPart - 2))
 }
 
 console.log('\nSlicer 3MF + dedup')

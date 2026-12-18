@@ -332,10 +332,10 @@ const NUM_BINDINGS = {
   bedX: 'bedX',
   bedY: 'bedY',
   bedZ: 'bedZ',
-  // Laser-sheet inputs mirror the same sheet X/Y and share the wall stock, but
-  // live under a laser-specific group that only shows in laser mode.
-  sheetX: 'bedX',
-  sheetY: 'bedY',
+  // Laser-sheet inputs use their own sheet X/Y (independent of the 3D-print bed)
+  // and share the wall stock. Print-bed size must not gate a laser plan.
+  sheetX: 'laserSheetX',
+  sheetY: 'laserSheetY',
   sheetStock: 'wall',
 }
 
@@ -767,7 +767,7 @@ function downloadLaserCut() {
   })
   files['README.txt'] = strToU8([
     'DrawerFit laser plan | millimetres',
-    `Drawer: ${p.drawerW} x ${p.drawerD} x ${p.drawerH}. Bed: ${p.bedX} x ${p.bedY}.`,
+    `Drawer: ${p.drawerW} x ${p.drawerD} x ${p.drawerH}. Laser sheet: ${p.laserSheetX} x ${p.laserSheetY}.`,
     `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
     `Each ${L.binW} x ${L.binD}. Heights front to back: ${L.rowHeights.join(', ')}. Gap ${p.gap}, margin ${p.margin}.`,
     `Walls and dividers: ${p.wall} mm stock. Floors: ${p.floor} mm stock. Check actual thickness.`,
@@ -1024,7 +1024,7 @@ function showToast(msg, ms = 3600) {
 
 function bindControls() {
   for (const [id, key] of Object.entries(NUM_BINDINGS)) {
-    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin', 'bedX', 'bedY', 'bedZ'].includes(key) })
+    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin', 'bedX', 'bedY', 'bedZ', 'laserSheetX', 'laserSheetY', 'wall'].includes(key) })
   }
 
   const gapEl = $('#gap')
@@ -1174,7 +1174,7 @@ function showLaserSheet(index = 0) {
   $('#canvasWrap').classList.add('laser-mode')
   picker.classList.toggle('laser-error', !!error)
   if (error) {
-    viewer.setLaserSheet({ width: p.bedX, height: p.bedY, panels: [] })
+    viewer.setLaserSheet({ width: p.laserSheetX, height: p.laserSheetY, panels: [] })
     picker.lastElementChild.textContent = error
     return
   }
@@ -1186,7 +1186,7 @@ function showLaserSheet(index = 0) {
   select.nextElementSibling.disabled = index === sheets.length - 1
   const sheet = sheets[index]
   viewer.setLaserSheet(sheet)
-  picker.lastElementChild.textContent = `${p.bedX} × ${p.bedY} mm bed · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
+  picker.lastElementChild.textContent = `${p.laserSheetX} × ${p.laserSheetY} mm sheet · ${sheet.panels.length} ${sheet.panels.length === 1 ? 'part' : 'parts'} · Set kerf in CAM`
 }
 
 function setViewLaser() {
@@ -1232,7 +1232,7 @@ function setMode(mode) {
     const p = effectiveRaw()
     const set = (id, k) => { const el = $b(id); if (el) el.value = p[k] }
     set('bedX', 'bedX'); set('bedY', 'bedY'); set('bedZ', 'bedZ')
-    set('sheetX', 'bedX'); set('sheetY', 'bedY'); set('sheetStock', 'wall')
+    set('sheetX', 'laserSheetX'); set('sheetY', 'laserSheetY'); set('sheetStock', 'wall')
   }
   sync()
 
