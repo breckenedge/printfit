@@ -80,13 +80,31 @@
             <tr><td><strong>Perimeters / walls</strong></td><td>2–3 (at least 1.2&nbsp;mm)</td><td>DrawerFit walls are already thin; printing them solid with perimeters gives the strongest result for the least filament.</td></tr>
             <tr><td><strong>Infill</strong></td><td>10–15% (grid or gyroid)</td><td>There's almost no interior volume to fill at 1.6&nbsp;mm walls, so infill barely changes strength or weight. Use 15–20% if you thicken the walls.</td></tr>
             <tr><td><strong>Supports</strong></td><td>Off</td><td>Bins print open-side up as exported. Nothing overhangs enough to need supports.</td></tr>
-            <tr><td><strong>Build plate adhesion</strong></td><td>Skirt; brim only if needed</td><td>Wide bases usually stick fine. Add a brim for tall narrow bins, PETG on a small plate, or if corners have lifted before.</td></tr>
+            <tr><td><strong>Build plate adhesion</strong></td><td>Brim if corners lift</td><td>Check that the brim fits on your plate. A skirt alone does not touch the bin.</td></tr>
             <tr><td><strong>Print speed</strong></td><td>50–100&nbsp;mm/s (first layer 20–30)</td><td>Slow outer walls tighten corners. On bed-slinger printers, tall thin walls can ring above ~100&nbsp;mm/s.</td></tr>
             <tr><td><strong>Part cooling</strong></td><td>PLA 100% · PETG 30–50%</td><td>PLA wants full cooling for crisp walls; PETG needs less for layer bonding.</td></tr>
             <tr><td><strong>Orientation</strong></td><td>As exported — open side up</td><td>No rotation or rescaling needed. Rescaling in the slicer distorts wall thickness and breaks the fit.</td></tr>
           </tbody>
         </table>
       </div>
+
+      <h2 id="warping">How do I keep a wide bin flat?</h2>
+      <p>As plastic cools, it contracts. On a wide floor, uneven cooling can pull the corners up even when the first layer looked good. Print one bin in the center of the plate and change one setting per test.</p>
+
+      <h3>What should I change in DrawerFit?</h3>
+      <p>Keep the outside corners rounded. The default 10&nbsp;mm radius softens the turn at each corner. Inside, rounded divider junctions and a small slope where the walls meet the floor ease the transition between thin sections. The bottom stays flat against the plate.</p>
+      <p>If one large bin keeps lifting, split it into two smaller bins using <strong>Rows</strong> or <strong>Columns</strong>. Adding an internal divider leaves the same large base on the bed.</p>
+
+      <h3>What if the first layer peels off?</h3>
+      <p>Check that your slicer matches the plate and filament. Clean the plate according to its instructions, keep fingers off the print area and run first-layer calibration. Try 20&nbsp;mm/s for the first layer. Look for a continuous surface with no gaps or ridges.</p>
+
+      <h3>What if the corners lift halfway through?</h3>
+      <p>Check for a draft or a fan blowing at one side. Try a 5&nbsp;mm outer brim, a removable strip attached to the bottom edge. A 250&nbsp;mm bin with that brim needs 260&nbsp;mm of printable width, so it will exceed a 256&nbsp;mm bed. Check the sliced preview for clearance around every edge. For one troublesome corner, try a small removable disc there, often called a mouse ear.</p>
+      <ul>
+        <li><strong>PETG</strong> — Use a compatible plate and the filament maker’s cooling profile. PETG can bond too strongly to smooth PEI. Follow the plate maker’s instructions for a release layer. Avoid pressing the nozzle closer just to increase adhesion.</li>
+        <li><strong>ABS</strong> — Choose a printer rated for ABS and use a suitable enclosure to keep the air temperature steady. Follow the equipment and filament makers’ ventilation guidance for fumes. Allow the print to cool gradually inside the enclosure before removing it. Test the cooled bin for shrinkage before printing the set.</li>
+      </ul>
+      <p>For more detail, see Prusa’s guides to <a href="https://help.prusa3d.com/article/warping_2011">warping</a>, <a href="https://help.prusa3d.com/article/first-layer-issues_1804">first-layer adhesion</a> and <a href="https://help.prusa3d.com/article/abs_2058">printing ABS</a>.</p>
 
       <h2>PLA vs PETG for drawer organizers</h2>
       <div class="table-wrap">
@@ -104,7 +122,7 @@
       <p>Both materials work well with the default 1.6&nbsp;mm walls. If you print in PETG and bins feel sticky against each other, add 0.3–0.5&nbsp;mm to the gap setting — see the <a href="./drawer-organizer-tolerance-guide.html">tolerance guide</a>.</p>
 
       <h2>How much filament will a set use?</h2>
-      <p>DrawerFit shows a live estimate for each bin and for the whole set. It's calculated from the model's actual volume, and because the walls and floor are thin enough to print as solid perimeters, the real print comes out close to the estimate — infill percentage won't save much.</p>
+      <p>DrawerFit estimates PETG weight at 1.27&nbsp;g/cm³. For ABS, check your slicer’s estimate with the correct filament profile. It's calculated from the model's actual volume, and because the walls and floor are thin enough to print as solid perimeters, the real print comes out close to the estimate — infill percentage won't save much.</p>
       <ul>
         <li>A typical desk-drawer bin uses roughly <strong>80–150&nbsp;g</strong> of PLA depending on size and wall thickness.</li>
         <li>The default 520 × 420 × 80&nbsp;mm desk set (six bins) lands around <strong>1&nbsp;kg</strong> — about one 1&nbsp;kg spool.</li>

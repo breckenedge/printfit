@@ -93,6 +93,22 @@ console.log('\nGeometry: dividers, rounded corners, scoop')
   check('scoop area is empty', geometryStats(overlap).volume < 0.01, String(geometryStats(overlap).volume))
 }
 
+console.log('\nPrint-friendly corners and divider joints')
+{
+  const opts = { width: 160, depth: 120, height: 60, floor: 1.2, wall: 1.6, cornerRadius: 10, divX: 1, scoop: true }
+  const g = buildBinGeometry(opts)
+  const { verts, boundary } = buildMesh(g)
+  const has = (x, y, z) => verts.some(v => approx(v[0], x) && approx(v[1], y) && approx(v[2], z))
+  check('flat bed contact extends to the full outside walls', has(70, -60, 0) && has(80, -50, 0))
+  check('floor bevel rises 0.8 mm beside divider', has(1.6, -56.4, 1.2) && has(0.8, -56.4, 2))
+  check('front divider has rounded roots and an intact top', has(2.8, -58.4, 60) && has(-2.8, -58.4, 60))
+  check('one scoop per front compartment', has(-36.4, -60, 46) && has(36.4, -60, 46))
+  check('pockets and rim form a closed mesh', boundary === 0)
+  const tight = computeLayout({ drawerW: 80, drawerD: 80, cols: 1, rows: 1, cornerRadius: 30, divX: 4, scoop: true })
+  check('large radii leave room for front openings', tight.params.cornerRadius < 15)
+  check('laser plans retain square joints', computeLayout({ mode: 'laser', cornerRadius: 20 }).params.cornerRadius === 0)
+}
+
 console.log('\nGeometry: stepped rows (Pro)')
 {
   const L = computeLayout({ drawerW: 600, drawerD: 440, drawerH: 95, cols: 3, rows: 2, rowHeights: [50, 93] })

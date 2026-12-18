@@ -3,7 +3,7 @@
  *  - every edge shared by exactly 2 triangles (watertight, no T-junctions)
  *  - no degenerate triangles
  *  - outward-consistent winding (signed volume == CAD volume)
- * Runs fixed cases + 40 pseudo-random parameter sets.
+ * Runs fixed cases + 250 pseudo-random parameter sets.
  */
 import jscad from '@jscad/modeling'
 import { buildBinGeometry, geometryToStl, geometryStats } from '../src/generator.js'
@@ -16,6 +16,7 @@ function checkMesh(name, opts, quiet = false) {
   const n = dv.getUint32(80, true)
   const key = (x, y, z) => `${Math.round(x * 1000)},${Math.round(y * 1000)},${Math.round(z * 1000)}`
   const edges = new Map()
+  const balance = new Map()
   let degenerate = 0
   let signedVolume = 0
   for (let i = 0; i < n; i++) {
@@ -31,13 +32,14 @@ function checkMesh(name, opts, quiet = false) {
       const a2 = vs[k], b2 = vs[(k + 1) % 3]
       const ek = a2 < b2 ? `${a2}|${b2}` : `${b2}|${a2}`
       edges.set(ek, (edges.get(ek) || 0) + 1)
+      balance.set(ek, (balance.get(ek) || 0) + (a2 < b2 ? 1 : -1))
     }
   }
   let bad = 0
   for (const c of edges.values()) if (c !== 2) bad++
   const vol = geometryStats(geom).volume
   const volErr = Math.abs(Math.abs(signedVolume) - vol) / vol
-  const outward = signedVolume > 0
+  const outward = signedVolume > 0 && [...balance.values()].every(n => n === 0)
   const ok = bad === 0 && degenerate === 0 && volErr < 0.002 && outward
   if (!ok) {
     failures++
@@ -57,11 +59,13 @@ checkMesh('sharp corners', { width: 100, depth: 100, height: 40, wall: 1.6, floo
 checkMesh('tiny', { width: 30, depth: 30, height: 20, wall: 1.6, floor: 1.2, cornerRadius: 4 })
 checkMesh('max dividers', { width: 400, depth: 400, height: 120, wall: 2, floor: 1.6, cornerRadius: 20, divX: 8, divY: 8, scoop: true, scoopRadius: 20 })
 
+checkMesh('narrow pockets', { width: 40, depth: 40, height: 12, wall: 6, floor: 8, cornerRadius: 18, divX: 1, divY: 1, scoop: true })
+checkMesh('short stepped row', { width: 25, depth: 25, height: 5.2, wall: 1.6, floor: 1.2, cornerRadius: 12, scoop: true })
 console.log('Random cases')
 let seed = 20261215
 const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296 }
 const rr = (lo, hi, step = 0.1) => Math.round((lo + rnd() * (hi - lo)) / step) * step
-for (let i = 0; i < 40; i++) {
+for (let i = 0; i < 250; i++) {
   const w = rr(40, 260), d = rr(40, 260), h = rr(18, 140)
   const wall = rr(1.0, 3, 0.2), floor = rr(0.8, Math.min(4, h - 6), 0.2)
   const r = rr(0, Math.min(24, Math.min(w, d) / 2 - 2), 0.5)

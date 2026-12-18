@@ -6,7 +6,7 @@ mkdirSync('samples', { recursive: true })
 const jobs = [
   {
     file: 'samples/desk-drawer-bin-172x209x73mm.stl',
-    params: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 6, divX: 0, divY: 1 },
+    params: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1 },
     row: 0, col: 0,
   },
   {
@@ -27,5 +27,5 @@ for (const job of jobs) {
   const buf = geometryToStl(geoms.get(h))
   writeFileSync(job.file, new Uint8Array(buf))
   const st = geometryStats(geoms.get(h))
-  console.log(`${job.file}: ${L.binW} x ${L.binD} x ${h} mm, ${(buf.byteLength / 1024).toFixed(1)} KB, ${Math.round((st.volume / 1000) * 1.24)} g PLA`)
+  console.log(`${job.file}: ${L.binW} x ${L.binD} x ${h} mm, ${(buf.byteLength / 1024).toFixed(1)} KB, ${Math.round(st.gramsPetg)} g PETG`)
 }

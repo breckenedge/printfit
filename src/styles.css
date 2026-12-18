@@ -1511,6 +1511,7 @@ body:not([data-mode="laser"]) .canvas-wrap.no-webgl .canvas-hint {
 .faq-list details[open] summary::after {
   content: '–';
 }
+#curling { scroll-margin-top: 200px; }
 .faq-list details p {
   max-width: 72ch;
   margin: 0 0 17px;

@@ -1,13 +1,14 @@
 /*
  * PrintFit / DrawerFit — geometry engine
  *
- * Pure JSCAD. Runs identically in Node (tests, sample generation) and in the
+ * JSCAD with Earcut for the top rim. Runs identically in Node (tests, sample generation) and in the
  * browser bundle. All dimensions are millimetres.
  */
 import jscad from '@jscad/modeling'
 
-const { primitives, booleans, transforms, extrusions, measurements } = jscad
-const geoms2 = jscad.geometries.geom2
+import earcut from 'three/src/extras/lib/earcut.js'
+
+const { measurements } = jscad
 
 export const LIMITS = {
   drawerW: [80, 1200],
@@ -73,7 +74,7 @@ export const DEFAULTS = {
   rows: 2,
   wall: 1.6,
   floor: 1.2,
-  cornerRadius: 6,
+  cornerRadius: 10,
   divX: 0,
   divY: 0,
   scoop: false,
@@ -92,7 +93,7 @@ export const PRESETS = [
     id: 'desk',
     name: 'Desk drawer',
     hint: 'Stationery & cables',
-    values: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 6, divX: 0, divY: 1, scoop: true, rowHeights: null },
+    values: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1, scoop: true, rowHeights: null },
   },
   {
     id: 'kitchen',
@@ -117,7 +118,7 @@ export const PRESETS = [
     name: 'Stepped rows',
     hint: 'Pro: low front row',
     pro: true,
-    values: { drawerW: 600, drawerD: 440, drawerH: 95, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 6, divX: 0, divY: 0, scoop: true, rowHeights: [50, 93] },
+    values: { drawerW: 600, drawerD: 440, drawerH: 95, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50, 93] },
   },
 ]
 
@@ -210,12 +211,14 @@ export function normalizeParams(raw = {}) {
   p.divX = clamp(divX, 0, maxDivX)
   p.divY = clamp(divY, 0, maxDivY)
 
-  // Corner radius can't exceed half the smaller side
-  const maxR = Math.max(0, Math.min(p.cornerRadius, Math.min(binW, binD) / 2 - 1, 30))
-  p.cornerRadius = round1(Math.max(0, maxR))
+  p.scoop = raw.scoop === true || raw.scoop === 'true' || raw.scoop === 1
+  const limit = maxCornerRadius(binW, binD, p.wall, p.divX, p.divY, p.scoop)
+  p.cornerRadius = Math.min(round1(p.cornerRadius), limit)
+  if (printing && p.cornerRadius < round1(raw.cornerRadius ?? DEFAULTS.cornerRadius)) {
+    notes.push('Corner radius reduced to keep the dividers inside the walls.')
+  }
 
   // Finger scoop
-  p.scoop = raw.scoop === true || raw.scoop === 'true' || raw.scoop === 1
   p.scoopRadius = round1(clamp(num(raw.scoopRadius, 0) || Math.min(innerW * 0.32, binH * 0.45, 16), 4, Math.max(4, Math.min(innerW * 0.45, binH - p.floor - 2))))
 
   // Per-row heights (Pro)
@@ -299,31 +302,48 @@ export function computeLayout(raw = {}) {
 
 /* ----------------------------- geometry ----------------------------- */
 
-/**
- * Rounded rectangle as a single closed outline. Building it point-by-point
- * (rather than hulling circles) keeps every arc vertex shared between the cap
- * faces and the side faces, which is what makes the exported STL watertight.
- */
-function roundedRect(w, d, r) {
-  const maxR = Math.max(0.01, Math.min(w, d) / 2 - 0.01)
-  r = Math.max(0.01, Math.min(r, maxR))
-  const hx = w / 2 - r
-  const hy = d / 2 - r
-  const seg = Math.min(24, Math.max(2, Math.ceil(r / 1.25)))
-  const pts = []
-  const corners = [
-    [hx, -hy, -90],
-    [hx, hy, 0],
-    [-hx, hy, 90],
-    [-hx, -hy, 180],
-  ]
-  for (const [cx, cy, start] of corners) {
-    for (let k = 0; k <= seg; k++) {
-      const a = ((start + (90 * k) / seg) * Math.PI) / 180
-      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)])
+// Leave space for a 2 mm divider fillet beside each exterior corner.
+function maxCornerRadius(w, d, wall, nx, ny, scoop) {
+  const limit = (span, n) => n ? (span - 2 * wall) / (n + 1) + wall / 2 - 2.2 : span / 2 - 0.2
+  const front = scoop ? (nx ? limit(w, nx) - 4 : w / 2 - 2.2) : Infinity
+  return Math.floor(Math.min(front, limit(w, nx), limit(d, ny)) * 10) / 10
+}
+
+// Counterclockwise, starting at the front right. Inset keeps the arc centers
+// fixed so the sloped floor transition has matching vertices along both rims.
+function outline(x0, y0, x1, y1, radii, z, inset = 0) {
+  const points = []
+  for (let i = 0; i < 4; i++) {
+    const r = radii[i]
+    const cx = i < 2 ? x1 - r : x0 + r
+    const cy = i === 1 || i === 2 ? y1 - r : y0 + r
+    if (r === 0) {
+      points.push([cx, cy, z])
+      continue
+    }
+    const segments = Math.max(4, Math.ceil(r / 1.25))
+    for (let k = 0; k <= segments; k++) {
+      const a = (i - 1 + k / segments) * Math.PI / 2
+      points.push([cx + (r - inset) * Math.cos(a), cy + (r - inset) * Math.sin(a), z])
     }
   }
-  return geoms2.fromPoints(pts)
+  return points
+}
+
+function connect(faces, a, b, skipFront = false) {
+  for (let i = 0; i < a.length - Number(skipFront); i++) {
+    const j = (i + 1) % a.length
+    faces.push([a[i], a[j], b[j], b[i]])
+  }
+}
+
+// Triangulate a vertical front panel in XZ. Its normal points toward -Y.
+function frontPanel(faces, points, inward = false) {
+  const indices = earcut(points.flatMap(([x, , z]) => [x, z]))
+  for (let i = 0; i < indices.length; i += 3) {
+    const tri = indices.slice(i, i + 3).map(k => points[k])
+    faces.push(inward ? tri.reverse() : tri)
+  }
 }
 
 /**
@@ -349,57 +369,70 @@ export function buildBinGeometry(opts) {
   const h = height
   const innerW = w - 2 * wall
   const innerD = d - 2 * wall
-  const rInner = Math.max(0.01, cornerRadius - wall)
-  const eps = 0.01
+  const radius = Math.min(cornerRadius, maxCornerRadius(w, d, wall, divX, divY, scoop))
+  const outer = outline(-w / 2, -d / 2, w / 2, d / 2, Array(4).fill(radius), 0)
+  const rim = outer.map(([x, y]) => [x, y, h])
+  const faces = [outer.slice().reverse()]
+  connect(faces, outer, rim, scoop)
+  const frontEdge = [rim.at(-1)]
 
-  // Outer shell, full height
-  const outer = extrusions.extrudeLinear({ height: h }, roundedRect(w, d, cornerRadius))
+  // Adjacent pockets share a straight wall of exactly the selected thickness.
+  // Only the four corners against the outside shell need the larger radius.
+  const inner = Math.max(2, radius - wall)
+  const bevel = Math.min(0.8, floor, wall / 2)
+  const pockets = []
+  const pitchX = innerW / (divX + 1), pitchY = innerD / (divY + 1)
+  for (let i = 0; i <= divX; i++) {
+    for (let j = 0; j <= divY; j++) {
+      const left = i === 0, right = i === divX, front = j === 0, back = j === divY
+      const bounds = [
+        -innerW / 2 + i * pitchX + (left ? 0 : wall / 2),
+        -innerD / 2 + j * pitchY + (front ? 0 : wall / 2),
+        -innerW / 2 + (i + 1) * pitchX - (right ? 0 : wall / 2),
+        -innerD / 2 + (j + 1) * pitchY - (back ? 0 : wall / 2),
+      ]
+      const radii = [right && front, right && back, left && back, left && front].map(c => c ? inner : 2)
+      const bottom = outline(...bounds, radii, floor, bevel)
+      const shoulder = outline(...bounds, radii, floor + bevel)
+      const opening = shoulder.map(([x, y]) => [x, y, h])
+      faces.push(bottom)
+      connect(faces, shoulder, bottom)
+      connect(faces, opening, shoulder, front && scoop)
+      if (!front || !scoop) {
+        pockets.push(opening)
+        continue
+      }
 
-  // Cavity from the top of the floor upwards (extends above the top for a clean cut)
-  const cavity2d = roundedRect(innerW, innerD, rInner)
-  const cavity = transforms.translate(
-    [0, 0, floor],
-    extrusions.extrudeLinear({ height: h - floor + 2 }, cavity2d),
-  )
-
-  let bin = booleans.subtract(outer, cavity)
-
-  // Internal dividers (fused to floor and walls)
-  const pieces = [bin]
-  const divH = h - floor
-  if (divH > 1) {
-    for (let i = 1; i <= divX; i++) {
-      const x = -innerW / 2 + (innerW * i) / (divX + 1)
-      pieces.push(
-        primitives.cuboid({
-          size: [wall, innerD + eps, divH],
-          center: [x, 0, floor + divH / 2],
-        }),
-      )
-    }
-    for (let j = 1; j <= divY; j++) {
-      const y = -innerD / 2 + (innerD * j) / (divY + 1)
-      pieces.push(
-        primitives.cuboid({
-          size: [innerW + eps, wall, divH],
-          center: [0, y, floor + divH / 2],
-        }),
-      )
+      // Sweep one notch through the straight section of each front pocket.
+      // The same arc vertices close the two panels and the curved lip.
+      const x0 = opening.at(-1)[0], x1 = opening[0][0]
+      const center = (x0 + x1) / 2
+      const sr = Math.min(scoopRadius, (x1 - x0) / 2 - 0.25, h - floor - bevel - 0.5)
+      const arc = Array.from({ length: 19 }, (_, k) => {
+        const theta = k * Math.PI / 18
+        return [center - sr * Math.cos(theta), -d / 2, h - sr * Math.sin(theta)]
+      })
+      const lip = arc.map(([x, y, z]) => [x, y + wall, z])
+      connect(faces, arc, lip, true)
+      frontEdge.push(...arc)
+      frontPanel(faces, [shoulder.at(-1), shoulder[0], opening[0], ...lip.slice().reverse(), opening.at(-1)], true)
+      rim.push(arc[0], lip[0], ...opening.reverse(), lip.at(-1), arc.at(-1))
     }
   }
-  if (pieces.length > 1) bin = booleans.union(...pieces)
-
-  // Finger scoop: a cylinder along Y that dips the top edge of the front wall
   if (scoop) {
-    const sr = Math.max(2, Math.min(scoopRadius, innerW / 2 - 0.5, h - floor - 0.5))
-    const cyl = transforms.translate(
-      [0, -d / 2 + wall / 2, h],
-      transforms.rotateX(Math.PI / 2, primitives.cylinder({ radius: sr, height: wall + 2, segments: 36, center: [0, 0, 0] })),
-    )
-    bin = booleans.subtract(bin, cyl)
+    frontEdge.push(rim[0])
+    frontPanel(faces, [outer.at(-1), outer[0], ...frontEdge.reverse()])
   }
-
-  return bin
+  const holes = []
+  for (const pocket of pockets) {
+    holes.push(rim.length)
+    rim.push(...pocket)
+  }
+  const indices = earcut(rim.flat(), holes, 3)
+  for (let i = 0; i < indices.length; i += 3) {
+    faces.push([rim[indices[i]], rim[indices[i + 1]], rim[indices[i + 2]]])
+  }
+  return jscad.geometries.geom3.fromPoints(faces)
 }
 
 /** Build geometry for every unique height variant in a layout. */

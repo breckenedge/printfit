@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-KE55A5AG.js" as="script">
+  <link rel="preload" href="assets/app-WN3VNQ3M.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -224,8 +224,8 @@
               <span class="input-wrap"><input id="floor" type="number" inputmode="decimal" min="0.6" max="8" step="0.2" value="1.2" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
-              <span class="field-label">Corner r</span>
-              <span class="input-wrap"><input id="cornerRadius" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="6" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="field-label">Corner radius</span>
+              <span class="input-wrap"><input id="cornerRadius" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="10" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
           <div class="grid-2">
@@ -261,7 +261,7 @@
           <label class="toggle-row" for="scoop">
             <span class="toggle-text">
               <span class="toggle-title">Finger scoop</span>
-              <span class="toggle-sub">Curved notch in the front wall for easy scooping</span>
+              <span class="toggle-sub"><span data-print>One notch per front compartment</span><span data-laser hidden>One notch in the front panel</span></span>
             </span>
             <input class="switch" id="scoop" type="checkbox">
           </label>
@@ -396,7 +396,7 @@
         </div>
         <p class="tip" data-print>
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
-          <span>Print one bin first to check the fit — every bin in a uniform grid is identical, so it's a quick test before printing the full set. <a class="tip-link" href="samples/desk-drawer-bin-172x209x73mm.stl" download>Try a sample STL</a>.</span>
+          <span>Print one bin first to check the fit. <a class="tip-link" href="#curling">Keep corners flat</a> · <a class="tip-link" href="samples/desk-drawer-bin-172x209x73mm.stl" download>Try a sample STL</a></span>
         </p>
       </section>
     </section>
@@ -476,6 +476,14 @@
           <details>
             <summary>What 3D printer settings should I use for drawer organizers?</summary>
             <p>A 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layer height, 2–3 perimeters (the default 1.6&nbsp;mm wall is four 0.4&nbsp;mm lines), 10–15% infill — grid or gyroid — and no supports. Print bins as oriented in the STL, open side up. PLA and PETG both work well; PETG is a good pick for kitchen or garage drawers that see heat or heavy use.</p>
+          </details>
+          <details>
+            <summary>How do I stop the edges of my bins from curling up?</summary>
+            <p id="curling">Start with one bin, open side up. Watch when the corners lift so you can choose the right fix.</p>
+            <p><strong>During the first layer</strong> — Clean the plate as its maker recommends. Select the correct plate and filament profiles, run bed leveling and print the first layer slowly. The lines should meet without gaps or raised ridges.</p>
+            <p><strong>After several layers</strong> — Keep drafts off the bed. Try a 5&nbsp;mm outer brim in your slicer. It adds 10&nbsp;mm to both print dimensions. If space is tight, add a row or column in DrawerFit to make smaller bins. Keep the rounded corners.</p>
+            <p><strong>When removing the bin</strong> — Let the plate and bin cool together. Trim the brim before testing the fit in your drawer.</p>
+            <p><a href="guides/best-3d-print-settings-drawer-organizers.html#warping">See PETG and ABS troubleshooting tips</a></p>
           </details>
           <details>
             <summary>How much filament does a drawer organizer use?</summary>
@@ -604,6 +612,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-KE55A5AG.js"></script>
+  <script type="module" src="assets/app-WN3VNQ3M.js"></script>
 </body>
 </html>

@@ -44,6 +44,10 @@ try {
   assert(await visible('#printBedGroup'))
   assert(!await visible('#btnLaserCut'))
   const printer = () => page.$eval('#bedPreset', el => el.value)
+  await click('a[href="#curling"]')
+  await page.waitForSelector('#curling', { visible: true, timeout: 3000 })
+  assert(await page.$eval('#curling', el => el.closest('details').open))
+  await page.evaluate(() => window.scrollTo(0, 0))
   await checkEmail('DrawerFit 3D printing')
   assert.equal(await printer(), 'p2s')
   assert(await page.evaluate(() => {
@@ -116,6 +120,10 @@ try {
   assert(!Object.keys(print).some(name => name.endsWith('.svg')))
   await click('[data-preset="stepped"]')
   assert(await visible('#previewActions'))
+  if (process.env.SHOTS) {
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.screenshot({path: 'stepped-qa.png'})
+  }
   assert(!await visible('#btnDownloadAll'))
   assert(!await visible('#btnDownloadOne'))
   assert.deepEqual(await page.evaluate(() => window.__printfit.current.L.variantHeights), [50, 93])

@@ -156,7 +156,7 @@ function paramsToQuery(raw) {
       continue
     }
     const def = DEFAULTS[key]
-    if (typeof v === 'number' && Number.isFinite(v) && v !== def) {
+    if (typeof v === 'number' && Number.isFinite(v) && (v !== def || key === 'cornerRadius')) {
       q.set(short, String(+v.toFixed(5)))
     }
   }
@@ -171,6 +171,8 @@ function paramsFromQuery() {
   // Older links omitted axes matching the previous 220 × 220 × 250 default.
   const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
     : q.has('printer') ? { printer: 'custom' } : { bedX: 220, bedY: 220, bedZ: 250 }
+  // Older shared designs omitted the former 6 mm corner radius.
+  if (hasAny && !q.has('cr')) s.cornerRadius = 6
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
     const raw = q.get(short)
@@ -193,7 +195,6 @@ function syncUrl() {
       const url = new URL(location.href)
       const q = paramsToQuery(effectiveRaw())
       url.search = q ? `?${q}` : ''
-      url.hash = ''
       history.replaceState(null, '', url.toString())
     } catch {
       /* file:// or sandboxed iframe */
@@ -664,6 +665,9 @@ function readmeText(L) {
     'Print tips',
     '----------',
     '- Print ONE bin first to check the fit before printing the rest.',
+    '- For lifting corners, try a 5 mm outer brim. Allow 10 mm extra in both width and depth.',
+    '- Let the plate cool before removing the bin. Trim the brim before checking the fit.',
+    `- PETG and ABS tips: ${CONFIG.siteUrl}guides/best-3d-print-settings-drawer-organizers.html#warping`,
     '- 0.4 mm nozzle, 0.2 mm layers, 2–3 walls, 10–15% infill (grid or gyroid).',
     '- Thin walls print as solid perimeters, so the filament estimate is close to real usage.',
     '- Print as oriented: no supports needed.',
