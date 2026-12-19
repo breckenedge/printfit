@@ -5,6 +5,9 @@
   "description": "DrawerFit by PrintFit — custom-fit 3D printable drawer organizer generator that runs entirely in your browser.",
   "type": "module",
   "scripts": {
+    "test:cloud": "node tools/test-cloud.mjs",
+    "test:cloud:browser": "node tools/test-cloud.mjs --browser",
+    "build:cloud": "node cloud/build.mjs",
     "build": "node build.mjs",
     "test": "node tools/test-generator.mjs && node tools/test-license.mjs && node tools/test-skadis.mjs",
     "keys": "node tools/generate-keys.mjs",
