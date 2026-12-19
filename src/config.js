@@ -4,6 +4,7 @@
  * into checkoutUrl and rebuild with `npm run build`. See business/PAYMENTS.md.
  */
 export const CONFIG = {
+  cloudApi: '', // Enable only after the same-site Worker and recovery email are verified.
   version: '0.1.0',
   siteUrl: 'https://printfit.app/',
   repoUrl: 'https://github.com/breckenedge/printfit',
