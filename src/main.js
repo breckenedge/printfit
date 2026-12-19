@@ -17,6 +17,7 @@ import {
 import { meshTo3mf, vaseProject } from './three-mf.js'
 import { createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
+import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud } from './cloud.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
 
@@ -255,6 +256,7 @@ function runUpdate(refit) {
   syncInputs()
   syncUrl()
   saveState()
+  changedCloud()
 }
 
 function previewOnly(params) {
@@ -654,6 +656,7 @@ function renderPresets() {
 }
 
 function applyPreset(pr) {
+  if (!detachCloud()) return
   editor.clear()
   const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
   const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
@@ -1036,7 +1039,8 @@ async function onLicenseSubmit(e) {
   scheduleUpdate(false)
 }
 
-function removeLicense() {
+async function removeLicense() {
+  if (!await disconnectCloud()) return
   pro = false
   proPayload = null
   clearStoredLicense()
@@ -1354,9 +1358,14 @@ async function init() {
   const entry = new URLSearchParams(location.search)
   const purchaseSuccess = entry.get('pro') === 'success'
   await restorePro()
+  const cloud = CONFIG.cloudApi ? await startCloud('drawer') : {}
+  if (cloud.pro && !pro) {
+    pro = true
+    proPayload = { plan: 'pro', sub: 'Cloud session' }
+  }
 
-  const fromUrl = paramsFromQuery()
-  const saved = fromUrl || loadSaved()
+  const fromUrl = !cloud.data && paramsFromQuery()
+  const saved = cloud.data || fromUrl || loadSaved()
   if (saved) {
     state = { ...DEFAULTS, ...saved.state }
     const matches = BED_PRESETS.filter(b => b.x === state.bedX && b.y === state.bedY && b.z === state.bedZ)
@@ -1374,7 +1383,10 @@ async function init() {
   refreshBuyUI()
   applyUnits()
   syncInputs({ force: true })
-  setMode(ui.mode, entry.get('view')==='top')
+  setMode(ui.mode, cloud.data?.top || entry.get('view')==='top')
+  if (CONFIG.cloudApi) mountCloud(() => ({
+    v: 1, mode: ui.mode, state, rowHeightsOn: ui.rowHeightsOn, top: ui.view === 'top'
+  }))
 
   if (purchaseSuccess) {
     if (pro) {

@@ -1,0 +1,316 @@
+import { CONFIG } from './config.js'
+
+const marker = 'printfit:cloud'
+const challenge = marker + ':challenge'
+let scope, active, pending, timer, writing, last, read, tool, status, save, dialog, draft
+let problem = '', restored = false, disconnected = false
+const messages = {
+  401: 'Restore Pro again in the browser that requested the link. Links expire after 15 minutes.',
+  409: 'This design changed elsewhere. Save a copy to keep your changes or reopen the latest version.',
+  413: 'This design exceeds the 64 KB save limit.'
+}
+async function api(path, params = {}) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 10000)
+  try {
+    const res = await fetch(CONFIG.cloudApi + '/' + path, {
+      method: 'POST', credentials: 'include', referrerPolicy: 'no-referrer',
+      headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
+      body: JSON.stringify({ ...params, scope })
+    })
+    if (!res.ok) throw Object.assign(new Error(), { status: res.status })
+    return await res.json()
+  } catch (err) {
+    if (err.status === 401) scope = null
+    throw new Error(messages[err.status] || 'Cloud unavailable. Check your connection and try again.')
+  } finally { clearTimeout(timeout) }
+}
+
+// Only a one-use, same-tab handoff can attach autosave. Shared URLs always open as drafts.
+export async function startCloud(kind) {
+  tool = kind
+  const token = location.hash.match(/^#restore=([a-f0-9-]{72})$/)?.[1]
+  const key = location.hash.match(/^#design=([a-f0-9-]{36})$/)?.[1]
+  if (token || key) history.replaceState(null, '', location.pathname + location.search)
+  try {
+    if (token) {
+      const nonce = localStorage.getItem(challenge)
+      if (!nonce) throw new Error(messages[401])
+      await api('verify', { token, challenge: nonce })
+      localStorage.removeItem(challenge)
+      localStorage.setItem(marker, crypto.randomUUID())
+      restored = true
+    }
+    if (!localStorage.getItem(marker)) return {}
+    scope = (await api('session')).scope
+    if (key) {
+      const value = sessionStorage.getItem(key)
+      sessionStorage.removeItem(key)
+      const design = JSON.parse(value)
+      if (!design || design.scope !== scope || design.tool !== tool) throw new Error('Reopen this design from My designs.')
+      active = design.ref
+      return { pro: true, data: design.data }
+    }
+  } catch (err) {
+    if (token || key) problem = err.message
+    else disconnected = true
+  }
+  return { pro: !!scope }
+}
+
+function label(message) {
+  status.textContent = active ? active.name + ' · ' + message : message
+  save.textContent = active ? 'Save a copy' : 'Save design'
+  draft.hidden = !active
+}
+function attach(ref, snapshot) {
+  active = ref
+  last = snapshot
+  pending = null
+  label(ref ? 'Saved to cloud' : 'Local draft')
+}
+export function detachCloud() {
+  if (!active) return true
+  if ((pending || writing) && !confirm('Leave this design before cloud saving finishes? Unsaved changes may be lost.')) return false
+  attach(null)
+  return true
+}
+export async function disconnectCloud() {
+  if (!CONFIG.cloudApi) return true
+  try {
+    await flush()
+    if (localStorage.getItem(marker)) await api('logout')
+    localStorage.removeItem(marker)
+    localStorage.removeItem(challenge)
+    scope = null
+    if (active) attach(null)
+    return true
+  } catch (err) {
+    alert(err.message)
+    return false
+  }
+}
+export function changedCloud() {
+  if (!active || !read) return
+  const snapshot = JSON.stringify(read())
+  if (snapshot === last) return
+  last = pending = snapshot
+  label('Saving…')
+  clearTimeout(timer)
+  timer = setTimeout(() => flush().catch(() => {}), 1200)
+}
+async function flush() {
+  if (writing) await writing
+  if (!pending || !active) return
+  const ref = active
+  const data = pending
+  writing = api('save', { ...ref, tool, data: JSON.parse(data) }).then(result => {
+    ref.revision = result.revision
+    if (active === ref && pending === data) {
+      pending = null
+      label('Saved to cloud')
+    }
+  }).catch(err => {
+    if (active === ref) label('Unsaved · ' + err.message)
+    throw err
+  }).finally(() => { writing = null })
+  await writing
+  if (pending) await flush()
+}
+
+function element(tag, text) {
+  const el = document.createElement(tag)
+  el.textContent = text
+  return el
+}
+function button(text, fn, dark = false) {
+  const el = element('button', text)
+  el.type = 'button'
+  el.className = 'btn btn-sm ' + (dark ? 'btn-dark' : 'btn-ghost')
+  el.onclick = () => action(el, fn)
+  return el
+}
+let notice, panel
+async function action(el, fn) {
+  el.disabled = true
+  notice.textContent = ''
+  try { await fn() }
+  catch (err) {
+    if (!scope) login()
+    notice.textContent = err.message
+    if (!dialog.open) dialog.showModal()
+  } finally { el.disabled = false }
+}
+function show(title) {
+  panel.replaceChildren(element('h2', title))
+  notice.textContent = ''
+  if (!dialog.open) dialog.showModal()
+}
+function form(title, type, value, submit, fn) {
+  const field = element('input', '')
+  field.type = type
+  field.required = true
+  field.maxLength = type === 'email' ? 254 : 80
+  field.value = value
+  field.setAttribute('aria-label', title)
+  field.placeholder = title
+  const send = button(submit, () => {})
+  send.onclick = null
+  send.type = 'submit'
+  const box = element('form', '')
+  box.append(field, send)
+  box.onsubmit = e => {
+    e.preventDefault()
+    if (field.value.trim()) action(send, () => fn(field.value.trim()))
+  }
+  panel.append(box)
+  field.select()
+}
+function login() {
+  show('Restore Pro')
+  panel.append(element('p', 'Use your Polar purchase email to unlock My designs. Open the link in this browser within 15 minutes.'))
+  form('Purchase email', 'email', '', 'Email me a link', async email => {
+    const nonce = localStorage.getItem(challenge) || crypto.randomUUID()
+    localStorage.setItem(challenge, nonce)
+    await api('request', { email, challenge: nonce })
+    notice.textContent = 'If this email has Pro, check your inbox and spam folder. If nothing arrives, contact support@printfit.app.'
+  })
+  const buy = element('a', 'Get PrintFit Pro · $' + CONFIG.proPrice)
+  buy.href = CONFIG.checkoutUrl
+  buy.target = '_blank'
+  buy.rel = 'noopener'
+  panel.append(element('p', 'Cloud saves are optional. We use Polar to check your purchase, Resend to email you and a session cookie to remember this browser for 30 days. Cloudflare stores your named projects and settings. Models stay on your device.'), buy)
+}
+function create() {
+  if (!scope) return login()
+  show(active ? 'Save a copy' : 'Save design')
+  panel.append(element('p', 'Future edits to this project save automatically. Use Local draft to stop syncing.'))
+  form('Design name', 'text', active ? (active.name.slice(0, 75) + ' copy') : '', 'Save to cloud', async name => {
+    const data = structuredClone(read())
+    const result = await api('create', { name, data, tool })
+    attach({ ...result, name }, JSON.stringify(data))
+    dialog.close()
+    changedCloud()
+  })
+}
+
+function preview(item) {
+  const tile = element('div', '')
+  tile.className = 'cloud-preview'
+  tile.setAttribute('aria-hidden', 'true')
+  if (item.tool === 'drawer') {
+    const count = n => Number.isInteger(n) && n >= 1 && n <= 12 ? n : 1
+    const cols = count(item.cols)
+    tile.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)'
+    for (let i = 0; i < cols * count(item.rows); i++) tile.append(element('i', ''))
+  } else {
+    tile.textContent = ({ hook: 'Hook', shelf: 'Shelf', bucket: 'Bucket' })[item.kind] || 'Skådis'
+  }
+  return tile
+}
+
+async function library(trash = false, offset = 0) {
+  if (!scope) return login()
+  const { items, more } = await api('list', { trash, offset })
+  show(trash ? 'Recently deleted' : 'My designs')
+  panel.append(button(trash ? 'My designs' : 'Recently deleted', () => library(!trash)))
+  if (trash) panel.append(element('p', 'Deleted designs are recoverable for 30 days.'))
+  if (!items.length) panel.append(element('p', trash ? 'Trash is empty.' : 'Save your first project from either editor.'))
+  for (const item of items) {
+    const { id, revision, name, tool: kind } = item
+    const ref = { id, revision, name }
+    const card = element('article', '')
+    const dimensions = Number.isFinite(item.width) && Number.isFinite(item.depth)
+      ? ' · ' + item.width + ' × ' + item.depth + ' mm' : ''
+    card.append(preview(item), element('strong', name), element('small',
+      (kind === 'drawer' ? 'DrawerFit' : 'SkådisFit') + dimensions + ' · ' + new Date(item.updated).toLocaleString()))
+    async function update(path, extra = {}) {
+      const result = await api(path, { ...ref, ...extra })
+      if (active?.id === id) {
+        if (path === 'delete') attach(null)
+        else {
+          Object.assign(active, result, extra)
+          label('Saved to cloud')
+        }
+      }
+      await library(trash)
+    }
+    if (trash) card.append(button('Restore', () => update('restore')))
+    else card.append(
+      button('Open', async () => {
+        const { data } = await api('open', ref)
+        const key = crypto.randomUUID()
+        sessionStorage.setItem(key, JSON.stringify({ scope, tool: kind, data, ref }))
+        const path = kind === 'drawer' ? '/' : '/skadisfit/'
+        const target = path + '#design=' + key
+        if (location.pathname === path) {
+          history.replaceState(null, '', target)
+          location.reload()
+        } else location.assign(target)
+      }, true),
+      button('Rename', () => {
+        show('Rename design')
+        form('Name', 'text', name, 'Rename', next => update('rename', { name: next }))
+      }),
+      button('Duplicate', async () => {
+        const { data } = await api('open', ref)
+        await api('create', { data, tool: kind, name: name.slice(0, 75) + ' copy' })
+        await library()
+      }),
+      button('Delete', () => update('delete'))
+    )
+    panel.append(card)
+  }
+  if (offset) panel.append(button('Previous', () => library(trash, offset - 20)))
+  if (more) panel.append(button('Next', () => library(trash, offset + 20)))
+  panel.append(button('Sign out of cloud', async () => {
+    if (await disconnectCloud()) location.reload()
+  }))
+}
+export function mountCloud(snapshot) {
+  read = snapshot
+  const bar = element('div', '')
+  bar.className = 'cloud-bar'
+  status = element('span', '')
+  status.role = 'status'
+  save = button('Save design', create, true)
+  const browse = async () => {
+    await flush()
+    await library()
+  }
+  const designs = button('My designs', browse)
+  bar.append(save, designs, status)
+  draft = button('Local draft', detachCloud)
+  bar.append(draft)
+  document.querySelector('.hero').append(bar)
+  dialog = element('dialog', '')
+  dialog.className = 'cloud-dialog'
+  dialog.setAttribute('aria-label', 'PrintFit Pro designs')
+  panel = element('div', '')
+  notice = element('p', '')
+  notice.role = 'alert'
+  dialog.append(button('Close', () => dialog.close()), panel, notice)
+  document.body.append(dialog)
+  attach(active, JSON.stringify(read()))
+  for (const id of ['proInactive','proActive']) {
+    document.getElementById(id)?.append(button(scope ? 'My designs' : 'Restore Pro', () => {
+      document.getElementById('proModal').close()
+      return browse()
+    }))
+  }
+  window.addEventListener('online', () => flush().catch(() => {}))
+  window.addEventListener('beforeunload', e => {
+    if (pending) { e.preventDefault(); e.returnValue = '' }
+  })
+  window.addEventListener('storage', e => {
+    if (e.key === marker || e.key === null) {
+      scope = null
+      if (active) attach(null)
+      dialog.close()
+      label('Cloud session changed · reload to reconnect')
+    }
+  })
+  if (disconnected) label('Cloud disconnected · restore Pro or reload to reconnect')
+  else if (problem) { login(); notice.textContent = problem }
+  else if (restored) action(designs, browse)
+}
