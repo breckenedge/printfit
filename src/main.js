@@ -188,7 +188,7 @@ function paramsToQuery(raw) {
       continue
     }
     const def = DEFAULTS[key]
-    if (typeof v === 'number' && Number.isFinite(v) && (v !== def || key === 'cornerRadius')) {
+    if (typeof v === 'number' && Number.isFinite(v) && (v !== def || ['cornerRadius', 'drawerW', 'drawerD', 'drawerH'].includes(key))) {
       q.set(short, String(+v.toFixed(5)))
     }
   }
@@ -205,6 +205,8 @@ function paramsFromQuery() {
   // Older links omitted axes matching the previous 220 × 220 × 250 default.
   const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
     : q.has('printer') ? { printer: 'custom' } : { bedX: 220, bedY: 220, bedZ: 250 }
+  // Old share links omitted dimensions equal to the original defaults.
+  if (hasAny) Object.assign(s, { drawerW: 520, drawerD: 420, drawerH: 80 })
   // Older shared designs omitted the former 6 mm corner radius.
   if (hasAny && !q.has('cr')) s.cornerRadius = 6
   for (const [short, key] of Object.entries(QUERY_MAP)) {

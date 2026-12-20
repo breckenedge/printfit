@@ -9,7 +9,7 @@ const browser = await puppeteer.launch({
 try {
   const page=await browser.newPage()
   await page.emulateTimezone('America/Chicago')
-  const inches = values => values.map(mm => (mm / 25.4).toFixed(3)).join(' × ') + ' in'
+  const inches = values => values.map(mm => Math.round(mm / 25.4)).join(' × ') + ' in'
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   const base=process.env.BASE_URL || 'http://localhost:4173/'
@@ -37,11 +37,12 @@ try {
         top:!document.querySelector('#tableEditor').hidden,
         bytes:p.table?[...new Uint8Array(buffers.get(L.cells[0].key))]:null}
     })
+    assert(data.size.every(mm => Math.round(mm / 25.4) * 254 / 10 === mm))
     assert.equal(meta[0],inches(data.size))
     assert.equal(meta[1],(id?data.count:data.grid.join(' × '))+' bins')
     assert.equal(data.top,!!id)
     assert(data.fit)
-    if (!id) assert.equal(meta[2],inches(data.bin)+' each')
+    if (!id) assert.equal(meta[2],'\u2248 '+inches(data.bin)+' each')
     if (file) assert.deepEqual(Buffer.from(data.bytes),readFileSync(new URL('../docs/guides/'+file,import.meta.url)))
     assert.equal(meta.at(-1).replaceAll(',',''),data.estimate+' PETG')
     console.log(id||meta[0],data.estimate)
