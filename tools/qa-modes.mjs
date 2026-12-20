@@ -12,7 +12,27 @@ try {
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await page.setViewport({ width: 1280, height: 960 })
-  await page.goto(process.env.BASE_URL || 'http://localhost:4173/')
+  const base = process.env.BASE_URL || 'http://localhost:4173/'
+  const context = await browser.createBrowserContext()
+  const regionalPage = await context.newPage()
+  await regionalPage.emulateTimezone('America/Chicago')
+  await regionalPage.goto(base + '?w=508')
+  assert.equal(await regionalPage.$eval('#drawerW', el => el.valueAsNumber), 20)
+  assert.equal(await regionalPage.$eval('#unitImperial', el => el.ariaPressed), 'true')
+  await regionalPage.emulateTimezone('America/Toronto')
+  await regionalPage.reload()
+  assert.equal(await regionalPage.$eval('#drawerW', el => el.valueAsNumber), 508)
+  await regionalPage.click('#unitImperial')
+  await regionalPage.reload()
+  assert.equal(await regionalPage.$eval('#drawerW', el => el.valueAsNumber), 20)
+  await regionalPage.click('#unitMetric')
+  await regionalPage.emulateTimezone('America/Chicago')
+  await regionalPage.goto(base)
+  assert.equal(await regionalPage.$eval('#unitMetric', el => el.ariaPressed), 'true')
+  await context.close()
+
+  await page.emulateTimezone('Europe/Berlin')
+  await page.goto(base)
   // Intercept the click locally so QA never opens a mail client or increments production counters.
   const checkEmail = async subject => {
     const result = await page.evaluate(() => {

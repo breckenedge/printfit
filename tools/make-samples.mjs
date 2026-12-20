@@ -57,7 +57,7 @@ for (const {id,x,y,boxes,h,labels,sample} of examples) {
       <path d="${lines.join(' ')}" stroke="#b5c5d8" stroke-width="2"/>
       <g transform="translate(${a/2} ${b/2})"><rect x="-42" y="-21" width="84" height="42" rx="6" fill="#101d31"/>
       <text y="-2" font-size="14" font-weight="bold">${labels[i]}</text>
-      <text y="14" font-size="12" fill="#d0def1">${c.height} mm tall</text></g></g>`
+      <text y="14" font-size="12" fill="#d0def1">${(c.height / 25.4).toFixed(3)} in tall</text></g></g>`
   })
   writeFileSync('samples/'+id+'.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 ${w+20} ${d+40}" text-anchor="middle" font-family="Arial,sans-serif" fill="white">
     <rect x="-10" y="-10" width="${w+20}" height="${d+40}" rx="14" fill="#101d31"/>

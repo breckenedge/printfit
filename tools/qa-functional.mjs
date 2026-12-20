@@ -34,6 +34,7 @@ async function newPage(url = BASE) {
   const ctx = await browser.createBrowserContext()
   await bcdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL, eventsEnabled: true, browserContextId: ctx.id }).catch((e) => console.log('ctx download behavior:', e.message))
   const page = await ctx.newPage()
+  await page.emulateTimezone('Europe/Berlin')
   await page.setViewport({ width: 1440, height: 1000 })
   page.on('console', (m) => { if (m.type() === 'error') logs.push(`[console.error] ${m.text()}`) })
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`))

@@ -49,11 +49,38 @@ function fmtU(mm) {
 function fmtConstraint(mm) {
   return isImperial() ? String(Math.round(mmToU(mm) * 1000) / 1000) : trimNum(mm)
 }
+// Prefer the device's time zone over language (many metric users browse in en-US).
+// Only use an explicit locale region when the zone gives no geographic hint.
+function regionalUnits() {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (zone?.startsWith('US/') || zone === 'Pacific/Honolulu') return 'imperial'
+    if (zone?.startsWith('America/')) {
+      const city = zone.slice('America/'.length)
+      const usZones = [
+        'New_York', 'Detroit', 'Chicago', 'Denver', 'Boise', 'Phoenix', 'Los_Angeles',
+        'Anchorage', 'Juneau', 'Sitka', 'Metlakatla', 'Yakutat', 'Nome', 'Adak',
+        'Indianapolis', 'Louisville', 'Knox_IN', 'Shiprock', 'Atka',
+      ]
+      return usZones.includes(city) || /^(Indiana|Kentucky|North_Dakota)\//.test(city)
+        ? 'imperial' : 'metric'
+    }
+    if (zone?.includes('/') && !zone.startsWith('Etc/')) return 'metric'
+  } catch { /* try the browser locale */ }
+  try {
+    return new Intl.Locale(navigator.language).region === 'US' ? 'imperial' : 'metric'
+  } catch { return 'metric' }
+}
+
 function loadUnits() {
   try {
     const s = localStorage.getItem(UNITS_KEY)
-    if (s === 'imperial' || s === 'metric') units = s
+    if (s === 'imperial' || s === 'metric') {
+      units = s
+      return
+    }
   } catch { /* storage unavailable */ }
+  units = regionalUnits()
 }
 function saveUnits() {
   try { localStorage.setItem(UNITS_KEY, units) } catch { /* storage unavailable */ }
@@ -576,7 +603,10 @@ function applyUnits() {
 
 function setUnit(mode) {
   if (mode !== 'metric' && mode !== 'imperial') return
-  if (units === mode) return
+  if (units === mode) {
+    saveUnits()
+    return
+  }
   units = mode
   saveUnits()
   applyUnits()

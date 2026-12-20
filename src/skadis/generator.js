@@ -54,7 +54,7 @@ export const PRESETS = [
   { id: 'keys', name: 'Keys hook', hint: 'Short hook for keys, lanyards and small tools', values: { width: 18, projection: 32, armThickness: 7, tipRise: 14, tipThickness: 5, brace: 0 } },
   { id: 'cables', name: 'Cable hook', hint: 'Tall tip for coiled cables', values: { width: 16, projection: 30, armThickness: 6, tipRise: 22, tipThickness: 4, brace: 0 } },
   { id: 'headphones', name: 'Headphones', hint: 'Wider, deeper hook with a brace', values: { width: 26, projection: 58, armThickness: 9, tipRise: 28, tipThickness: 7, brace: 6 } },
-  { id: 'shelf', name: 'Shelf bracket', hint: 'Two pegs 40 mm apart — pair with a board or shelf', values: { width: 72, projection: 65, armThickness: 12, tipRise: 20, tipThickness: 8, brace: 5 } },
+  { id: 'shelf', name: 'Shelf bracket', hint: 'Two pegs 1.575 in apart — pair with a board or shelf', values: { width: 72, projection: 65, armThickness: 12, tipRise: 20, tipThickness: 8, brace: 5 } },
 ]
 
 export const LIMITS = {

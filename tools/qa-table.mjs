@@ -8,6 +8,7 @@ const browser = await puppeteer.launch({
 })
 try {
   const page = await browser.newPage()
+  await page.emulateTimezone('Europe/Berlin')
   const errors = []
   page.on('pageerror', e => { errors.push(e.message); console.error(e) })
   await page.setViewport({width:1280,height:1000})
@@ -54,6 +55,7 @@ try {
   await shot('height')
   await page.waitForFunction(()=>new URLSearchParams(location.search).get('table')?.includes('430'))
   const shared = await browser.newPage()
+  await shared.emulateTimezone('Europe/Berlin')
   await shared.goto(page.url())
   await shared.waitForFunction(()=>window.__printfit)
   assert.equal(await shared.evaluate(()=>window.__printfit.current.L.cells[0].height),43)
