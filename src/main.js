@@ -14,6 +14,7 @@ import {
   generateLaserCutSvg,
   laserFileStem,
 } from './generator.js'
+import { planParts } from './split-bin.js'
 import { meshTo3mf, vaseProject } from './three-mf.js'
 import { createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
@@ -146,7 +147,7 @@ function saveState() {
 /* --------------------------- URL <-> params --------------------------- */
 
 const QUERY_MAP = {
-  vase: 'lightweight', nozzle: 'nozzle',
+  split: 'split', vase: 'lightweight', nozzle: 'nozzle',
   bx: 'bedX', by: 'bedY', bz: 'bedZ',
   sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock',
   w: 'drawerW',
@@ -172,13 +173,13 @@ function paramsToQuery(raw) {
   const q = new URLSearchParams({ mode: p.mode, printer: raw.printer })
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     // Retain requested grid and print settings across a mode switch.
-    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'lightweight', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
+    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'split', 'lightweight', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
     if (key === 'rowHeights') {
       const requested = p.lightweight ? raw.rowHeights : v
       if (Array.isArray(requested)) q.set(short, requested.map(trimNum).join(','))
       continue
     }
-    if (key === 'scoop' || key === 'lightweight') {
+    if (key === 'split' || key === 'scoop' || key === 'lightweight') {
       if (v) q.set(short, '1')
       continue
     }
@@ -212,7 +213,7 @@ function paramsFromQuery() {
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
     const raw = q.get(short)
-    if (key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
+    if (key === 'split' || key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
     if (key === 'rowHeights') {
       const arr = raw.split(',').map((x) => parseFloat(x))
       if (arr.length && arr.every(Number.isFinite)) s.rowHeights = arr
@@ -264,6 +265,10 @@ function runUpdate(refit) {
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
+  if (needsParts(L.params)) {
+    try { current.parts = planParts(L) }
+    catch (e) { current.parts = {error:e.message} }
+  }
   const editing = ui.view === 'top'
   $('#canvasWrap').classList.toggle('editing', editing)
   $('#tableEditor').hidden = !editing
@@ -286,8 +291,12 @@ function runUpdate(refit) {
   saveState()
 }
 
+function needsParts(p) {
+  return p.split && !p.bedFit.ok
+}
+
 function previewOnly(params) {
-  return !pro && !!(params.lightweight || params.scoop || params.rowHeights || params.customHeights)
+  return !pro && !!(needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
 }
 
 function renderStats(L, stats) {
@@ -316,6 +325,8 @@ function renderStats(L, stats) {
   const laser = ui.mode === 'laser'
   const vase = L.params.lightweight
   const preview = previewOnly(L.params)
+  const parts = current.parts
+  $('#splitFiles').hidden = !parts || !!parts.error || preview
   $('#vaseGuide').hidden = !vase
   $('#printTip').hidden = laser || vase
   syncSlicerDropdown()
@@ -323,10 +334,10 @@ function renderStats(L, stats) {
   $('#pausedGrid').hidden = !paused
   $('#fileActions').hidden = preview || paused
   $('#previewActions').hidden = !preview || paused
-  $('#btnDownloadOne').hidden = paused || preview || laser || vase || L.count === 1
+  $('#btnDownloadOne').hidden = paused || preview || !!parts || laser || vase || L.count === 1
   $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
   if (preview) {
-    const options = [vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
+    const options = [current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
   }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
@@ -350,7 +361,21 @@ function renderStats(L, stats) {
   const allSub = $('#downloadAllSub')
   const allBtn = $('#btnDownloadAll')
   allBtn.disabled = vase && !L.params.bedFit.ok
-  if (vase) {
+  if (parts) {
+    allBtn.disabled = !!parts.error
+    allBtn.dataset.mode = 'parts'
+    allLabel.textContent = parts.error ? 'Check split settings' : 'Download selected STL'
+    allBtn.setAttribute('aria-label', allLabel.textContent)
+    allSub.textContent = parts.error || 'Print each file in the quantity shown'
+    if (!preview && !parts.error) {
+      $('#splitPart').replaceChildren(...parts.files.map(({group:{cell,copies},name},i) => {
+        const label = cell ? `R${cell.row+1} C${cell.col+1} · ${name.replaceAll('-', ' ')}` : 'Press-fit pin'
+        return new Option(`${label} × ${copies}`, i)
+      }))
+      $('#splitGuide').textContent = 'Identical bins share a file, listed by first row and column from the front left. ' +
+        (parts.pins ? 'Print at 100%. Align the side teeth in part order on a flat surface. Press two pins into each seam from above, narrow end first. Support the floor when lifting.' : 'Rotated bins fit in one piece.')
+    }
+  } else if (vase) {
     const style = L.params.scoop ? 'lightweight' : 'vase'
     const label = allBtn.disabled ? 'Check printer size' : `Download ${style} ${stepped ? 'projects (ZIP)' : '3MF'}`
     allLabel.textContent = label
@@ -386,6 +411,14 @@ function renderBedFitNote(L) {
   const host = $('#bedFitNote')
   if (!host) return
   const fit = L.params.bedFit
+  if (L.params.split) {
+    const parts = current.parts
+    host.hidden = false
+    host.textContent = parts?.error || (!parts ? 'All bins fit. Reduce rows or columns to make larger bins.' :
+      parts.pins ? `Assembled view. Export includes ${parts.pins / 2} joint${parts.pins === 2 ? '' : 's'} and ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
+      'Rotate bins to fit without seams.')
+    return
+  }
   if (fit && !fit.ok) {
     host.hidden = false
     const bits = []
@@ -635,6 +668,8 @@ function syncInputs({ force = false } = {}) {
   setStepper('divX', p.divX, 0, p.maxDivX)
   setStepper('divY', p.divY, 0, p.maxDivY)
 
+  $('#splitBins').checked = p.split
+  $('#splitBins').disabled = p.lightweight
   $('#lightweight').checked = p.lightweight
   $('#vaseOptions').hidden = !p.lightweight
   $('#wallSettings').classList.toggle('vase', p.lightweight)
@@ -642,7 +677,7 @@ function syncInputs({ force = false } = {}) {
   $('#gridSettings').hidden = editing || !!state.table
   $('#customGrid').hidden = editing || !state.table
   $('#editGrid').textContent = ui.mode==='laser' ? 'Edit drawer layout' : 'Edit in Top view'
-  $('#fitHint').textContent = p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
+  $('#fitHint').textContent = p.split ? 'Keep grid size' : p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
   $('#dividerSettings').hidden = p.lightweight || editing || !!p.table
   $('#wallMethod').textContent = p.scoop
     ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
@@ -790,6 +825,7 @@ const SLICERS = {
 }
 
 function openInSlicer(slicer) {
+  if (current?.parts) return
   if (!pro) {
     openProModal()
     return
@@ -872,7 +908,26 @@ function downloadVase() {
   track('ev_drawer_vase')
 }
 
+function downloadPart() {
+  if (!pro) return openProModal()
+  const {parts,L,buffers,variantGeoms} = current
+  if (!parts?.files || L.params.tablePaused || ui.mode !== 'print') return
+  const {name,group,generate} = parts.files[$('#splitPart').selectedIndex]
+  const key = group.cell?.key
+  const stem = group.cell ? binFilename(L,key).slice(0,-4) : 'printfit'
+  try {
+    const bytes = generate ? geometryToStl(generate(variantGeoms)) : buffers.get(key)
+    downloadBlob(new Blob([bytes], {type:'model/stl'}), `${stem}-${name}-x${group.copies}.stl`)
+    track('ev_drawer_split')
+    showToast(`STL ready. Print ${group.copies} × ${name}.`)
+  } catch (e) {
+    console.error(e)
+    showToast('Could not build this section. Check bed size or try smaller bins.')
+  }
+}
+
 function downloadSingle() {
+  if (current?.parts) return downloadPart()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
@@ -886,6 +941,7 @@ function downloadSingle() {
 }
 
 function downloadAll() {
+  if (current?.parts) return downloadPart()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
@@ -1015,7 +1071,7 @@ function refreshBuyUI() {
 
 function syncSlicerDropdown() {
   const d = $('#slicerDropdown')
-  if (d) d.hidden = !pro || ui.mode === 'laser' || state.lightweight || !!current?.L.params.tablePaused
+  if (d) d.hidden = !pro || !!current?.parts || ui.mode === 'laser' || state.lightweight || !!current?.L.params.tablePaused
   closeSlicerMenu()
 }
 
@@ -1142,6 +1198,11 @@ function bindControls() {
   const bedSel = $('#bedPreset')
   if (bedSel) bedSel.addEventListener('change', onBedPresetChange)
 
+  $('#splitBins').addEventListener('change', e => {
+    state.split = e.target.checked
+    markCustom()
+    runUpdate(true)
+  })
   $('#lightweight').addEventListener('change', e => {
     state.lightweight = e.target.checked
     markCustom()
@@ -1175,6 +1236,7 @@ function bindControls() {
   $('#unlockPreview').addEventListener('click', openProModal)
   $('#clearPreview').addEventListener('click', () => {
     state.lightweight = false
+    state.split = false
     if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
     state.scoop = false
     state.rowHeights = null

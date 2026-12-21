@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-44BI2JKZ.js" as="script">
+  <link rel="preload" href="assets/app-C4SNNZ2K.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -195,6 +195,13 @@
               <span class="input-wrap"><input id="bedZ" type="number" inputmode="decimal" min="100" max="600" step="1" value="256" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
+          <label class="toggle-row" for="splitBins">
+            <span class="toggle-text">
+              <span class="toggle-title">Split oversized bins <span class="mini-lock">Pro</span></span>
+              <span class="toggle-sub">Join sections with press-fit pins along one axis. Turn off Lightweight to use.</span>
+            </span>
+            <input class="switch" id="splitBins" type="checkbox">
+          </label>
           <p class="field-note" id="bedFitNote" hidden></p>
         </div>
 
@@ -397,6 +404,12 @@
                 <span class="actions-hero-sub" id="laserSub">SVG files and assembly guide (ZIP)</span>
               </span>
             </button>
+            <div id="splitFiles" hidden>
+              <label class="field"><span class="field-label">STL to print</span>
+                <span class="input-wrap"><select id="splitPart"></select></span>
+              </label>
+              <p class="actions-note" id="splitGuide"></p>
+            </div>
             <button type="button" class="btn btn-primary btn-lg actions-hero" data-print id="btnDownloadAll" data-mode="zip">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l2.3-2.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4l2.3 2.3V4a1 1 0 0 1 1-1Zm-7 15a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v1.5A1.5 1.5 0 0 1 18.5 22h-13A1.5 1.5 0 0 1 4 20.5V19a1 1 0 0 1 1-1Z"/></svg>
               <span class="actions-hero-text">
@@ -530,6 +543,11 @@
             <p><a href="guides/best-3d-print-settings-drawer-organizers.html#warping">See PETG and ABS troubleshooting tips</a></p>
           </details>
           <details>
+            <summary>How do I print a bin longer than my printer bed?</summary>
+            <p>In Printer bed, turn on Split oversized bins, then reduce the grid to make a longer bin. One side must fit the shorter edge of your printer bed. Use solid walls without dividers or scoops on split bins.</p>
+            <p>With Pro, select each section and the pin STL in turn and print the quantities shown at 100% scale. The preview shows the assembled bin. Align the teeth on a flat surface and press one pin into each side of each joint. The floor has a straight seam. Support it from below when moving a loaded bin.</p>
+          </details>
+          <details>
             <summary>How do I slice a lightweight bin with or without a finger scoop?</summary>
             <p>Open the 3MF as a project in Bambu Studio. Confirm the printer, nozzle, plate and filament profiles. Check the sliced preview for a 0.047&nbsp;in floor, a single wall and an open top.</p>
             <p><strong>With a finger scoop</strong> the project uses a thin shell and prints one layer at a time, leaving the notch open. Keep Spiral vase off and the Arachne wall generator on.</p>
@@ -542,7 +560,7 @@
           </details>
           <details>
             <summary>Is DrawerFit free? Can I sell the organizers I print?</summary>
-            <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or export lightweight bins, stepped rows or finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
+            <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or export split bins, lightweight bins, stepped rows or finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
           </details>
           <details>
             <summary>Does DrawerFit work with Gridfinity or IKEA Skådis?</summary>
@@ -610,7 +628,7 @@
         <ul class="pro-features">
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
+            <span><strong>Split oversized bins</strong> into sections with press-fit pins. <strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
           </li>
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
@@ -649,7 +667,7 @@
       <div id="proActive" hidden>
         <span class="modal-badge is-active">Pro active</span>
         <h2 class="modal-title" id="proTitleActive">This browser is unlocked.</h2>
-        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with stepped rows and finger scoops.</p>
+        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with split bins, stepped rows and finger scoops.</p>
         <div class="pro-active-card">
           <span class="feat-check" aria-hidden="true">✓</span>
           <div>
@@ -667,6 +685,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-44BI2JKZ.js"></script>
+  <script type="module" src="assets/app-C4SNNZ2K.js"></script>
 </body>
 </html>

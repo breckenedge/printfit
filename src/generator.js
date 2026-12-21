@@ -70,6 +70,7 @@ export const VASE_PROFILES = [
 ]
 
 export const DEFAULTS = {
+  split: false,
   lightweight: false,
   nozzle: 0.4,
   drawerW: 508,
@@ -162,6 +163,7 @@ export function normalizeParams(raw = {}) {
   const profile = VASE_PROFILES.find(v => v.nozzle === raw.nozzle) || VASE_PROFILES[0]
   p.nozzle = profile.nozzle
   p.lightweight = printing && raw.lightweight === true
+  p.split = printing && !p.lightweight && raw.split === true
   if (p.lightweight) {
     p.wall = profile.width
     p.floor = round1(profile.layer * profile.layers)
@@ -193,7 +195,7 @@ export function normalizeParams(raw = {}) {
   const size = (span, count) => Math.floor(((span - (count - 1) * p.gap) / count) * 10 + 1e-9) / 10
   const minimum = (span, bed, max) => {
     let count = 1
-    while (printing && count < max && size(span, count) > bed) count++
+    while (printing && !p.split && count < max && size(span, count) > bed) count++
     return count
   }
   p.minCols = minimum(usableW, p.bedX, maxCols)
