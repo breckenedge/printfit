@@ -171,7 +171,7 @@ try {
   }
   assert(!await visible('#btnDownloadAll'))
   assert(!await visible('#btnDownloadOne'))
-  assert.deepEqual(await page.evaluate(() => window.__printfit.current.L.variantHeights), [50.8, 99.6])
+  assert.deepEqual(await page.evaluate(() => window.__printfit.current.L.variantHeights), [50.8, 101.6])
   await input('[data-rh="0"]', 42)
   await page.waitForFunction(() => location.search.includes('rh=42'))
   await page.reload()

@@ -5,18 +5,18 @@ import { computeLayout, buildLayoutGeometries, geometryToStl, geometryStats } fr
 mkdirSync('samples', { recursive: true })
 const jobs = [
   {
-    file: 'samples/desk-drawer-bin-168x215x74mm.stl',
+    file: 'samples/desk-drawer-bin-168x215x76mm.stl',
     params: { drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1 },
     row: 0, col: 0,
   },
   {
     file: 'samples/kitchen-bin-stepped-front-189x240x51mm.stl',
-    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 99.6] },
+    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
     row: 0, col: 0,
   },
   {
-    file: 'samples/kitchen-bin-stepped-back-189x240x100mm.stl',
-    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 99.6] },
+    file: 'samples/kitchen-bin-stepped-back-189x240x102mm.stl',
+    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
     row: 1, col: 0,
   },
 ]

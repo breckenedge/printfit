@@ -76,7 +76,7 @@ export const DEFAULTS = {
   drawerW: 508,
   drawerD: 431.8,
   drawerH: 76.2,
-  clearance: 2,
+  clearance: 0,
   margin: 0,
   gap: 1.5,
   cols: 3,
@@ -127,7 +127,7 @@ export const PRESETS = [
     name: 'Stepped rows',
     hint: 'Pro: low front row',
     pro: true,
-    values: { drawerW: 609.6, drawerD: 431.8, drawerH: 101.6, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50.8, 99.6] },
+    values: { drawerW: 609.6, drawerD: 431.8, drawerH: 101.6, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
   },
 ]
 

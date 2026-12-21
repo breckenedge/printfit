@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-VJPB5EAP.js" as="script">
+  <link rel="preload" href="assets/app-DPFC6VLD.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -313,14 +313,14 @@
           <div class="grid-2 fine-grid">
             <label class="field">
               <span class="field-label">Top clearance</span>
-              <span class="input-wrap"><input id="clearance" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="2" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="clearance" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="0" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Outer margin</span>
               <span class="input-wrap"><input id="margin" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="0" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
-          <p class="field-note">Top clearance keeps bins just under the drawer's top edge. Outer margin leaves space around the whole grid (for rails or rounded corners).</p>
+          <p class="field-note">Top clearance defaults to zero. Increase it to leave room above the bins. Outer margin leaves space around the whole grid (for rails or rounded corners).</p>
         </details>
 
         <a class="mobile-jump" href="#canvasWrap">Back to preview and downloads ↑</a>
@@ -447,7 +447,7 @@
         </div>
         <p class="tip" data-print id="printTip">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
-          <span>Print one bin first to check the fit. <a class="tip-link" href="#curling">Keep corners flat</a> · <a class="tip-link" href="samples/desk-drawer-bin-168x215x74mm.stl" download>Try a sample STL</a> · <a class="tip-link" href="guides/drawer-organizer-ideas.html#custom">Custom layout examples</a></span>
+          <span>Print one bin first to check the fit. <a class="tip-link" href="#curling">Keep corners flat</a> · <a class="tip-link" href="samples/desk-drawer-bin-168x215x76mm.stl" download>Try a sample STL</a> · <a class="tip-link" href="guides/drawer-organizer-ideas.html#custom">Custom layout examples</a></span>
         </p>
       </section>
     </section>
@@ -522,7 +522,7 @@
           </details>
           <details>
             <summary>What gap and clearance should I use between bins?</summary>
-            <p>The defaults — a 0.059&nbsp;in gap between bins and 0.079&nbsp;in of top clearance — work well on most well-tuned printers. If your printer runs tight, try a 0.039&nbsp;in gap; if parts come out rough, try 0.079–0.098&nbsp;in. Always print one bin first: it takes a fraction of the filament and tells you exactly how your printer handles the fit.</p>
+            <p>The default gap between bins is 0.059&nbsp;in. Top clearance starts at zero. Increase it under Fine tuning if you need space above the bins. If your printer runs tight, try a 0.039&nbsp;in gap; if parts come out rough, try 0.079–0.098&nbsp;in. Always print one bin first: it takes a fraction of the filament and tells you exactly how your printer handles the fit.</p>
           </details>
           <details>
             <summary>What 3D printer settings should I use for drawer organizers?</summary>
@@ -679,6 +679,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-VJPB5EAP.js"></script>
+  <script type="module" src="assets/app-DPFC6VLD.js"></script>
 </body>
 </html>
