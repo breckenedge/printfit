@@ -4,22 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Why not Gridfinity? | PrintFit</title>
-  <meta name="description" content="I like Gridfinity. But two 5-inch tools in a 14-inch drawer explain why I used AI to build a custom bin generator instead.">
+  <meta name="description" content="Why I used AI to build DrawerFit, and what I get back when I skip the grid in a 14-inch drawer.">
   <link rel="canonical" href="https://printfit.app/guides/why-not-gridfinity.html">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Why not Gridfinity?">
-  <meta property="og:description" content="I like Gridfinity. But two 5-inch tools in a 14-inch drawer explain why I used AI to build a custom bin generator instead.">
+  <meta property="og:description" content="Why I used AI to build DrawerFit, and what I get back when I skip the grid in a 14-inch drawer.">
   <meta property="og:url" content="https://printfit.app/guides/why-not-gridfinity.html">
   <meta property="og:image" content="https://printfit.app/og.png">
   <link rel="stylesheet" href="../assets/styles.css">
   <link rel="stylesheet" href="../assets/guides.css">
-  <style>
-    .bin-row { display:grid; background:#101827; padding:2px; gap:2px; border-radius:8px; margin:6px 0 14px }
-    .bin-row span { border-radius:5px; padding:16px 0; font-size:14px; font-weight:700; color:#101827 }
-  </style>
   <script type="application/ld+json">
-    {"@context":"https://schema.org","@type":"BlogPosting","headline":"Why not Gridfinity?","datePublished":"2026-12-21","author":{"@type":"Organization","name":"PrintFit"},"url":"https://printfit.app/guides/why-not-gridfinity.html","description":"I like Gridfinity. But two 5-inch tools in a 14-inch drawer explain why I used AI to build a custom bin generator instead."}
+    {"@context":"https://schema.org","@type":"BlogPosting","headline":"Why not Gridfinity?","datePublished":"2026-12-21","author":{"@type":"Organization","name":"PrintFit"},"url":"https://printfit.app/guides/why-not-gridfinity.html","description":"Why I used AI to build DrawerFit, and what I get back when I skip the grid in a 14-inch drawer."}
   </script>
 </head>
 <body>
@@ -47,45 +43,29 @@
 
     <p class="article-kicker">From the maker of PrintFit &middot; December 21, 2026</p>
     <h1>Why not Gridfinity?</h1>
-    <p class="article-lede">I like Gridfinity. I just don't need my silverware drawer to be modular.</p>
+    <p class="article-lede">I like Gridfinity. What changed for me is how much work it takes to make something that fits my drawer.</p>
 
-    <div class="article-body">
-      <p>If I print a bin for screws and you design a holder for drill bits, we can put them on the same baseplate without ever talking to each other. That's a pretty great trick. For a workbench where bins move around all day, I'd still use it.</p>
-      <p>For a drawer I'm going to organize once and leave alone for years, I'm giving up space for the ability to move bins around. And sometimes I'm giving up a whole bin.</p>
+      <div class="article-body">
 
-      <h2>The inch I need is in the wrong place</h2>
-      <p>Say I've got a 14-inch-wide drawer and two tools that are each 5 inches wide. I want them side by side, each in its own lift-out bin, with a little bin for bits next to them.</p>
-      <p>The <a href="https://www.gridfinitylayouttool.com/docs/baseplates/basics">standard Gridfinity grid</a> is 42 mm. Three squares come to 126 mm. A 5-inch tool is 127 mm. I'm already a millimeter short and I haven't even put walls on the bin yet.</p>
-      <p>So I go up to four squares. Do that twice and I've used all eight whole columns that fit across the drawer. There's plenty of room for the bits. It's just scattered between the two oversized bins and a skinny strip along the edge.</p>
+      <p>Drawing a full set of fitted bins by hand is slow, and resizing one compartment usually forces me to rework its neighbors. Gridfinity saved me that work. The <a href="https://www.gridfinitylayouttool.com/docs/baseplates/basics">42 mm grid</a> and matching baseplate make bins interchangeable. Anyone can download a holder for a caliper or driver set, drop it next to a generic parts box, and carry either one onto a matching grid at the workbench. When bins move across surfaces or come from other makers, that shared standard is worth a lot.</p>
 
-      <figure class="figure">
-        <strong>14-inch drawer &middot; whole grid units</strong>
-        <div class="bin-row" style="grid-template-columns:168fr 168fr 19.6fr"><span style="background:#ffe2c5">4 units</span><span style="background:#ffe2c5">4 units</span><span style="background:#e4e6eb"></span></div>
-        <strong>Same drawer &middot; fitted layout</strong>
-        <div class="bin-row" style="grid-template-columns:5.5fr 5.5fr 3fr"><span style="background:#ffe2c5">Tool A</span><span style="background:#ffe2c5">Tool B</span><span style="background:#c5eee0">Bits</span></div>
-        <figcaption>Top view of one row. Gray marks the leftover strip. Give the bits 3 inches and split the remaining 11 inches evenly between the tools. These are layout widths before walls and gaps.</figcaption>
-      </figure>
+      <h2>The cost of a universal grid</h2>
 
-      <p>Sure, I could print a single wide tray with dividers, but then I can't pick up just the bits. I could use half units or make a custom edge bin. At that point I'm designing around this particular drawer anyway. Why am I starting with the grid?</p>
-      <p>And if the drawer itself holds the bins in place, I can skip printing a baseplate. That's one less thing to spend filament and printer time on, especially in a wide drawer where I'd have to print the plate in pieces.</p>
+      <p>Inside a drawer where bins stay put, I pay for that flexibility in space and print time. A 14-inch drawer is 355.6 mm wide. Eight 42 mm columns take 336 mm, leaving nearly 20 mm of dead space along the side. I can pad the baseplate or print spacers to keep it from sliding. Either way, I want that space inside my bins.</p>
 
-      <h2>What AI changed for me</h2>
-      <p>I've always been able to draw a rectangle in CAD. What I didn't want to do was redraw half a drawer because I forgot to leave enough room to get my fingers around a tool.</p>
-      <p>With AI helping me write the code, it was worth building <a href="../">DrawerFit</a>. Now I can give the bits another inch, let the other bins take up the remaining space and download a new set of STLs. You don't have to prompt an AI to get a box. I used it to build the tool that does the math.</p>
-      <p>That distinction mattered when I wanted a bin bigger than my printer. I could get the software to split it into pieces, but the first joint could slide apart sideways. The pins were loose. I printed a small section, ditched the barbed tips and had the code search through different joint shapes. The last test took some effort to press together. I don't think those pins are ever coming back out.</p>
-      <p>That's the part I like. I can spend time getting one joint right and then use it on a bin of a completely different size tomorrow.</p>
+      <p>Then there's the baseplate itself. On my printer a plate that wide takes multiple pieces. That's filament and print time just to hold the bins still. In a shallow drawer, the feet that seat in the plate also eat into the depth I can use.</p>
 
-      <h2>Would I rip out a drawer full of Gridfinity bins?</h2>
-      <p>Nope. And if you routinely carry bins from a drawer to a matching grid on your bench, you've got a good reason to keep printing them.</p>
-      <p>For my silverware drawer, I want the forks where I left them. I'd rather have the extra bin.</p>
+      <p>Take a layout I made for a 14-inch drawer. I wanted one big open tray and two smaller bins sharing one end. If I want another half inch in those smaller bins, I'm happy to take it out of the big tray. On a whole-unit grid, the next move is over an inch and a half. I can get closer with half units or custom parts, but now I'm doing the custom work I wanted to avoid.</p>
 
-      <div class="cta-card">
-        <div>
-          <h2>Try it with your drawer</h2>
-          <p>Enter the inside dimensions and adjust the bins in Top view. Standard STL exports are free. Splitting oversized bins is a Pro feature.</p>
-        </div>
-        <a class="btn btn-primary btn-lg" href="../?mode=print&amp;w=355.6&amp;d=203.2&amp;h=50.8&amp;c=3&amp;r=1&amp;table=%7B%22x%22%3A%5B139.7%2C139.7%2C76.2%5D%2C%22y%22%3A%5B203.2%5D%2C%22boxes%22%3A%5B%5B0%2C0%2C1%2C1%2C0%2C0%5D%2C%5B1%2C0%2C1%2C1%2C0%2C0%5D%2C%5B2%2C0%2C1%2C1%2C0%2C0%5D%5D%7D">Try this layout</a>
-      </div>
+      <h2>What changed with AI</h2>
+
+      <p>I could have written a parametric bin generator years ago. Try justifying that project to yourself when all you need is three boxes. With AI helping me write the code, building DrawerFit finally made sense. When you enter dimensions, it's just code doing the math in your browser.</p>
+
+      <p>I enter the drawer dimensions, merge spaces into a large tray, resize individual bins to the millimeter, and export the STLs.</p>
+
+      <p>If I carried bins between a drawer and a benchtop grid, or relied on community tool holders, I would still print Gridfinity. For this drawer, I want my half inch.</p>
+
+      <p><a href="../?mode=print&amp;printer=p2s&amp;w=355.6&amp;d=450.85&amp;h=50.8&amp;c=4&amp;r=5&amp;cr=10&amp;split=1&amp;table=%7B%22x%22%3A%5B87.7%2C87.7%2C87.7%2C87.7%5D%2C%22y%22%3A%5B88.9%2C88.9%2C88.9%2C88.9%2C88.9%5D%2C%22boxes%22%3A%5B%5B0%2C4%2C2%2C1%2C0%2C0%5D%2C%5B2%2C4%2C2%2C1%2C0%2C0%5D%2C%5B0%2C0%2C4%2C4%2C0%2C0%5D%5D%7D">Open my three-bin layout in DrawerFit</a>. The preview shows how the large tray splits to fit my printer. Exporting split parts requires Pro.</p>
 
       <nav class="guide-nav" aria-label="More guides">
         <a class="guide-card" href="./drawer-organizer-tolerance-guide.html"><span class="kicker">Guide</span><strong>Tolerances: gap, clearance &amp; fit</strong><span class="desc">Which numbers to tweak if a bin is too tight or too loose.</span></a>
