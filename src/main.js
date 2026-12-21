@@ -326,7 +326,6 @@ function renderStats(L, stats) {
   const vase = L.params.lightweight
   const preview = previewOnly(L.params)
   const parts = current.parts
-  $('#splitFiles').hidden = !parts || !!parts.error || preview
   $('#vaseGuide').hidden = !vase
   $('#printTip').hidden = laser || vase
   syncSlicerDropdown()
@@ -364,17 +363,9 @@ function renderStats(L, stats) {
   if (parts) {
     allBtn.disabled = !!parts.error
     allBtn.dataset.mode = 'parts'
-    allLabel.textContent = parts.error ? 'Check split settings' : 'Download selected STL'
+    allLabel.textContent = parts.error ? 'Check split settings' : 'Download all parts (ZIP)'
     allBtn.setAttribute('aria-label', allLabel.textContent)
-    allSub.textContent = parts.error || 'Print each file in the quantity shown'
-    if (!preview && !parts.error) {
-      $('#splitPart').replaceChildren(...parts.files.map(({group:{cell,copies},name},i) => {
-        const label = cell ? `R${cell.row+1} C${cell.col+1} · ${name.replaceAll('-', ' ')}` : 'Press-fit pin'
-        return new Option(`${label} × ${copies}`, i)
-      }))
-      $('#splitGuide').textContent = 'Identical bins share a file, listed by first row and column from the front left. ' +
-        (parts.pins ? 'Print at 100%. Align the side teeth in part order on a flat surface. Press two pins into each seam from above, narrow end first. Support the floor when lifting.' : 'Rotated bins fit in one piece.')
-    }
+    allSub.textContent = parts.error || (parts.pins ? 'All sections, pins and print guide' : 'All bins and print guide')
   } else if (vase) {
     const style = L.params.scoop ? 'lightweight' : 'vase'
     const label = allBtn.disabled ? 'Check printer size' : `Download ${style} ${stepped ? 'projects (ZIP)' : '3MF'}`
@@ -908,18 +899,35 @@ function downloadVase() {
   track('ev_drawer_vase')
 }
 
-function downloadPart() {
+function downloadPartsZip() {
   if (!pro) return openProModal()
   const {parts,L,buffers,variantGeoms} = current
   if (!parts?.files || L.params.tablePaused || ui.mode !== 'print') return
-  const {name,group,generate} = parts.files[$('#splitPart').selectedIndex]
-  const key = group.cell?.key
-  const stem = group.cell ? binFilename(L,key).slice(0,-4) : 'printfit'
   try {
-    const bytes = generate ? geometryToStl(generate(variantGeoms)) : buffers.get(key)
-    downloadBlob(new Blob([bytes], {type:'model/stl'}), `${stem}-${name}-x${group.copies}.stl`)
+    const files = {}
+    const guide = [
+      'DrawerFit print guide', '',
+      'Print at 100% scale. Identical bins share files. The x number is the total copies to print.',
+      'Rows run front to back and columns run left to right.', ''
+    ]
+    for (const {name,group,generate} of parts.files) {
+      const {cell,copies} = group
+      const key = cell?.key
+      const stem = cell ? binFilename(L,key).slice(0,-4) : 'printfit'
+      const filename = `${stem}-${name}-x${copies}.stl`
+      const bytes = generate ? geometryToStl(generate(variantGeoms)) : buffers.get(key)
+      if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
+      files[filename] = new Uint8Array(bytes)
+      const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : 'Two pins per joint'
+      guide.push(`Print ${copies} x ${filename}  (${positions})`)
+    }
+    if (parts.pins) guide.push('', 'Align the side teeth in part order on a flat surface.',
+      'Press two pins into each seam from above, narrow end first. Support the floor when lifting.')
+    files['README.txt'] = strToU8(guide.join('\n'))
+    const zip = zipSync(files, {level:3})
+    downloadBlob(new Blob([zip], {type:'application/zip'}), `printfit-drawerfit-parts-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm.zip`)
     track('ev_drawer_split')
-    showToast(`STL ready. Print ${group.copies} × ${name}.`)
+    showToast(`ZIP downloaded with ${parts.files.length} STL files and a print guide.`)
   } catch (e) {
     console.error(e)
     showToast('Could not build this section. Check bed size or try smaller bins.')
@@ -927,7 +935,7 @@ function downloadPart() {
 }
 
 function downloadSingle() {
-  if (current?.parts) return downloadPart()
+  if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current
@@ -941,7 +949,7 @@ function downloadSingle() {
 }
 
 function downloadAll() {
-  if (current?.parts) return downloadPart()
+  if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openProModal()
   const { L, buffers } = current

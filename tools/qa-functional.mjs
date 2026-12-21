@@ -261,6 +261,26 @@ console.log('\n1. Fresh load + live inputs')
   check('standard mode restores dividers and scoop', await page.evaluate(() =>
     window.__printfit.current.L.params.divX === 2 && window.__printfit.current.L.params.scoop))
   check('no horizontal overflow on desktop', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)))
+
+  for (const [w,extra,expected] of [
+    [406.4,'',['part-1-of-2-x1','part-2-of-2-x1','pin-x2']],
+    [754,'&r=2',['part-1-of-3-x2','part-2-of-3-x2','part-3-of-3-x2','pin-x8']],
+    [450,'&table='+encodeURIComponent(JSON.stringify({x:[1,1,1],y:[1],boxes:[[0,0,2,1,0,0]]})),
+      ['part-1-of-2-x1','part-2-of-2-x1','whole-x1','pin-x2']],
+  ]) {
+    await page.goto(BASE + `?w=${w}&d=101.6&h=50.8&c=1&bx=256&by=256&split=1` + (extra || '&r=1'))
+    await page.waitForSelector('#btnDownloadAll[data-mode="parts"]')
+    await page.click('#btnDownloadAll')
+    const file = await waitDownload('drawerfit-parts-'+w)
+    check('one ZIP for split layout ' + w, !!file)
+    if (!file) continue
+    const zip = unzipSync(new Uint8Array(readFileSync(join(DL,file))))
+    const guide = strFromU8(zip['README.txt'])
+    const names = Object.keys(zip).filter(n=>n.endsWith('.stl'))
+    check('all sections and quantities match the guide ' + w,
+      names.length === expected.length && expected.every(suffix=>names.some(n=>n.endsWith(suffix+'.stl') && guide.includes(n))) &&
+      names.every(n=>zip[n].length > 84 && zip[n].length === 84 + 50 * new DataView(zip[n].buffer,zip[n].byteOffset).getUint32(80,true)), names.join(', '))
+  }
 }
 
 console.log('\n7. Shared Pro URL on a fresh browser (license absent)')
