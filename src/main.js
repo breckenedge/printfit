@@ -284,7 +284,7 @@ function runUpdate(refit) {
   else if (ui.mode === 'laser') {
     renderLaserPreview()
   } else if (viewer) {
-    viewer.setLayout(L, buffers, { refit: false })
+    viewer.setLayout(L, buffers, { refit: false, seams: current.parts?.seams })
     if (refit) viewer.fitView(ui.view)
   }
   renderStats(L, stats)
@@ -338,7 +338,8 @@ function renderStats(L, stats) {
   $('#fileActions').hidden = preview || paused
   $('#previewActions').hidden = !preview || paused
   $('#btnDownloadOne').hidden = paused || preview || !!parts || laser || vase || L.count === 1
-  $('.preview-badge').lastChild.textContent = preview ? ' Pro preview' : ' Live preview'
+  $('.preview-badge').lastChild.textContent = ui.view === 'iso' && parts?.seams?.size
+    ? ' Split seams' : preview ? ' Pro preview' : ' Live preview'
   if (preview) {
     const options = [current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
@@ -1448,7 +1449,7 @@ async function loadViewer() {
     if (v.available) {
       viewer = v
       if (ui.view === 'iso') {
-        v.setLayout(current.L, current.buffers, { refit: false })
+        v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
         v.fitView(ui.view)
       }
       return

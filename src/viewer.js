@@ -27,9 +27,44 @@ import {
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 const BIN_COLOR = 0xff7a1f
 const BIN_COLOR_ALT = 0xff8f3f
+
+// Trace each cut in bin coordinates. Keep the lines on the visible surfaces
+// so the walls occlude the floor normally when the camera orbits.
+function traceSeam(points, cell, {floor,wall}, {axis,offset,reach}) {
+  const across = axis === 'x'
+  const outer = (across ? cell.binD : cell.binW)/2
+  const inner = outer-wall
+  const eps = 0.04
+  function point(t,z,delta=0) {
+    const u = offset+delta
+    return [cell.x+(across?u:t), cell.y+(across?t:u), z]
+  }
+  function path(...vertices) {
+    for (let i=1;i<vertices.length;i++) points.push(...vertices[i-1],...vertices[i])
+  }
+  // An odd number of dashes keeps a mark at the middle of short spans.
+  for (const [span,z] of [[inner,floor+eps],[outer,-eps]]) {
+    const count = 2*Math.round(span/16)+1
+    const step = 2*span/(count-0.32)
+    for (let i=0;i<count;i++)
+      path(point(i*step-span,z),point((i+0.68)*step-span,z))
+  }
+  for (const side of [-1,1]) {
+    const a = side*(inner-eps), b = side*(outer+eps)
+    path(point(a,cell.height+eps),point(b,cell.height+eps))
+    const base = floor+2
+    for (const t of [a,b]) {
+      path(point(t,t===a?floor:0),point(t,base),point(t,base+reach,reach),
+        point(t,base+2*reach),point(t,cell.height))
+    }
+  }
+}
 
 export class Viewer {
   constructor(canvas) {
@@ -201,7 +236,7 @@ export class Viewer {
     }
 
     const heights = [...geometries.keys()].sort((a, b) => a - b)
-    let i = 0
+    const seamPoints = []
     for (const cell of layout.cells) {
       const geo = geometries.get(cell.key)
       if (!geo) continue
@@ -211,7 +246,14 @@ export class Viewer {
       mesh.castShadow = true
       mesh.receiveShadow = true
       this.binsGroup.add(mesh)
-      i++
+      for (const cut of opts.seams?.get(cell.key) || []) traceSeam(seamPoints,cell,p,cut)
+    }
+    if (seamPoints.length) {
+      const lines = new LineSegments2(new LineSegmentsGeometry().setPositions(seamPoints),
+        new LineMaterial({color:0x102942, linewidth:2.4, toneMapped:false,
+          polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2}))
+      lines.name = 'split-seams'
+      this.helpersGroup.add(lines)
     }
 
     const hw = p.drawerW / 2
@@ -326,11 +368,15 @@ export class Viewer {
     const vFov = MathUtils.degToRad(this.camera.fov)
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * this.camera.aspect)
     const fov = Math.min(vFov, hFov)
-    const dist = (radius / Math.sin(fov / 2)) * 0.94
+    const showSeams = !!this.helpersGroup.getObjectByName('split-seams')
+    const dist = (radius / Math.sin(fov / 2)) * (showSeams ? 1.04 : 0.94)
 
     let dir
     if (mode === 'top') {
       dir = new Vector3(0.0001, 1, 0.0001).normalize()
+    } else if (showSeams) {
+      // Raise the initial view so the front wall doesn't hide the floor cuts.
+      dir = new Vector3(0.85, 1.25, 1).normalize()
     } else {
       // Lower elevation + azimuth biased to the width (X) axis. The old
       // (0.72, 0.68, 1.0) foreshortened the drawer depth so a 520x420 landscape

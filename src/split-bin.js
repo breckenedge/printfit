@@ -72,7 +72,7 @@ export function quarterBin(options, bed, index, center = true) {
   const {width,depth,height} = options
   const gap = seamGap(0.25)
   function cut(bin, length, span, first, edge) {
-    const seam = -toothReach(options)/2
+    const seam = cornerCut(options)
     const a = first ? -length/2-1 : seam+gap
     const b = first ? seam : length/2+1
     const mask = jscad.primitives.cuboid({size:[b-a,span+2,height+2],center:[(a+b)/2,0,height/2]})
@@ -87,6 +87,9 @@ export function quarterBin(options, bed, index, center = true) {
     throw Error('Quarter failed build volume or mesh check.')
   return center ? translate(lo.map((v,k) => k===2 ? -v : -(v+hi[k])/2), part) : part
 }
+
+const cornerCut = options => -toothReach(options)/2
+const stripCut = (length,pitch,i) => -length/2 + i*pitch
 
 function dimensions(options, bed, play) {
   const { width, depth, height, floor, wall, cornerRadius, lightweight, divX, divY, scoop } = options
@@ -111,6 +114,7 @@ export function planParts(layout) {
   const p = layout.params
   const bed = {x:p.bedX,y:p.bedY,z:p.bedZ}
   const groups = new Map()
+  const seams = new Map()
   const files = []
   let pins = 0
   for (const c of layout.cells) {
@@ -138,12 +142,17 @@ export function planParts(layout) {
             Math.min(width,depth)-reach < 2*Math.max(20,options.cornerRadius+9))
           throw Error('Four corners will not fit this bed. Add a row or column.')
         group.joints = 2
+        seams.set(c.key, ['x','y'].map(axis=>({axis,offset:cornerCut(options),reach})))
         const corners = ['front-left','front-right','back-left','back-right']
         corners.forEach((name,i)=>files.push({group,name,generate:()=>quarterBin(options,bed,i)}))
         continue
       }
-      group.count = dimensions(options,bed,0.25).count
+      const {length,pitch,count} = dimensions(options,bed,0.25)
+      group.count = count
       group.joints = group.count-1
+      seams.set(c.key, Array.from({length:group.joints},(_,i)=>({
+        axis:width>=depth?'x':'y',offset:stripCut(length,pitch,i+1),reach:toothReach(options)
+      })))
       for(let i=0;i<group.count;i++) {
         files.push({group,name:'part-'+(i+1)+'-of-'+group.count,
           generate:()=>splitBin(options,bed,0.25,bestProfile,i)[0]})
@@ -152,7 +161,7 @@ export function planParts(layout) {
   }
   for(const g of groups.values()) if(g.joints) pins+=2*g.joints*g.copies
   if(pins) files.push({name:'pin', group:{copies:pins}, generate:()=>rimKey()})
-  return {files,pins,corners:files.some(f=>f.name==='front-left')}
+  return {files,pins,seams,corners:files.some(f=>f.name==='front-left')}
 }
 
 export function splitBin(options, bed, play = 0.25, profile = bestProfile, index) {
@@ -161,8 +170,8 @@ export function splitBin(options, bed, play = 0.25, profile = bestProfile, index
   const bin = buildBinGeometry({ ...options, width: length, depth: span })
   return Array.from({length: index == null ? count : 1}, (_, j) => {
     const i = index ?? j
-    const a = -length / 2 + i * pitch
-    const b = a + pitch
+    const a = stripCut(length,pitch,i)
+    const b = stripCut(length,pitch,i+1)
     const end = (x) => [[x,-span/2-2],[x,span/2+2]]
     const left = i ? end(a+play) : end(a-2)
     const right = i === count-1 ? end(length/2+2) : end(b)

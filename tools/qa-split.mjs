@@ -13,6 +13,13 @@ assert.throws(()=>plan({drawerW:510,drawerD:300}),/Four corners/)
 const opts={...computeLayout(raw).params,width:355.3,depth:360.1,height:50.8}
 const quarters=[0,1,2,3].map(i=>quarterBin(opts,{x:256,y:256,z:256},i,false))
 const seam=-toothReach(opts)/2
+const cuts=plan({drawerW:355.3,drawerD:360.1}).seams
+assert.deepEqual([...cuts.values()][0].map(c=>[c.axis,c.offset]),[['x',seam],['y',seam]])
+for (const axis of ['x','y']) {
+  const strips=plan(axis==='x'?{drawerW:754}:{drawerW:100,drawerD:754})
+  assert.deepEqual([...strips.seams.values()][0].map(c=>[c.axis,c.offset]),[[axis,-128],[axis,121]])
+}
+assert.equal(plan({drawerW:230,bedX:180}).seams.size,0)
 const {translate,rotateZ}=jscad.transforms
 const solids=[...quarters]
 for(const sign of [-1,1]) {

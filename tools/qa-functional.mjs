@@ -284,8 +284,15 @@ console.log('\n1. Fresh load + live inputs')
       names.every(n=>zip[n].length > 84 && zip[n].length === 84 + 50 * new DataView(zip[n].buffer,zip[n].byteOffset).getUint32(80,true)), names.join(', '))
     if (w === 355.6) {
       check('automatic split switch on', await page.$eval('#splitBins', e=>e.checked))
+      await page.waitForFunction(()=>window.__printfit.viewer?.helpersGroup?.getObjectByName('split-seams'))
+      check('only merged bin has seam guides', await page.evaluate(()=>{
+        const {L,parts}=window.__printfit.current
+        return L.cells.map(c=>parts.seams.get(c.key)?.length || 0).join(',') === '2,0,0'
+      }))
       await page.click('#splitBins')
       await page.waitForFunction(()=>location.search.includes('split=0'))
+      check('seam guides removed when disabled', await page.evaluate(()=>
+        !window.__printfit.viewer.helpersGroup.getObjectByName('split-seams')))
       await page.reload()
       check('explicit opt-out persists', await page.$eval('#splitBins', e=>!e.checked))
     }
