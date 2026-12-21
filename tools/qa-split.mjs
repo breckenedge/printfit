@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import jscad from '@jscad/modeling'
 import { computeLayout, buildLayoutGeometries, buildMesh, geometryToStl } from '../src/generator.js'
-import { planParts, keyClearance } from '../src/split-bin.js'
+import { planParts, keyClearance, quarterBin, rimKey, toothReach } from '../src/split-bin.js'
 
 const raw = {drawerW:406.4,drawerD:101.6,drawerH:50.8,cols:1,rows:1,bedX:256,bedY:256,split:true}
 const plan = options => planParts(computeLayout({...raw,...options}))
@@ -9,12 +9,24 @@ assert.equal(computeLayout({...raw,split:false}).params.cols,2)
 assert.equal(computeLayout({...raw,lightweight:true}).params.split,false)
 assert.equal(computeLayout({...raw,mode:'laser'}).params.split,false)
 assert(Math.abs(keyClearance(0.25)-0.03)<1e-8)
-assert.throws(()=>plan({drawerD:300}),/shorter/)
+assert.throws(()=>plan({drawerW:510,drawerD:300}),/Four corners/)
+const opts={...computeLayout(raw).params,width:355.3,depth:360.1,height:50.8}
+const quarters=[0,1,2,3].map(i=>quarterBin(opts,{x:256,y:256,z:256},i,false))
+const seam=-toothReach(opts)/2
+const {translate,rotateZ}=jscad.transforms
+const solids=[...quarters]
+for(const sign of [-1,1]) {
+  solids.push(translate([seam,sign*(opts.depth/2-opts.wall-3.5),opts.height-14],rimKey()))
+  solids.push(translate([sign*(opts.width/2-opts.wall-3.5),seam,opts.height-14],rotateZ(Math.PI/2,rimKey())))
+}
+for(const [i,a] of solids.entries()) for(const b of solids.slice(i+1))
+  assert(Math.abs(jscad.measurements.measureVolume(jscad.booleans.intersect(a,b)))<0.001)
 assert.throws(()=>plan({divX:1}),/dividers/)
 assert.throws(()=>plan({drawerH:300,bedZ:200}),/height/)
 assert.throws(()=>plan({drawerH:25}),/31 mm/)
 for (const [settings,count,pins] of [
   [{},3,2],
+  [{drawerW:355.3,drawerD:360.1},5,4],
   [{drawerW:754},4,4],
   [{drawerW:100,drawerD:508,bedX:180},4,4],
   [{drawerW:230,bedX:180},1,0],

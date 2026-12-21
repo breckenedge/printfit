@@ -70,7 +70,7 @@ export const VASE_PROFILES = [
 ]
 
 export const DEFAULTS = {
-  split: false,
+  split: null, // Automatic for oversized Pro custom layouts unless explicitly disabled.
   lightweight: false,
   nozzle: 0.4,
   drawerW: 508,

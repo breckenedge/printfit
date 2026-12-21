@@ -51,7 +51,7 @@ function socket(male, play, profile) {
   return subtract(block,pocket)
 }
 
-function wallJoint(part, bin, x, male, {height,wall,floor}, span, play, profile) {
+function wallJoint(part, bin, x, male, {height,wall,floor}, span, play, profile, edge = 0) {
   // A triangular tongue on each wall bears vertical load in either direction.
   // Shift both receiver slopes to leave clearance normal to the 45 degree face.
   const z = floor + 2
@@ -61,8 +61,31 @@ function wallJoint(part, bin, x, male, {height,wall,floor}, span, play, profile)
   const tooth = translate([x,span/2+1,0],rotateX(Math.PI/2,
     prism([[start,z+r-tip+start],[tip,z+r],[start,z+r+tip-start]],span+2)))
   const block = translate([x,wall-span/2,height],socket(male,play,profile))
-  return union(male ? union(part,intersect(tooth,bin)) : subtract(part,tooth),
-    block,mirrorY(block))
+  const body = male ? union(part,intersect(tooth,bin)) : subtract(part,tooth)
+  if (edge) return union(body, edge < 0 ? block : mirrorY(block))
+  return union(body,block,mirrorY(block))
+}
+
+// Cut the second seam through each existing half. In the rotated frame the
+// left half has only a +Y exterior wall. Never add a socket at the center.
+export function quarterBin(options, bed, index, center = true) {
+  const {width,depth,height} = options
+  const gap = seamGap(0.25)
+  function cut(bin, length, span, first, edge) {
+    const seam = -toothReach(options)/2
+    const a = first ? -length/2-1 : seam+gap
+    const b = first ? seam : length/2+1
+    const mask = jscad.primitives.cuboid({size:[b-a,span+2,height+2],center:[(a+b)/2,0,height/2]})
+    return wallJoint(intersect(bin,mask),bin,seam,first,options,span,gap,bestProfile,edge)
+  }
+  const left = index%2 === 0
+  const half = cut(buildBinGeometry(options),width,depth,left,0)
+  const quarter = cut(rotateZ(-Math.PI/2,half),depth,width,index<2,left ? 1 : -1)
+  const part = rotateZ(Math.PI/2,quarter)
+  const [lo,hi] = jscad.measurements.measureBoundingBox(part)
+  if (hi.some((v,k) => v-lo[k] > [bed.x,bed.y,bed.z][k]+0.01) || buildMesh(part).boundary)
+    throw Error('Quarter failed build volume or mesh check.')
+  return center ? translate(lo.map((v,k) => k===2 ? -v : -(v+hi[k])/2), part) : part
 }
 
 function dimensions(options, bed, play) {
@@ -105,22 +128,31 @@ export function planParts(layout) {
       files.push({group, name:'rotated', generate:geoms=>rotateZ(Math.PI/2,geoms.get(c.key))})
     } else {
       const options = {...(layout.variants?.get(c.key)?.params || p), width,depth,height}
-      if (Math.min(width,depth)>Math.min(bed.x,bed.y))
-        throw Error('One side must fit the shorter bed edge. Add a row or column.')
       if (options.divX || options.divY || options.scoop)
         throw Error('Remove dividers and finger scoops from oversized bins to split them.')
       if (height < p.floor+31 || p.floor<1.2 || p.wall<1.2 || p.wall>6 || Math.min(width,depth)<36)
         throw Error('Split bins need a 36 mm minimum width and depth, 31 mm above the floor, 1.2–6 mm walls and at least a 1.2 mm floor.')
+      if (Math.min(width,depth)>Math.min(bed.x,bed.y)) {
+        const reach = toothReach(options)
+        if (width+reach>2*bed.x || depth+reach>2*bed.y ||
+            Math.min(width,depth)-reach < 2*Math.max(20,options.cornerRadius+9))
+          throw Error('Four corners will not fit this bed. Add a row or column.')
+        group.joints = 2
+        const corners = ['front-left','front-right','back-left','back-right']
+        corners.forEach((name,i)=>files.push({group,name,generate:()=>quarterBin(options,bed,i)}))
+        continue
+      }
       group.count = dimensions(options,bed,0.25).count
+      group.joints = group.count-1
       for(let i=0;i<group.count;i++) {
         files.push({group,name:'part-'+(i+1)+'-of-'+group.count,
           generate:()=>splitBin(options,bed,0.25,bestProfile,i)[0]})
       }
     }
   }
-  for(const g of groups.values()) if(g.count) pins+=2*(g.count-1)*g.copies
+  for(const g of groups.values()) if(g.joints) pins+=2*g.joints*g.copies
   if(pins) files.push({name:'pin', group:{copies:pins}, generate:()=>rimKey()})
-  return {files,pins}
+  return {files,pins,corners:files.some(f=>f.name==='front-left')}
 }
 
 export function splitBin(options, bed, play = 0.25, profile = bestProfile, index) {

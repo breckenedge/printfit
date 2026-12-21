@@ -181,6 +181,7 @@ function paramsToQuery(raw) {
     }
     if (key === 'split' || key === 'scoop' || key === 'lightweight') {
       if (v) q.set(short, '1')
+      else if (key === 'split' && v === false && raw.table) q.set(short, '0')
       continue
     }
     if (key === 'scoopRadius') {
@@ -265,6 +266,9 @@ function runUpdate(refit) {
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
+  const autoSplit = pro && state.split == null && L.params.table &&
+    !L.params.lightweight && L.params.bedFit && !L.params.bedFit.ok
+  if (autoSplit) L.params.split = true
   if (needsParts(L.params)) {
     try { current.parts = planParts(L) }
     catch (e) { current.parts = {error:e.message} }
@@ -406,7 +410,7 @@ function renderBedFitNote(L) {
     const parts = current.parts
     host.hidden = false
     host.textContent = parts?.error || (!parts ? 'All bins fit. Reduce rows or columns to make larger bins.' :
-      parts.pins ? `Assembled view. Export includes ${parts.pins / 2} joint${parts.pins === 2 ? '' : 's'} and ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
+      parts.pins ? `Assembled view. ${parts.corners ? 'Two-axis bins split into four corners. ' : ''}Export includes ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
       'Rotate bins to fit without seams.')
     return
   }
@@ -417,7 +421,8 @@ function renderBedFitNote(L) {
     if (fit.binW > fit.bedX) bits.push(`${fmtU(fit.binW)} ${sfx} wide > ${fmtU(fit.bedX)} ${sfx} bed`)
     if (fit.binD > fit.bedY) bits.push(`${fmtU(fit.binD)} ${sfx} deep > ${fmtU(fit.bedY)} ${sfx} bed`)
     if (fit.binH > fit.bedZ) bits.push(`${fmtU(fit.binH)} ${sfx} tall > ${fmtU(fit.bedZ)} ${sfx} Z bed`)
-    host.textContent = bits.length ? `Bins won't fit on this printer: ${bits.join(' · ')}.` : ''
+    host.textContent = bits.length ? `Bins exceed the printer bed. ${bits.join(' · ')}.` +
+      (L.params.table && !L.params.lightweight && fit.binH <= fit.bedZ ? ' Enable Split oversized bins to print in sections.' : '') : ''
     host.hidden = bits.length === 0
   } else {
     host.hidden = true
@@ -659,7 +664,7 @@ function syncInputs({ force = false } = {}) {
   setStepper('divX', p.divX, 0, p.maxDivX)
   setStepper('divY', p.divY, 0, p.maxDivY)
 
-  $('#splitBins').checked = p.split
+  $('#splitBins').checked = current?.L.params.split ?? p.split
   $('#splitBins').disabled = p.lightweight
   $('#lightweight').checked = p.lightweight
   $('#vaseOptions').hidden = !p.lightweight
@@ -668,7 +673,7 @@ function syncInputs({ force = false } = {}) {
   $('#gridSettings').hidden = editing || !!state.table
   $('#customGrid').hidden = editing || !state.table
   $('#editGrid').textContent = ui.mode==='laser' ? 'Edit drawer layout' : 'Edit in Top view'
-  $('#fitHint').textContent = p.split ? 'Keep grid size' : p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
+  $('#fitHint').textContent = $('#splitBins').checked ? 'Keep grid size' : p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
   $('#dividerSettings').hidden = p.lightweight || editing || !!p.table
   $('#wallMethod').textContent = p.scoop
     ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
@@ -918,11 +923,14 @@ function downloadPartsZip() {
       const bytes = generate ? geometryToStl(generate(variantGeoms)) : buffers.get(key)
       if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
       files[filename] = new Uint8Array(bytes)
-      const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : 'Two pins per joint'
+      const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : 'One pin per rim socket'
       guide.push(`Print ${copies} x ${filename}  (${positions})`)
     }
-    if (parts.pins) guide.push('', 'Align the side teeth in part order on a flat surface.',
-      'Press two pins into each seam from above, narrow end first. Support the floor when lifting.')
+    if (parts.corners) guide.push('', 'Lay the four corners flat with the front edge toward you.',
+      'Slide left and right corners together in pairs, then join the front and back pairs.',
+      'Use four pins per assembled bin. The center floor seam has no connector.')
+    if (parts.pins) guide.push('', 'Align all side teeth on a flat surface before fitting any pins.',
+      'Press one pin into each rim socket from above, narrow end first. Support the floor when lifting.')
     files['README.txt'] = strToU8(guide.join('\n'))
     const zip = zipSync(files, {level:3})
     downloadBlob(new Blob([zip], {type:'application/zip'}), `printfit-drawerfit-parts-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm.zip`)
