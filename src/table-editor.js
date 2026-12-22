@@ -184,11 +184,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     table[axis] = sizes.map(n=>n/10)
   }
 
-  function dimension(table,axis,raw) {
+  function parseSize(raw) {
     const text = raw.trim().replace(',','.')
     const size = unit()==='in' ? parseInches(text)
       : /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN
-    const value = Math.round(toMm(size)*10)
+    return Math.round(toMm(size)*10)
+  }
+
+  function dimension(table,axis,value) {
     if (!Number.isFinite(value)) return 'Enter a number in '+unit()+'.'
     if (axis!=='z') return setSize(table,axis,value)
     const p = L.params
@@ -238,9 +241,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   form.onsubmit = e => {
     e.preventDefault()
     const table = spec()
-    const changed = ['x','y','z'].filter(axis => fields[axis].value!==fields[axis].defaultValue)
-    for (const axis of changed) {
-      const message = dimension(table,axis,fields[axis].value)
+    const changed = []
+    for (const axis of ['x','y','z']) {
+      const field = fields[axis]
+      const value = parseSize(field.value)
+      if (field.disabled || value===parseSize(field.defaultValue)) continue
+      changed.push(axis)
+      const message = dimension(table,axis,value)
       if (message) {
         error.textContent = message
         fields[axis].select()
@@ -286,7 +293,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       field.remove()
       if (!save || field.value===number.dataset.value) return
       const table = spec()
-      const error = dimension(table,axis,field.value)
+      const error = dimension(table,axis,parseSize(field.value))
       if (error) return notify(error)
       commit(table,axis==='z')
     }

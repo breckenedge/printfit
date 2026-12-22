@@ -37,6 +37,12 @@ try {
     await ready()
     await open()
     await page.$eval('#binMenu form',form=>{
+      form.elements.x.value += '0'
+      form.requestSubmit()
+    })
+    assert.ok(await page.evaluate(()=>!window.__printfit.state.table))
+    await open()
+    await page.$eval('#binMenu form',form=>{
       window.trials = []
       window.__pfTrack = name => window.trials.push(name)
       const f = form.elements
