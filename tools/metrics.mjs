@@ -12,6 +12,7 @@
  * Usage: node tools/metrics.mjs [--json] [--record]
  *   --record appends a snapshot row to business/private/metrics-log.csv
  */
+import { features, featureKeys, entries } from '../src/pro-interest.js'
 import { execSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -121,6 +122,21 @@ for (const t of REF_TAGS) {
   await sleep(150)
 }
 
+async function readInterest(keys) {
+  const counts = {}
+  for (const [name, key] of Object.entries(keys)) {
+    counts[name] = await counter(key)
+    await sleep(150)
+  }
+  return counts
+}
+
+const interest = {
+  entries: await readInterest(Object.fromEntries(Object.keys(entries).map(id => [id, 'ev_pro_' + id]))),
+  features: {},
+}
+for (const [id, keys] of Object.entries(featureKeys)) interest.features[id] = await readInterest(keys)
+
 const orders = listOf(parseJson(cli('polar orders list --json')))
 const checkouts = listOf(parseJson(cli('polar checkouts list --json')))
 const keys = listOf(parseJson(cli('polar license_keys list --json')))
@@ -144,6 +160,7 @@ const row = {
   pv_total: sum(pv),
   pv: pv,
   events: ev,
+  pro_interest: interest,
   ev_total: sum(ev),
   polar: {
     checkouts_total: checkouts.length,
@@ -207,6 +224,13 @@ if (args.has('--json')) {
   console.log(`  ${'TOTAL'.padEnd(24)} ${fmt(row.pv_total)}`)
   console.log('\nSite actions')
   for (const [label, key] of EV_KEYS) console.log(`  ${label.padEnd(30)} ${fmt(ev[key])}`)
+  console.log('\nDrawerFit Pro interest (free users, overlapping features)')
+  for (const [id, label] of Object.entries(entries)) console.log('  ' + label.padEnd(30) + ' ' + fmt(interest.entries[id]))
+  console.log('  Feature                    Tried   Gated download   Removed')
+  for (const [id, label] of Object.entries(features)) {
+    const counts = interest.features[id]
+    console.log('  ' + label.padEnd(25) + fmt(counts.try).padStart(7) + fmt(counts.download).padStart(17) + fmt(counts.remove).padStart(10))
+  }
   console.log('\nPolar funnel')
   console.log(`  checkout sessions created   ${row.polar.checkouts_total}`)
   console.log(`  checkout sessions succeeded ${row.polar.checkouts_succeeded}`)
