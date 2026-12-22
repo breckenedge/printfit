@@ -1,6 +1,6 @@
 /* Sanity tests for the DrawerFit geometry engine. Run: npm test */
 import { strFromU8, unzipSync } from 'fflate'
-import { vaseProject } from '../src/three-mf.js'
+import { meshTo3mf, vaseProject } from '../src/three-mf.js'
 import jscad from '@jscad/modeling'
 import {
   DEFAULTS,
@@ -68,6 +68,19 @@ console.log('\nGeometry: plain bin')
   // Rough analytic volume: outer shell area * h - inner cavity volume
   const approxVol = (160 * 120 - (160 - 3.2) * (120 - 3.2)) * 75 + (160 - 3.2) * (120 - 3.2) * 1.2
   check('volume is in the expected range', Math.abs(st.volume - approxVol) / approxVol < 0.04, `${st.volume.toFixed(0)} vs ${approxVol.toFixed(0)}`)
+  check('invalid colors revert to white', normalizeParams({binColor: 'green'}).params.binColor === '#ffffff')
+  for (const color of ['#ffffff', '#098abc']) {
+    const stl = geometryToStl(g, color)
+    const offset = Buffer.from(stl).indexOf('COLOR=')
+    check('STL stores opaque RGBA ' + color, offset >= 0 &&
+      Buffer.from(stl, offset + 6, 4).toString('hex') === color.slice(1) + 'ff')
+    const view = new DataView(stl)
+    let inherits = true
+    for (let i = 84; i < stl.byteLength; i += 50) inherits &&= view.getUint16(i + 48, true) === 0x8000
+    check('all facets inherit the STL header color', inherits)
+    const pkg = unzipSync(meshTo3mf(g, null, color))
+    check('3MF material uses ' + color, strFromU8(pkg['3D/3dmodel.model']).includes('displaycolor="' + color + 'FF"'))
+  }
   const buf = geometryToStl(g)
   const dv = new DataView(buf)
   const nTris = dv.getUint32(80, true)
@@ -252,7 +265,7 @@ console.log('\nLightweight 3MF')
     const layout = computeLayout({ ...raw, nozzle })
     const p = layout.params
     check(`${nozzle} mm suppresses conflicting geometry`, !p.divX && !p.divY && !p.scoop)
-    const withScoop = computeLayout({ ...raw, nozzle, scoop: true })
+    const withScoop = computeLayout({ ...raw, nozzle, scoop: true, binColor: '#098abc' })
     const shells = buildLayoutGeometries(withScoop)
     check(`${nozzle} mm lightweight accepts scoops without dividers`, withScoop.params.scoop &&
       withScoop.params.lightweight && !withScoop.params.divX && !withScoop.params.divY)
@@ -260,6 +273,7 @@ console.log('\nLightweight 3MF')
       const pkg = unzipSync(vaseProject(withScoop, h))
       const settings = JSON.parse(strFromU8(pkg['Metadata/project_settings.config']))
       const xml = strFromU8(pkg['3D/3dmodel.model'])
+      check('project color matches material', settings.filament_colour[0] === '#098abc' && xml.includes('displaycolor="#098abcFF"'))
       const mesh = buildMesh(shell)
       check('3MF traces a single thin wall with an open notch', settings.spiral_mode === '0' &&
         settings.wall_generator === 'arachne' && settings.wall_loops === '1' && +settings.outer_wall_line_width === p.wall &&

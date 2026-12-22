@@ -31,9 +31,6 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
-const BIN_COLOR = 0xff7a1f
-const BIN_COLOR_ALT = 0xff8f3f
-
 // Trace each cut in bin coordinates. Keep the lines on the visible surfaces
 // so the walls occlude the floor normally when the camera orbits.
 function traceSeam(points, cell, {floor,wall}, {axis,offset,reach}) {
@@ -122,12 +119,6 @@ export class Viewer {
     this.root.add(this.helpersGroup)
 
     this.binMaterial = new MeshStandardMaterial({
-      color: BIN_COLOR,
-      roughness: 0.5,
-      metalness: 0.06,
-    })
-    this.binMaterialAlt = new MeshStandardMaterial({
-      color: BIN_COLOR_ALT,
       roughness: 0.5,
       metalness: 0.06,
     })
@@ -195,7 +186,7 @@ export class Viewer {
     for (const child of [...this.binsGroup.children]) {
       this.binsGroup.remove(child)
       if (child.geometry) child.geometry.dispose()
-      if (child.material !== this.binMaterial && child.material !== this.binMaterialAlt) child.material.dispose()
+      if (child.material !== this.binMaterial) child.material.dispose()
     }
   }
 
@@ -235,13 +226,12 @@ export class Viewer {
       geometries.set(height, geo)
     }
 
-    const heights = [...geometries.keys()].sort((a, b) => a - b)
+    this.binMaterial.color.set(p.binColor)
     const seamPoints = []
     for (const cell of layout.cells) {
       const geo = geometries.get(cell.key)
       if (!geo) continue
-      const mat = heights.length > 1 && cell.row % 2 === 1 ? this.binMaterialAlt : this.binMaterial
-      const mesh = new Mesh(geo, mat)
+      const mesh = new Mesh(geo, this.binMaterial)
       mesh.position.set(cell.x, cell.y, 0)
       mesh.castShadow = true
       mesh.receiveShadow = true
