@@ -33,12 +33,19 @@ function check(name, cond, detail = '') {
 }
 
 for (const [text, inches] of [
+  ['8-3/8', 8.375],
   ['3/8', 0.375], ['12 3/16', 12.1875], ['1 + 1 / 2 in', 1.5], ['7/4"', 1.75],
   [' 2 1/4″ ', 2.25], ['.25', 0.25], ['1,25', 1.25], ['12', 12],
 ]) check('inch measurement ' + text, parseInches(text) === inches)
 
 for (const text of ['', '1/', '1 2', '1/0', '1 3/0', '1//2', '1/2/3', '12mm', '2 1/4abc']) {
   check('reject invalid inches ' + text, Number.isNaN(parseInches(text)))
+}
+
+{
+  const layout = computeLayout({ drawerH: 3.25 * 25.4, rows: 2, rowHeights: [60, 90] })
+  const geometries = buildLayoutGeometries(layout)
+  check('fractional drawer height keeps a geometry for every stepped bin', layout.cells.every(cell => geometries.has(cell.key)))
 }
 
 function bbox(geom) {

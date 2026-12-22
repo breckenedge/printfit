@@ -33,8 +33,17 @@ try {
     await page.keyboard.type(text)
     await page.keyboard.press('Enter')
   }
-  await enterInches('#drawerW', '12 1/2')
-  assert.equal(await page.$eval('#drawerW', field => field.value), '12.500')
+  for (const [id, text, inches] of [
+    ['drawerW', '12 1/2', 12.5],
+    ['drawerD', '8-3/8', 8.375],
+    ['drawerH', '3 1/4', 3.25],
+  ]) {
+    await click('#' + id)
+    await page.keyboard.type(text)
+    await page.keyboard.press(id === 'drawerH' ? 'Tab' : 'Enter')
+    assert.equal(await page.$eval('#' + id, field => field.value), inches.toFixed(3))
+    assert.equal(await page.evaluate(key => window.__printfit.state[key], id), inches * 25.4)
+  }
   await click('#rowHeightsToggle')
   await enterInches('[data-rh="0"]', '2 1/2')
   await enterInches('#drawerH', '2')

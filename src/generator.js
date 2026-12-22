@@ -313,7 +313,7 @@ export function computeLayout(raw = {}) {
   const rowHeights = p.rowHeights ? p.rowHeights.slice() : Array(p.rows).fill(p.binH)
 
   // Unique height variants (used for geometry generation)
-  const variantHeights = [...new Set(rowHeights.map((h) => round1(h)))]
+  const variantHeights = [...new Set(rowHeights)]
 
   const cells = []
   for (let r = 0; r < p.rows; r++) {

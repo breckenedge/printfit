@@ -533,6 +533,7 @@ function bindDimension(el, key, refit = false) {
   let original
   el.addEventListener('focus', () => {
     original = { value: state[key], preset: ui.activePreset, printer: state.printer }
+    if (isImperial() && key.startsWith('drawer')) el.select()
   })
   el.addEventListener('keydown', event => {
     if (event.key === 'Enter' && isImperial()) el.blur()
@@ -664,6 +665,7 @@ function captureMmConstraints() {
 function applyUnits() {
   const p = normalizeParams(effectiveRaw()).params
   const suffix = unitSuffix()
+  $('#drawerInchHint').hidden = !isImperial()
   $('#sheetHint').textContent = `Use the measured thickness of your stock (${fmtU(1)}–${fmtU(6)} ${suffix}). Allow ${fmtU(2)} ${suffix} around the sheet and between parts.`
 
   // Numeric inputs: values, constraints and the visible mm/in suffix.
