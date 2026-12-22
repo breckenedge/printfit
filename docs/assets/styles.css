@@ -325,6 +325,50 @@ body[data-mode="laser"] {
 
 /* ------------------------------- hero ------------------------------- */
 
+.cloud-bar, .cloud-dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+.cloud-bar span, .cloud-dialog small { font-size: 13px; color: #475569; }
+.cloud-dialog {
+  margin: auto;
+  width: min(520px, 94vw);
+  padding: 22px;
+  max-height: 85dvh;
+  border: 0;
+  border-radius: 18px;
+  color: #101827;
+}
+.cloud-dialog::backdrop { background: rgb(16 24 39 / 55%); }
+.cloud-dialog > button { float: right; }
+.cloud-dialog article { border-top: 1px solid #dde3eb; padding: 14px 0; }
+.cloud-preview {
+  float: left;
+  display: grid;
+  place-content: stretch;
+  width: 62px;
+  height: 46px;
+  padding: 4px;
+  gap: 2px;
+  margin: 0 12px 6px 0;
+  background: #fff1e7;
+  border: 1px solid #edbb98;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 36px;
+}
+.cloud-preview i { background: #ffb27a; border-radius: 2px; }
+.cloud-dialog article button:first-of-type { clear: both; }
+.cloud-dialog small { display: block; margin: 4px 0 8px; }
+.cloud-dialog p { font-size: 14px; line-height: 1.5; margin: 12px 0; }
+.cloud-bar span, .cloud-dialog strong { overflow-wrap: anywhere; }
+.cloud-dialog input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #94a3b8; border-radius: 8px; }
+
 .hero {
   width: min(880px, calc(100% - 40px));
   margin: 0 auto;

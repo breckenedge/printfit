@@ -24,6 +24,8 @@ import {
   SKADIS,
 } from './generator.js'
 import { geometryToStl } from '../generator.js'
+import { CONFIG } from '../config.js'
+import { startCloud, mountCloud, changedCloud, detachCloud } from '../cloud.js'
 
 const $ = (sel, root = document) => root.querySelector(sel)
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
@@ -182,6 +184,7 @@ function renderPresets() {
       btn.title = pr.hint
       btn.innerHTML = `<span>${pr.name}</span>`
       btn.addEventListener('click', () => {
+        if (!detachCloud()) return
         state[type] = { ...defaultsFor(type), ...pr.values }
         activePreset[type] = pr.id
         track('ev_skadisfit_preset')
@@ -310,6 +313,7 @@ function runUpdate(refit) {
   syncInputs()
   syncUrl()
   saveState()
+  changedCloud()
 }
 
 function bindNumber(elId, group, key) {
@@ -373,8 +377,9 @@ async function loadViewer() {
   }
 }
 
-export function init() {
-  const entry = readEntry()
+export async function init() {
+  const cloud = CONFIG.cloudApi ? await startCloud('skadis') : {}
+  const entry = cloud.data?.state || readEntry()
   if (entry) {
     state = {
       type: entry.type === 'bucket' ? 'bucket' : entry.type === 'shelf' ? 'shelf' : 'hook',
@@ -412,6 +417,7 @@ export function init() {
   $('#year').textContent = String(new Date().getFullYear())
 
   runUpdate(true)
+  if (CONFIG.cloudApi) mountCloud(() => ({ v: 1, state }))
   loadViewer()
 
   window.__skadis = {
