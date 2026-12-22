@@ -15,6 +15,7 @@ import {
   laserFileStem,
   laserVariantParts,
 } from './generator.js'
+import { recordInterest } from './pro-interest.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, vaseProject } from './three-mf.js'
 import { createEditor } from './table-editor.js'
@@ -272,7 +273,8 @@ function scheduleUpdate(refit = false) {
   })
 }
 
-function runUpdate(refit) {
+function runUpdate(refit, tried) {
+  const previous = current?.L.params
   const L = computeLayout(effectiveRaw())
   const variantGeoms = ui.mode === 'print' ? buildLayoutGeometries(L) : new Map()
   const buffers = new Map()
@@ -289,6 +291,7 @@ function runUpdate(refit) {
     try { current.parts = planParts(L) }
     catch (e) { current.parts = {error:e.message} }
   }
+  if (tried) recordInterest(track, pro, tried, activeFeatures(L.params), activeFeatures(previous))
   const editing = ui.view === 'top'
   const is3d = ui.view === 'iso'
   $('#canvasWrap').classList.toggle('editing', editing)
@@ -323,8 +326,25 @@ function usesCustomColor(params) {
   return params.mode === 'print' && params.binColor !== DEFAULTS.binColor
 }
 
+function activeFeatures(p) {
+  if (!p) return []
+  return [
+    needsParts(p) && 'split',
+    p.lightweight && 'lightweight',
+    p.scoop && 'scoop',
+    p.rowHeights && 'rows',
+    p.customHeights && 'heights',
+    usesCustomColor(p) && 'color',
+  ].filter(Boolean)
+}
+
 function previewOnly(params) {
-  return !pro && !!(usesCustomColor(params) || needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
+  return !pro && activeFeatures(params).length > 0
+}
+
+function openDownloadOffer() {
+  recordInterest(track, pro, 'download', activeFeatures(current?.L.params))
+  openProModal()
 }
 
 function renderStats(L, stats) {
@@ -765,7 +785,7 @@ function applyPreset(pr) {
   ui.activePreset = pr.id
   track('ev_drawer_preset')
   syncInputs({ force: true })
-  runUpdate(true)
+  runUpdate(true, pr.id === 'stepped' && 'rows')
   if (pr.pro && matchMedia('(max-width: 940px)').matches) $('#canvasWrap').scrollIntoView()
 }
 
@@ -854,7 +874,7 @@ const SLICERS = {
 function openInSlicer(slicer) {
   if (current?.parts) return
   if (!pro) {
-    openProModal()
+    openDownloadOffer()
     return
   }
   if (current?.L.params.lightweight) return downloadVase()
@@ -914,7 +934,7 @@ function toggleSlicerMenu() {
 }
 
 function downloadVase() {
-  if (!pro) return openProModal()
+  if (!pro) return openDownloadOffer()
   const { L } = current
   if (!L.params.lightweight || !L.params.bedFit.ok) return
   const files = {}
@@ -936,7 +956,7 @@ function downloadVase() {
 }
 
 function downloadPartsZip() {
-  if (!pro) return openProModal()
+  if (!pro) return openDownloadOffer()
   const {parts,L,buffers,variantGeoms} = current
   if (!parts?.files || L.params.tablePaused || ui.mode !== 'print') return
   try {
@@ -976,7 +996,7 @@ function downloadPartsZip() {
 function downloadSingle() {
   if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
-  if (previewOnly(current.L.params)) return openProModal()
+  if (previewOnly(current.L.params)) return openDownloadOffer()
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
   const h = ui.view==='top' ? editor.selected().key : heights[0]
@@ -990,7 +1010,7 @@ function downloadSingle() {
 function downloadAll() {
   if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
-  if (previewOnly(current.L.params)) return openProModal()
+  if (previewOnly(current.L.params)) return openDownloadOffer()
   const { L, buffers } = current
   if (L.count === 1) return downloadSingle()
   const files = {}
@@ -1027,7 +1047,7 @@ function laserPlan() {
 
 function downloadLaserCut() {
   if (!current || ui.mode !== 'laser') return
-  if (previewOnly(current.L.params)) return openProModal()
+  if (previewOnly(current.L.params)) return openDownloadOffer()
   const plan = laserPlan()
   if (plan.error) return showToast(plan.error, 7000)
   const files = {}
@@ -1266,12 +1286,12 @@ function bindControls() {
   $('#splitBins').addEventListener('change', e => {
     state.split = e.target.checked
     markCustom()
-    runUpdate(true)
+    runUpdate(true, 'split')
   })
   $('#lightweight').addEventListener('change', e => {
     state.lightweight = e.target.checked
     markCustom()
-    runUpdate(false)
+    runUpdate(false, 'lightweight')
   })
   $$('input[name="nozzle"]').forEach(input => input.addEventListener('change', () => {
     state.nozzle = Number(input.value)
@@ -1287,14 +1307,14 @@ function bindControls() {
   $('#binColor').addEventListener('change', e => {
     state.binColor = e.target.value
     markCustom()
-    runUpdate(false)
+    runUpdate(false, 'color')
   })
 
   const scoopEl = $('#scoop')
   scoopEl.addEventListener('change', () => {
     state.scoop = scoopEl.checked
     markCustom()
-    runUpdate(false)
+    runUpdate(false, 'scoop')
   })
 
   const rhToggle = $('#rowHeightsToggle')
@@ -1307,11 +1327,12 @@ function bindControls() {
       ? Array.from({ length: rows }, (_, i) => +((front + (binH - front) * i / (rows - 1)).toFixed(1)))
       : null
     markCustom()
-    scheduleUpdate()
+    runUpdate(false, 'rows')
   })
 
-  $('#unlockPreview').addEventListener('click', openProModal)
+  $('#unlockPreview').addEventListener('click', openDownloadOffer)
   $('#clearPreview').addEventListener('click', () => {
+    recordInterest(track, pro, 'remove', activeFeatures(current.L.params))
     state.lightweight = false
     state.split = false
     if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
@@ -1334,10 +1355,10 @@ function bindControls() {
   initLaserPicker()
   editor = createEditor($('#tableEditor'), {
     read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast,
-    write: patch => {
+    write: (patch, heightEdit) => {
       Object.assign(state,patch)
       markCustom()
-      runUpdate(true)
+      runUpdate(true, heightEdit && 'heights')
     },
   })
   $('#editGrid').onclick = () => {
@@ -1374,6 +1395,7 @@ function bindControls() {
   if (unitMetric) unitMetric.addEventListener('click', () => setUnit('metric'))
   if (unitImperial) unitImperial.addEventListener('click', () => setUnit('imperial'))
 
+  $('#proBtn').addEventListener('click', () => recordInterest(track, pro, 'header'))
   $('#proBtn').addEventListener('click', openProModal)
   $('#buyBtn').addEventListener('click', () => CONFIG.checkoutUrl && track('ev_pro_buy_click'))
   $('#proClose').addEventListener('click', closeProModal)

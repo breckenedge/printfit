@@ -114,3 +114,50 @@ the file if given the verification token). No code changes otherwise.
 - Claim impact from ship counts. Progress = measured behavior: page views → downloads →
   Pro interest → paid orders.
 - Cite conversion rates from < ~100 visits or from counters that include QA hits.
+
+## DrawerFit Pro interest
+
+Run `node tools/metrics.mjs` for the table or add `--json` for `pro_interest`.
+These are cumulative actions by free browsers. They cannot identify people, link
+actions into sessions, or establish conversion rates. Compare snapshots over
+the same period. The new counters start at rollout. They are separate from
+`events`, `ev_total` and the existing `--record` CSVs.
+
+- `entries.header` counts clicks on the header Pro button, even during a preview.
+- `entries.download` counts one Unlock Pro to download click or equivalent
+  gated export with at least one applicable option. This measures intent,
+  including designs that may still need fixes before export.
+- `entries.remove` counts one Remove Pro options action. It says nothing
+  about whether a free download followed.
+
+Each entry uses `ev_pro_<entry>`. Each `features.<feature>` row has `try`,
+`download` and `remove` counts from `ev_pro_<action>_<feature>`. A gated
+attempt or explicit removal counts once in every applicable row using the
+preview immediately before the action. Rows overlap. Use the entry totals
+for action volume. Repeated deliberate attempts count separately.
+
+| Feature | When it counts in the normalized preview |
+| --- | --- |
+| split | Split is enabled for printing and the grid exceeds bed fit. This follows the export gate, including rotated parts or split planning errors. |
+| lightweight | Lightweight printing is active. It suppresses split. |
+| scoop | Finger scoops are enabled. |
+| rows | The layout retains row overrides after checking row count and uniform height. |
+| heights | At least one custom bin height differs from its row after adjustments. |
+| color | Print mode has a non-default color. |
+
+A try requires a direct inactive-to-active change from the relevant toggle,
+committed color or bin height edit, or the Stepped rows preset for rows only.
+Its automatic scoop does not count as a try. Fine tuning while active, adding
+more custom heights, restoring settings, loading links, undo, rerenders and
+indirect changes such as resizing a drawer never generate tries. An option
+already present can still count at download or removal. Switching it off
+manually does not count as Remove Pro options. Enabling it again can count
+another try. A split toggle on a fitting layout does not count, even if a
+later resize makes the option applicable.
+
+Activation returns and already unlocked users generate no interest events.
+The legacy modal total is independent. Only fixed keys are sent for interest,
+with credentials and referrers omitted. GPC, webdriver, blockers, network
+failures and counter rate limits can cause undercounts. Reads retry HTTP 429
+twice and show unavailable values as a dash or JSON null. Individual writes
+can fail independently, so totals need not reconcile exactly.

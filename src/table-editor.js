@@ -21,13 +21,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const {table,cols,rows,rowHeights,binNames} = read()
     return {table,cols,rows,rowHeights,binNames}
   }
-  function change(next) {
+  function change(next, heightEdit) {
     undo.push(snapshot())
     if (undo.length > 50) undo.shift()
     redo.length = 0
     end = anchor
     button('range').ariaPressed='false'
-    write(next)
+    write(next, heightEdit)
   }
 
   const nameField = find('#binName')
@@ -63,7 +63,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     return {x:L.widths.slice(),y:L.depths.slice(),boxes}
   }
-  function commit(table) {
+  function commit(table, heightEdit) {
     const rows = table.y.length
     const rowHeights = read().rowHeights?.slice(0,rows) || null
     if (rowHeights) while (rowHeights.length < rows) rowHeights.push(L.params.binH)
@@ -72,7 +72,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       const [x,y] = key.split(',').map(Number)
       return x < cols && y < rows
     }))
-    change({table,cols,rows,rowHeights,binNames})
+    change({table,cols,rows,rowHeights,binNames}, heightEdit)
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -84,12 +84,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     commit(t)
   }
-  function editBox(update) {
+  function editBox(update, heightEdit) {
     const t = spec()
     let b = t.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
     if (!b) t.boxes.push(b=[anchor.col,anchor.row,1,1,0,0])
     update(b)
-    commit(t)
+    commit(t, heightEdit)
   }
   for (const axis of ['x','y']) {
     button('add-'+axis).onclick = () => resizeCount(axis,1)
@@ -211,7 +211,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       editBox(b => {
         if (value === Math.round(L.rowHeights[anchor.row]*10)) b.length=6
         else b[6]=value
-      })
+      }, true)
     }
     field.onblur = () => finish(true)
     field.onkeydown = e => {

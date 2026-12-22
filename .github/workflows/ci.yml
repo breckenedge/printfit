@@ -27,4 +27,5 @@ jobs:
       - run: node tools/check-mesh.mjs
       - run: node tools/submit-sitemap.mjs --check
       - run: npm run build
+      - run: node tools/qa-interest.mjs
       - run: npm run build:cloud
