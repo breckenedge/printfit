@@ -1259,6 +1259,7 @@ async function removeLicense() {
   ui.rowHeightsOn = false
   state.rowHeights = null
   state.scoop = false
+  editor.clear()
   state.binColors = {}
   state.binColor = DEFAULTS.binColor
   refreshProUI()
@@ -1382,6 +1383,7 @@ function bindControls() {
     state.split = false
     if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
     state.scoop = false
+    editor.clear()
     state.binColors = {}
     state.binColor = DEFAULTS.binColor
     state.rowHeights = null
