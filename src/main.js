@@ -209,6 +209,7 @@ function paramsToQuery(raw) {
   }
   if (raw.table) q.set('table', JSON.stringify(raw.table))
   if (raw.binNames && Object.keys(raw.binNames).length) q.set('names', JSON.stringify(raw.binNames))
+  if (raw.binColors && Object.keys(raw.binColors).length) q.set('colors', JSON.stringify(raw.binColors))
   if (ui.view === 'top') q.set('view', 'top')
   else if (ui.mode === 'laser' && ui.view === 'iso') q.set('view', '3d')
   return q.toString()
@@ -217,7 +218,7 @@ function paramsToQuery(raw) {
 function paramsFromQuery() {
   const q = new URLSearchParams(location.search)
   const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
-  if (!hasAny && !q.has('mode') && !q.has('printer') && !q.has('names')) return null
+  if (!hasAny && !q.has('mode') && !q.has('printer') && !q.has('names') && !q.has('colors')) return null
   const printer = BED_PRESETS.find(b => b.id === q.get('printer'))
   // Older links omitted axes matching the previous 220 × 220 × 250 default.
   const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
@@ -243,6 +244,7 @@ function paramsFromQuery() {
   if (q.has('table')) {
     try { s.table = JSON.parse(q.get('table')) } catch { /* incomplete link */ }
   }
+  try { s.binColors = JSON.parse(q.get('colors')) } catch {}
   try { s.binNames = JSON.parse(q.get('names')) } catch { /* incomplete link */ }
   return { state: s, mode: q.get('mode') }
 }
@@ -281,7 +283,7 @@ function runUpdate(refit, tried) {
   const buffers = new Map()
   const stats = new Map()
   for (const [h, g] of variantGeoms) {
-    buffers.set(h, geometryToStl(g, L.params.binColor))
+    buffers.set(h, geometryToStl(g, L.variants?.get(h)?.params.binColor || L.params.binColor))
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
@@ -304,6 +306,7 @@ function runUpdate(refit, tried) {
   $('#viewReset').hidden = !is3d
   $('.canvas-hint').hidden = !is3d
   $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
+  editor.closeMenu()
   if (editing) editor.draw(L)
   else if (ui.view === 'sheets') {
     renderLaserPreview()
@@ -324,7 +327,7 @@ function needsParts(p) {
 }
 
 function usesCustomColor(params) {
-  return params.mode === 'print' && params.binColor !== DEFAULTS.binColor
+  return params.mode === 'print' && (params.customColors || params.binColor !== DEFAULTS.binColor)
 }
 
 function activeFeatures(p) {
@@ -355,7 +358,7 @@ function renderStats(L, stats) {
   const sfx = unitSuffix()
   $('#statEachVal').parentElement.querySelector('.stat-label').textContent = L.variants ? 'Distinct bins' : 'Each bin · W × D × H'
   if (L.variants) {
-    $('#statEachVal').textContent = L.variants.size + (stepped ? ' shapes' : ' shape')
+    $('#statEachVal').textContent = L.variants.size + (stepped ? ' variants' : ' variant')
     $('#statEachSub').textContent = 'Select a bin in '+(L.params.mode==='laser'?'Drawer':'Top')+' view for dimensions'
   } else if (stepped) {
     $('#statEachVal').textContent = `${fmtU(L.binW)} × ${fmtU(L.binD)} ${sfx}`
@@ -877,12 +880,16 @@ function readmeText(L) {
 
 function placements(L) {
   return ['Bins by front-left corner (row 1 at front, column 1 at left)', ...L.cells.map(c =>
-    `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments`)]
+    `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments${L.params.customColors ? " · "+(c.color || L.params.binColor) : ""}`)]
+}
+
+function colorSuffix(L,key) {
+  return L.params.customColors ? '-' + L.variants.get(key).params.binColor.slice(1) : ''
 }
 
 function binFilename(L, height, row, col) {
   const v = L.variants?.get(height)
-  if (v) return `printfit-bin-${f1(v.binW)}x${f1(v.binD)}x${f1(v.height)}mm-${v.params.divX+1}x${v.params.divY+1}-pockets.stl`
+  if (v) return `printfit-bin-${f1(v.binW)}x${f1(v.binD)}x${f1(v.height)}mm-${v.params.divX+1}x${v.params.divY+1}-pockets${colorSuffix(L,height)}.stl`
   const stem = `printfit-bin-${f1(L.binW)}x${f1(L.binD)}x${f1(height)}mm`
   return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
 }
@@ -913,7 +920,7 @@ function openInSlicer(slicer) {
   }
   const zip = meshTo3mf(geoms.map((geom,i) => {
     const cell = L.cells.find(c => c.key === heights[i])
-    return {geom, x:cell.x, y:cell.y}
+    return {geom, x:cell.x, y:cell.y, color:cell.color}
   }), null, L.params.binColor)
   if (!zip.length) {
     showToast('Slicer export failed to build. Try again.')
@@ -965,7 +972,7 @@ function downloadVase() {
     const cells = L.cells.filter(c => c.key === key)
     const {binW,binD,height} = cells[0]
     const layout = L.variants ? {...L.variants.get(key), variantHeights:[height], cells} : L
-    files[`${stem}-${binW}x${binD}x${height}mm-print-${cells.length}.3mf`] = vaseProject(layout, height)
+    files[`${stem}-${binW}x${binD}x${height}mm${colorSuffix(L,key)}-print-${cells.length}.3mf`] = vaseProject(layout, height)
   }
   const names = Object.keys(files)
   if (names.length === 1) {
@@ -993,7 +1000,7 @@ function downloadPartsZip() {
       const key = cell?.key
       const stem = cell ? binFilename(L,key).slice(0,-4) : 'printfit'
       const filename = `${stem}-${name}-x${copies}.stl`
-      const bytes = generate ? geometryToStl(generate(variantGeoms), L.params.binColor) : buffers.get(key)
+      const bytes = generate ? geometryToStl(generate(variantGeoms), cell?.color || L.params.binColor) : buffers.get(key)
       if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
       files[filename] = new Uint8Array(bytes)
       const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : name === 'center-pin' ? 'Four short pins per center pad' : 'One tall pin per rim socket'
@@ -1237,6 +1244,7 @@ async function removeLicense() {
   ui.rowHeightsOn = false
   state.rowHeights = null
   state.scoop = false
+  state.binColors = {}
   state.binColor = DEFAULTS.binColor
   refreshProUI()
   syncInputs()
@@ -1359,6 +1367,7 @@ function bindControls() {
     state.split = false
     if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
     state.scoop = false
+    state.binColors = {}
     state.binColor = DEFAULTS.binColor
     state.rowHeights = null
     ui.rowHeightsOn = false
@@ -1380,7 +1389,7 @@ function bindControls() {
     write: (patch, heightEdit) => {
       Object.assign(state,patch)
       markCustom()
-      runUpdate(true, heightEdit && 'heights')
+      runUpdate(ui.view === 'top', heightEdit && 'heights')
     },
   })
   $('#editGrid').onclick = () => {
@@ -1556,6 +1565,7 @@ function renderViewerLayout(v, refit) {
   } else {
     v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
   }
+  v.setLabels(state.binNames)
   if (refit) v.fitView(ui.view)
 }
 
@@ -1568,6 +1578,11 @@ async function loadViewer() {
     const v = new Viewer($('#viewer'))
     if (v.available) {
       viewer = v
+      v.canvas.addEventListener('contextmenu', event => {
+        event.preventDefault()
+        const cell = v.pickBin(event.clientX, event.clientY)
+        if (cell) editor.openMenu(current.L, cell, event)
+      })
       if (ui.view === 'iso') renderViewerLayout(v, true)
       return
     }
@@ -1592,6 +1607,8 @@ async function init() {
   const saved = cloud.data || fromUrl || loadSaved()
   if (saved) {
     state = { ...DEFAULTS, ...saved.state }
+    state.binColors = Object.fromEntries(Object.entries(state.binColors || {}).filter(([key,value]) =>
+      /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)))
     state.binNames = Object.fromEntries(Object.entries(state.binNames || {}).filter(([key,value]) =>
       /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'string' && value.length <= 32))
     const matches = BED_PRESETS.filter(b => b.x === state.bedX && b.y === state.bedY && b.z === state.bedZ)

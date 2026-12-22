@@ -19,8 +19,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const at = pos => L.cells.find(c => pos && overlaps(c,{...pos,nx:1,ny:1})) || L.cells[0]
   const button = action => find('[data-edit="'+action+'"]')
   const snapshot = () => {
-    const {table,cols,rows,rowHeights,binNames} = read()
-    return {table,cols,rows,rowHeights,binNames}
+    const {table,cols,rows,rowHeights,binNames,binColors} = read()
+    return {table,cols,rows,rowHeights,binNames,binColors}
   }
   function change(next, heightEdit) {
     undo.push(snapshot())
@@ -64,16 +64,16 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     return {x:L.widths.slice(),y:L.depths.slice(),boxes}
   }
-  function commit(table, heightEdit) {
+  function commit(table, heightEdit, extra = {}) {
     const rows = table.y.length
     const rowHeights = read().rowHeights?.slice(0,rows) || null
     if (rowHeights) while (rowHeights.length < rows) rowHeights.push(L.params.binH)
     const cols = table.x.length
-    const binNames = Object.fromEntries(Object.entries(read().binNames || {}).filter(([key]) => {
+    const trim = values => Object.fromEntries(Object.entries(values || {}).filter(([key]) => {
       const [x,y] = key.split(',').map(Number)
       return x < cols && y < rows
     }))
-    change({table,cols,rows,rowHeights,binNames}, heightEdit)
+    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),...extra}, heightEdit)
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -85,11 +85,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     commit(t)
   }
-  function editBox(update, heightEdit) {
-    const t = spec()
+  function boxFor(t) {
     let b = t.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
     if (!b) t.boxes.push(b=[anchor.col,anchor.row,1,1,0,0])
-    update(b)
+    return b
+  }
+  function editBox(update, heightEdit) {
+    const t = spec()
+    update(boxFor(t))
     commit(t, heightEdit)
   }
   for (const axis of ['x','y']) {
@@ -149,7 +152,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
 
   // Change the nearest tracks first. Work in tenths of a millimeter so
   // proportional layout rounding cannot alter the requested dimension.
-  function setSize(axis,value) {
+  function setSize(table,axis,value) {
     const horizontal = axis==='x'
     const start = horizontal ? anchor.col : anchor.row
     const count = horizontal ? anchor.nx : anchor.ny
@@ -165,7 +168,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const min = LIMITS.minBin*10
     const target = value-gap
     if (target<count*min || total-target<outside.length*min) {
-      return notify('Enter a size from '+format((count*min+gap)/10)+' to '+format((total-outside.length*min+gap)/10)+' '+unit()+'.')
+      return ('Enter a size from '+format((count*min+gap)/10)+' to '+format((total-outside.length*min+gap)/10)+' '+unit()+'.')
     }
     function allocate(indices,amount) {
       let delta = amount-sum(indices.map(i=>sizes[i]))
@@ -178,7 +181,79 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     allocate(inside,target)
     allocate(outside,total-target)
-    commit({...spec(),[axis]:sizes.map(n=>n/10)})
+    table[axis] = sizes.map(n=>n/10)
+  }
+
+  function dimension(table,axis,raw) {
+    const text = raw.trim().replace(',','.')
+    const size = unit()==='in' ? parseInches(text)
+      : /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN
+    const value = Math.round(toMm(size)*10)
+    if (!Number.isFinite(value)) return 'Enter a number in '+unit()+'.'
+    if (axis!=='z') return setSize(table,axis,value)
+    const p = L.params
+    const min = p.floor+4, max = Math.max(min,p.drawerH-p.clearance)
+    if (value/10<min || value/10>max) return 'Enter a bin height from '+format(min)+' to '+format(max)+' '+unit()+'.'
+    const b = boxFor(table)
+    if (value === Math.round(L.rowHeights[anchor.row]*10)) b.length=6
+    else b[6]=value
+  }
+
+  const menu = document.querySelector('#binMenu')
+  const form = menu.querySelector('form')
+  const fields = form.elements
+  const error = menu.querySelector('[role=alert]')
+  const closeMenu = () => menu.close()
+  menu.querySelector('[data-close]').onclick = closeMenu
+  menu.querySelector('[data-default]').onclick = () => fields.color.value = L.params.binColor
+  menu.onpointerdown = e => {
+    const {left,right,top,bottom} = menu.getBoundingClientRect()
+    if (e.clientX<left || e.clientX>right || e.clientY<top || e.clientY>bottom) closeMenu()
+  }
+  function openMenu(layout,cell,event) {
+    if (layout.params.tablePaused) return notify('Restore the drawer size or choose Uniform grid before editing.')
+    L = layout
+    anchor = end = cell
+    const p = L.params
+    menu.querySelector('strong').textContent = 'Bin R'+(cell.row+1)+' C'+(cell.col+1)+' · '+unit()
+    fields.label.value = nameOf(cell)
+    fields.color.value = cell.color || p.binColor
+    fields.x.disabled = cell.nx===p.cols
+    fields.y.disabled = cell.ny===p.rows
+    for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
+      fields[axis].value = fields[axis].defaultValue = format(size)
+    }
+    error.textContent = ''
+    menu.showModal()
+    menu.style.left = Math.max(10,Math.min(event.clientX,innerWidth-menu.offsetWidth-10))+'px'
+    menu.style.top = Math.max(10,Math.min(event.clientY,innerHeight-menu.offsetHeight-10))+'px'
+  }
+  form.onsubmit = e => {
+    e.preventDefault()
+    const table = spec()
+    const changed = ['x','y','z'].filter(axis => fields[axis].value!==fields[axis].defaultValue)
+    for (const axis of changed) {
+      const message = dimension(table,axis,fields[axis].value)
+      if (message) {
+        error.textContent = message
+        fields[axis].select()
+        menu.style.top = Math.max(10,Math.min(menu.offsetTop,innerHeight-menu.offsetHeight-10))+'px'
+        return
+      }
+    }
+    const key = nameKey(anchor)
+    const binNames = {...read().binNames}, binColors = {...read().binColors}
+    const label = fields.label.value.trim()
+    const color = fields.color.value
+    if (label) binNames[key] = label
+    else delete binNames[key]
+    if (color !== (anchor.color || L.params.binColor)) {
+      if (color !== L.params.binColor) binColors[key] = color
+      else delete binColors[key]
+    }
+    closeMenu()
+    if (changed.length) commit(table,changed.includes('z'),{binNames,binColors})
+    else if (label!==nameOf(anchor) || color!==(anchor.color || L.params.binColor)) change({binNames,binColors})
   }
 
   function editDimension(number) {
@@ -203,18 +278,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       input=null
       field.remove()
       if (!save || field.value===number.dataset.value) return
-      const text = field.value.trim().replace(',','.')
-      const size = unit()==='in' ? parseInches(text)
-        : /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN
-      const value = Math.round(toMm(size)*10)
-      if (!Number.isFinite(value)) return notify('Enter a number in '+unit()+'.')
-      if (axis!=='z') return setSize(axis,value)
-      const min = p.floor+4, max = Math.max(min,p.drawerH-p.clearance)
-      if (value/10<min || value/10>max) return notify('Enter a bin height from '+format(min)+' to '+format(max)+' '+unit()+'.')
-      editBox(b => {
-        if (value === Math.round(L.rowHeights[anchor.row]*10)) b.length=6
-        else b[6]=value
-      }, true)
+      const table = spec()
+      const error = dimension(table,axis,field.value)
+      if (error) return notify(error)
+      commit(table,axis==='z')
     }
     field.onblur = () => finish(true)
     field.onkeydown = e => {
@@ -294,6 +361,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       b.style.cssText = 'left:'+pct(.5+(c.x-c.binW/2)/p.drawerW)+';bottom:'+pct(.5+(c.y-c.binD/2)/p.drawerD)+
         ';width:'+pct(c.binW/p.drawerW)+';height:'+pct(c.binD/p.drawerD)+
         ';background-size:'+pct(1/(1+c.divX))+' '+pct(1/(1+c.divY))
+      if (c.color) b.style.borderColor = c.color
       const label = format(c.binW)+' × '+format(c.binD)
       b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
       const name = nameOf(c)
@@ -433,5 +501,5 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       find('[data-cell="'+L.cells.indexOf(next)+'"]').focus()
     }
   }
-  return {draw,selected,clear(){ undo.length=redo.length=0; anchor=end=null }}
+  return {draw,selected,openMenu,closeMenu,clear(){ undo.length=redo.length=0; anchor=end=null }}
 }

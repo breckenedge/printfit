@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-4R3PVXKT.js" as="script">
+  <link rel="preload" href="assets/app-5OUU7AXO.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -356,7 +356,7 @@
             <p>Bins show outside dimensions, including walls. Drag across bins to select. Drag edges or double-click a dimension to resize.</p>
             <div class="plan-area"><div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div></div>
             <div class="plan-front">Drawer front</div>
-            <label class="bin-name">Bin name <input id="binName" maxlength="32" autocomplete="off" placeholder="e.g. Pens" title="Shown in Top view and shared links"></label>
+            <label class="bin-name">Bin name <input id="binName" maxlength="32" autocomplete="off" placeholder="e.g. Pens" title="Shown in 3D, Top view and shared links"></label>
             <div class="plan-warning" role="status" hidden></div>
             <div class="bin-size" aria-live="polite"></div>
             <div class="plan-tools">
@@ -365,6 +365,23 @@
             </div>
           </div>
           <div id="laserPreview" data-laser hidden></div>
+          <dialog id="binMenu" aria-labelledby="binTitle">
+            <form>
+              <header><strong id="binTitle"></strong><button type="button" data-close aria-label="Close">×</button></header>
+              <div class="bin-fields">
+                <label>Label<input name="label" maxlength="32" autocomplete="off" placeholder="e.g. Pens"></label>
+                <label>Color<input name="color" type="color"></label>
+              </div>
+              <div class="bin-fields">
+                <label>Width<input name="x" required></label>
+                <label>Depth<input name="y" required></label>
+                <label>Height<input name="z" required></label>
+              </div>
+              <p>Width and depth resize shared columns and rows. Height and color are Pro print options.</p>
+              <p role="alert"></p>
+              <footer><button type="button" data-default>Default color</button><button type="submit">Apply</button></footer>
+            </form>
+          </dialog>
           <canvas id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
           <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Live preview</div>
           <div class="view-switch" role="group" aria-label="Camera view">
@@ -379,7 +396,7 @@
             <strong>3D preview isn't available in this browser.</strong>
             <span>No problem — the generator still works. Download your files below.</span>
           </div>
-          <div class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
+          <div class="canvas-hint" aria-hidden="true">Drag to orbit · Scroll to zoom · Right-click a bin to edit</div>
         </div>
 
         <div class="stats" aria-live="polite">
@@ -690,6 +707,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-4R3PVXKT.js"></script>
+  <script type="module" src="assets/app-5OUU7AXO.js"></script>
 </body>
 </html>

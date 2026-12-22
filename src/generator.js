@@ -298,6 +298,27 @@ export function normalizeParams(raw = {}) {
  * Compute the full layout: bin sizes, per-row heights, positions and variants.
  */
 export function computeLayout(raw = {}) {
+  const layout = gridLayout(raw)
+  const p = layout.params
+  if (!raw.binColors) return layout
+  const variants = new Map()
+  for (const cell of layout.cells) {
+    const color = raw.binColors[cell.col+','+cell.row]
+    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) cell.color = color.toLowerCase()
+    if (p.mode !== 'print') continue
+    const binColor = cell.color || p.binColor
+    const shape = layout.variants?.get(cell.key) || {binW:cell.binW, binD:cell.binD, height:cell.height, params:p}
+    if (binColor !== p.binColor) {
+      p.customColors = true
+      cell.key += binColor
+    }
+    variants.set(cell.key, {...shape, params:{...shape.params, binColor}})
+  }
+  if (p.customColors) layout.variants = variants
+  return layout
+}
+
+function gridLayout(raw) {
   const { params: p, notes } = normalizeParams(raw)
   if (p.table) return customLayout(p, notes, raw)
   const usableW = p.drawerW - 2 * p.margin

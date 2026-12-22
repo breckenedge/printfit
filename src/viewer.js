@@ -21,6 +21,7 @@ import {
   PlaneGeometry,
   ShadowMaterial,
   Vector3,
+  Raycaster,
   BufferGeometry,
   LineLoop,
   LineDashedMaterial,
@@ -235,10 +236,38 @@ export class Viewer {
     if (this.needsRender) {
       this.needsRender = false
       this.renderer.render(this.scene, this.camera)
+      for (const {point,label} of this.labels || []) {
+        const {x,y,z} = this.root.localToWorld(point.clone()).project(this.camera)
+        label.hidden = Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1
+        label.style.left = (1+x)*50+'%'
+        label.style.top = (1-y)*50+'%'
+      }
+    }
+  }
+
+  pickBin(x,y) {
+    const rect = this.canvas.getBoundingClientRect()
+    const ray = new Raycaster()
+    ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
+    return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData.cell
+  }
+
+  setLabels(names) {
+    this.labels = []
+    for (const cell of this.layout.cells) {
+      const name = names?.[cell.col+','+cell.row]
+      if (!name) continue
+      const label = document.createElement('span')
+      label.className = 'bin-label'
+      label.textContent = name
+      this.canvas.parentElement.append(label)
+      this.labels.push({point:new Vector3(cell.x,cell.y,cell.height),label})
     }
   }
 
   _clearBins() {
+    for (const {label} of this.labels || []) label.remove()
+    this.labels = []
     const disposed = new Set()
     const clean = (obj) => {
       if (obj.geometry && !disposed.has(obj.geometry)) {
@@ -301,6 +330,11 @@ export class Viewer {
       const geo = geometries.get(cell.key)
       if (!geo) continue
       const mesh = new Mesh(geo, this.binMaterial)
+      mesh.userData.cell = cell
+      if (cell.color) {
+        mesh.material = this.binMaterial.clone()
+        mesh.material.color.set(cell.color)
+      }
       mesh.position.set(cell.x, cell.y, 0)
       mesh.castShadow = true
       mesh.receiveShadow = true
@@ -340,13 +374,16 @@ export class Viewer {
       const geos = geosByKey.get(cell.key)
       if (!geos) continue
       const faceMat = multi && cell.row % 2 === 1 ? this.laserFaceMaterialAlt : this.laserFaceMaterial
-      const materials = [faceMat, this.laserEdgeMaterial]
+      const face = cell.color ? faceMat.clone() : faceMat
+      if (cell.color) face.color.set(cell.color)
+      const materials = [face, this.laserEdgeMaterial]
       const group = new Group()
       group.position.set(cell.x, cell.y, 0)
       for (const geo of geos) {
         const mesh = new Mesh(geo, materials)
         mesh.castShadow = true
         mesh.receiveShadow = true
+        mesh.userData.cell = cell
         group.add(mesh)
       }
       this.binsGroup.add(group)
