@@ -538,7 +538,10 @@ function bindDimension(el, key, refit = false) {
     if (event.key === 'Enter' && isImperial()) el.blur()
   })
   el.addEventListener('input', () => {
-    const mm = uToMm(isImperial() ? parseInches(el.value) : el.valueAsNumber)
+    let mm = uToMm(isImperial() ? parseInches(el.value) : el.valueAsNumber)
+    if (row != null && !isImperial() && !Number.isFinite(mm)) {
+      mm = normalizeParams(effectiveRaw()).params.binH
+    }
     if (Number.isFinite(mm)) {
       if (row != null) {
         const p = normalizeParams(effectiveRaw()).params
