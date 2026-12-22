@@ -59,6 +59,7 @@ try {
     assert.deepEqual([binW,binD,h,color],[120,90,55,'#3998c6'])
     assert.equal(cells.filter(c=>c.color).length,1)
     assert.equal(await page.$eval('.bin-label',el=>el.textContent),'Pens')
+    assert.ok(await page.$eval('.bin-label',el=>!el.hidden))
     await open()
     const bounds = await (await page.$('#binMenu')).boundingBox()
     assert.ok(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height)

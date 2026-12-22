@@ -236,19 +236,28 @@ export class Viewer {
     if (this.needsRender) {
       this.needsRender = false
       this.renderer.render(this.scene, this.camera)
-      for (const {point,label} of this.labels || []) {
-        const {x,y,z} = this.root.localToWorld(point.clone()).project(this.camera)
-        label.hidden = Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1
-        label.style.left = (1+x)*50+'%'
-        label.style.top = (1-y)*50+'%'
+      for (const {points,label,cell} of this.labels || []) {
+        label.hidden = true
+        for (const point of points) {
+          const {x,y,z} = this.root.localToWorld(point.clone()).project(this.camera)
+          if (Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1 || this.hitBin(x,y)?.cell !== cell) continue
+          label.style.left = (1+x)*50+'%'
+          label.style.top = (1-y)*50+'%'
+          label.hidden = false
+          break
+        }
       }
     }
   }
 
   pickBin(x,y) {
     const rect = this.canvas.getBoundingClientRect()
+    return this.hitBin(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height)
+  }
+
+  hitBin(x,y) {
     const ray = new Raycaster()
-    ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
+    ray.setFromCamera({x,y}, this.camera)
     return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData
   }
 
@@ -261,7 +270,12 @@ export class Viewer {
       label.className = 'bin-label'
       label.textContent = name
       this.canvas.parentElement.append(label)
-      this.labels.push({point:new Vector3(cell.x,cell.y,cell.height),label})
+      const {x,y,height,binW,binD} = cell
+      const points = [new Vector3(x,y,height)]
+      for (const side of [-0.5,0.5]) {
+        points.push(new Vector3(x,y+side*binD,height/2),new Vector3(x+side*binW,y,height/2))
+      }
+      this.labels.push({cell,points,label})
     }
   }
 

@@ -1037,10 +1037,10 @@ function downloadSingle() {
   if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openDownloadOffer()
-  const { L, buffers } = current
-  const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
-  const h = ui.view==='top' ? editor.selected().key : heights[0]
-  const v = L.variants?.get(h) || {binW:L.binW,binD:L.binD,height:h}
+  const { L } = current
+  const v = ui.view==='top' ? editor.selected() : L.params.table ? L.cells[0]
+    : L.cells.reduce((a,b) => b.height>a.height ? b : a)
+  const h = v.key
   const blob = new Blob([exportStl(h)], { type: 'model/stl' })
   downloadBlob(blob, binFilename(L, h))
   track('ev_drawer_single')
@@ -1051,7 +1051,7 @@ function downloadAll() {
   if (current?.parts) return downloadPartsZip()
   if (!current || ui.mode !== 'print' || current.L.params.lightweight) return
   if (previewOnly(current.L.params)) return openDownloadOffer()
-  const { L, buffers } = current
+  const { L } = current
   if (L.count === 1) return downloadSingle()
   const files = {}
   // One STL per distinct bin size (multi-shape collections collapse), with a
