@@ -22,6 +22,8 @@ import {
   ShadowMaterial,
   Vector3,
   Raycaster,
+  Ray,
+  Box3,
   BufferGeometry,
   LineLoop,
   LineDashedMaterial,
@@ -236,11 +238,19 @@ export class Viewer {
     if (this.needsRender) {
       this.needsRender = false
       this.renderer.render(this.scene, this.camera)
-      for (const {points,label,cell} of this.labels || []) {
+      if (!this.labels?.length) return
+      const eye = this.root.worldToLocal(this.camera.position.clone())
+      const ray = new Ray(eye)
+      const hit = new Vector3()
+      for (const {points,label,cell} of this.labels) {
         label.hidden = true
         for (const point of points) {
+          ray.direction.subVectors(point,eye).normalize()
+          const distance = eye.distanceToSquared(point)
+          if (this.binBounds.some(({bin,box}) => bin!==cell && ray.intersectBox(box,hit) &&
+              eye.distanceToSquared(hit)<distance)) continue
           const {x,y,z} = this.root.localToWorld(point.clone()).project(this.camera)
-          if (Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1 || this.hitBin(x,y)?.cell !== cell) continue
+          if (Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1) continue
           label.style.left = (1+x)*50+'%'
           label.style.top = (1-y)*50+'%'
           label.hidden = false
@@ -252,17 +262,18 @@ export class Viewer {
 
   pickBin(x,y) {
     const rect = this.canvas.getBoundingClientRect()
-    return this.hitBin(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height)
-  }
-
-  hitBin(x,y) {
     const ray = new Raycaster()
-    ray.setFromCamera({x,y}, this.camera)
+    ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
     return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData
   }
 
   setLabels(names) {
     this.labels = []
+    this.binBounds = this.layout.cells.map(bin => ({
+      bin,
+      box:new Box3(new Vector3(bin.x-bin.binW/2,bin.y-bin.binD/2,0),
+        new Vector3(bin.x+bin.binW/2,bin.y+bin.binD/2,bin.height))
+    }))
     for (const cell of this.layout.cells) {
       const name = names?.[cell.col+','+cell.row]
       if (!name) continue
