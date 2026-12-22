@@ -366,7 +366,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       b.style.cssText = 'left:'+pct(.5+(c.x-c.binW/2)/p.drawerW)+';bottom:'+pct(.5+(c.y-c.binD/2)/p.drawerD)+
         ';width:'+pct(c.binW/p.drawerW)+';height:'+pct(c.binD/p.drawerD)+
         ';background-size:'+pct(1/(1+c.divX))+' '+pct(1/(1+c.divY))
-      if (c.color) b.style.borderColor = c.color
+      if (c.color) b.style.setProperty('--bin-border',c.color)
       const label = format(c.binW)+' × '+format(c.binD)
       b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
       const name = nameOf(c)

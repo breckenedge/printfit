@@ -2351,7 +2351,7 @@ dialog.modal[open] {
   overflow:hidden;
   cursor:cell;
   padding:0;
-  border:1px solid #819ab9;
+  border:1px solid var(--bin-border,#819ab9);
   border-radius:5px;
   color:#e7efff;
   background-color:#253953;
