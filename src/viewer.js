@@ -249,7 +249,7 @@ export class Viewer {
     const rect = this.canvas.getBoundingClientRect()
     const ray = new Raycaster()
     ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
-    return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData.cell
+    return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData
   }
 
   setLabels(names) {
@@ -385,6 +385,7 @@ export class Viewer {
         mesh.castShadow = true
         mesh.receiveShadow = true
         mesh.userData.cell = cell
+        mesh.userData.defaultColor = '#'+faceMat.color.getHexString()
         group.add(mesh)
       }
       this.binsGroup.add(group)

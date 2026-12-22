@@ -205,24 +205,25 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const error = menu.querySelector('[role=alert]')
   const closeMenu = () => menu.close()
   menu.querySelector('[data-close]').onclick = closeMenu
-  let resetColor
+  let resetColor, defaultColor
   menu.querySelector('[data-default]').onclick = () => {
     resetColor = true
-    fields.color.value = L.params.binColor
+    fields.color.value = defaultColor
   }
   menu.onpointerdown = e => {
     const {left,right,top,bottom} = menu.getBoundingClientRect()
     if (e.clientX<left || e.clientX>right || e.clientY<top || e.clientY>bottom) closeMenu()
   }
-  function openMenu(layout,cell,event) {
+  function openMenu(layout,cell,event,baseColor = layout.params.binColor) {
     if (layout.params.tablePaused) return notify('Restore the drawer size or choose Uniform grid before editing.')
     L = layout
     anchor = end = cell
     const p = L.params
     menu.querySelector('strong').textContent = 'Bin R'+(cell.row+1)+' C'+(cell.col+1)+' · '+unit()
     fields.label.value = nameOf(cell)
+    defaultColor = baseColor
     resetColor = false
-    fields.color.value = cell.color || p.binColor
+    fields.color.value = cell.color || defaultColor
     fields.x.disabled = cell.nx===p.cols
     fields.y.disabled = cell.ny===p.rows
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
@@ -252,8 +253,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const color = fields.color.value
     if (label) binNames[key] = label
     else delete binNames[key]
-    if (resetColor || color !== (anchor.color || L.params.binColor)) {
-      if (color !== L.params.binColor) binColors[key] = color
+    if (resetColor || color !== (anchor.color || defaultColor)) {
+      if (color !== defaultColor) binColors[key] = color
       else delete binColors[key]
     }
     closeMenu()

@@ -1594,8 +1594,8 @@ async function loadViewer() {
       viewer = v
       v.canvas.addEventListener('contextmenu', event => {
         event.preventDefault()
-        const cell = v.pickBin(event.clientX, event.clientY)
-        if (cell) editor.openMenu(current.L, cell, event)
+        const hit = v.pickBin(event.clientX, event.clientY)
+        if (hit?.cell) editor.openMenu(current.L, hit.cell, event, hit.defaultColor)
       })
       if (ui.view === 'iso') renderViewerLayout(v, true)
       return

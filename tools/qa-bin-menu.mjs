@@ -25,8 +25,8 @@ try {
         const box = v.canvas.getBoundingClientRect()
         const mesh = v.binsGroup.children[1]
         const point = mesh.position.clone()
-        point.y -= mesh.userData.cell.binD/2
-        point.z = mesh.userData.cell.height/2
+        point.y -= v.layout.cells[1].binD/2
+        point.z = v.layout.cells[1].height/2
         v.root.localToWorld(point).project(v.camera)
         return [box.x+(point.x+1)*box.width/2,box.y+(1-point.y)*box.height/2]
       })
@@ -78,6 +78,17 @@ try {
     assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
     await page.click('#viewTop')
     assert.equal(await page.$eval('#binName',el=>el.value),'Pens')
+    await page.click('#modeLaser')
+    await page.click('#viewIso')
+    await ready()
+    await open()
+    assert.equal(await page.$eval('#binMenu [name=color]',field=>field.value),'#e6c28b')
+    await page.$eval('#binMenu form',form=>{form.elements.color.value='#ffffff'; form.requestSubmit()})
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),'#ffffff')
+    await open()
+    await page.click('#binMenu [data-default]')
+    await page.click('#binMenu [type=submit]')
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
     assert.deepEqual(errors,[])
     await page.close()
   }
