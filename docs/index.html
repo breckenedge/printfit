@@ -6,11 +6,12 @@
   <title>DrawerFit — Custom 3D-Printable Drawer Organizer Generator | PrintFit</title>
   <meta name="description" content="Turn your drawer's inside measurements into 3D-printable drawer organizer bins that fit to the millimetre. Free, browser-based STL generator — no CAD, no signup, no uploads.">
   <link rel="canonical" href="https://printfit.app/">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-2ACDXOLV.js" as="script">
+  <link rel="preload" href="assets/app-4YXSBGTI.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -117,6 +118,14 @@
               <span class="input-wrap"><input id="sheetStock" type="number" inputmode="decimal" min="1" max="6" step="0.1" value="3" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
+          <fieldset class="laser-style">
+            <legend class="field-label">Box style</legend>
+            <div class="laser-style-options">
+              <label><input type="radio" name="laserStyle" value="boxes">Full boxes</label>
+              <label><input type="radio" name="laserStyle" value="dividers">Dividers only</label>
+            </div>
+          </fieldset>
+          <p class="field-note" id="laserStyleNote">Interlocking walls and box bottoms.</p>
           <p class="field-note" id="sheetFitNote" hidden role="status"></p>
           <p class="field-note" id="sheetHint">Use the measured thickness of your stock (1–6 mm). Allow 2 mm around the sheet and between parts.</p>
         </div>
@@ -129,15 +138,15 @@
           <div class="grid-3">
             <label class="field">
               <span class="field-label">Width</span>
-              <span class="input-wrap"><input id="drawerW" type="number" inputmode="decimal" min="80" max="1200" step="1" value="520" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="drawerW" type="number" inputmode="decimal" min="80" max="1200" step="1" value="508" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Depth</span>
-              <span class="input-wrap"><input id="drawerD" type="number" inputmode="decimal" min="80" max="1200" step="1" value="420" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="drawerD" type="number" inputmode="decimal" min="80" max="1200" step="1" value="431.8" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Height</span>
-              <span class="input-wrap"><input id="drawerH" type="number" inputmode="decimal" min="20" max="400" step="1" value="80" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="drawerH" type="number" inputmode="decimal" min="20" max="400" step="1" value="76.2" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
           <p class="field-note">Width is left-to-right, depth is front-to-back. Use the smallest measurement if your drawer tapers.</p>
@@ -195,6 +204,13 @@
               <span class="input-wrap"><input id="bedZ" type="number" inputmode="decimal" min="100" max="600" step="1" value="256" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
+          <label class="toggle-row" for="splitBins">
+            <span class="toggle-text">
+              <span class="toggle-title">Split oversized bins <span class="mini-lock">Pro</span></span>
+              <span class="toggle-sub">Join strips or four corners with press-fit pins. Turn off Lightweight to use.</span>
+            </span>
+            <input class="switch" id="splitBins" type="checkbox">
+          </label>
           <p class="field-note" id="bedFitNote" hidden></p>
         </div>
 
@@ -213,10 +229,9 @@
           </div>
         </div>
 
-        <div class="group">
+        <div class="group" data-print>
           <div class="group-head">
-            <h3 class="group-title" data-print>Bin style</h3>
-            <h3 class="group-title" data-laser hidden>Interlocking dividers</h3>
+            <h3 class="group-title">Bin style</h3>
           </div>
           <div data-print>
             <label class="toggle-row" for="lightweight">
@@ -283,6 +298,13 @@
           </div>
 
           <p class="field-note preview-hint">Preview these options for free. Downloading a design that uses them requires Pro.</p>
+          <label class="toggle-row" data-print for="binColor">
+            <span class="toggle-text">
+              <span class="toggle-title">Bin color</span>
+              <span class="toggle-sub">Some slicers ignore STL colors. Use 3MF to share the color.</span>
+            </span>
+            <input id="binColor" type="color" value="#ffffff">
+          </label>
           <label class="toggle-row" for="scoop">
             <span class="toggle-text">
               <span class="toggle-title">Finger scoop</span>
@@ -306,14 +328,14 @@
           <div class="grid-2 fine-grid">
             <label class="field">
               <span class="field-label">Top clearance</span>
-              <span class="input-wrap"><input id="clearance" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="2" autocomplete="off"><span class="unit">mm</span></span>
+              <span class="input-wrap"><input id="clearance" type="number" inputmode="decimal" min="0" max="20" step="0.5" value="0" autocomplete="off"><span class="unit">mm</span></span>
             </label>
             <label class="field">
               <span class="field-label">Outer margin</span>
               <span class="input-wrap"><input id="margin" type="number" inputmode="decimal" min="0" max="30" step="0.5" value="0" autocomplete="off"><span class="unit">mm</span></span>
             </label>
           </div>
-          <p class="field-note">Top clearance keeps bins just under the drawer's top edge. Outer margin leaves space around the whole grid (for rails or rounded corners).</p>
+          <p class="field-note">Top clearance defaults to zero. Increase it to leave room above the bins. Outer margin leaves space around the whole grid (for rails or rounded corners).</p>
         </details>
 
         <a class="mobile-jump" href="#canvasWrap">Back to preview and downloads ↑</a>
@@ -331,7 +353,7 @@
               <div><button data-edit="undo" aria-label="Undo" title="Undo">↶</button><button data-edit="redo" aria-label="Redo" title="Redo">↷</button></div>
               <button data-edit="reset" title="Clear merges, custom sizes and subdivisions">Uniform grid</button>
             </div>
-            <p>Drag across bins to select. Drag edges or double-click a dimension to resize.</p>
+            <p>Bins show outside dimensions, including walls. Drag across bins to select. Drag edges or double-click a dimension to resize.</p>
             <div class="plan-area"><div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div></div>
             <div class="plan-front">Drawer front</div>
             <label class="bin-name">Bin name <input id="binName" maxlength="32" autocomplete="off" placeholder="e.g. Pens" title="Shown in Top view and shared links"></label>
@@ -343,21 +365,21 @@
             </div>
           </div>
           <div id="laserPreview" data-laser hidden></div>
-          <canvas data-print id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
+          <canvas id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
           <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Live preview</div>
           <div class="view-switch" role="group" aria-label="Camera view">
-            <button type="button" data-print id="viewIso" class="is-active" title="Perspective view">3D</button>
+            <button type="button" id="viewIso" class="is-active" title="Perspective view">3D</button>
             <button type="button" id="viewTop" title="Edit the drawer layout in 2D">Top</button>
             <button type="button" data-laser hidden id="viewLaser" title="Show the flat laser-cut panel plan">Cut sheets</button>
-            <button type="button" data-print id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
+            <button type="button" id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
               <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
             </button>
           </div>
           <div class="viewer-fallback" id="viewerFallback" hidden>
             <strong>3D preview isn't available in this browser.</strong>
-            <span>No problem — the generator still works. Download your STL below.</span>
+            <span>No problem — the generator still works. Download your files below.</span>
           </div>
-          <div data-print class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
+          <div class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
         </div>
 
         <div class="stats" aria-live="polite">
@@ -441,7 +463,7 @@
         </div>
         <p class="tip" data-print id="printTip">
           <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6ZM13.2 17h-2.4v-1.6h.8v-3.2h-.8v-1.6h2.4v4.8h.8V17h-.8Z"/></svg>
-          <span>Print one bin first to check the fit. <a class="tip-link" href="#curling">Keep corners flat</a> · <a class="tip-link" href="samples/desk-drawer-bin-172x209x73mm.stl" download>Try a sample STL</a> · <a class="tip-link" href="guides/drawer-organizer-ideas.html#custom">Custom layout examples</a></span>
+          <span>Print one bin first to check the fit. <a class="tip-link" href="#curling">Keep corners flat</a> · <a class="tip-link" href="samples/desk-drawer-bin-168x215x76mm.stl" download>Try a sample STL</a> · <a class="tip-link" href="guides/drawer-organizer-ideas.html#custom">Custom layout examples</a></span>
         </p>
       </section>
     </section>
@@ -516,23 +538,28 @@
           </details>
           <details>
             <summary>What gap and clearance should I use between bins?</summary>
-            <p>The defaults — a 1.5&nbsp;mm gap between bins and 2&nbsp;mm of top clearance — work well on most well-tuned printers. If your printer runs tight, try a 1.0&nbsp;mm gap; if parts come out rough, try 2.0–2.5&nbsp;mm. Always print one bin first: it takes a fraction of the filament and tells you exactly how your printer handles the fit.</p>
+            <p>The default gap between bins is 0.059&nbsp;in. Top clearance starts at zero. Increase it under Fine tuning if you need space above the bins. If your printer runs tight, try a 0.039&nbsp;in gap; if parts come out rough, try 0.079–0.098&nbsp;in. Always print one bin first: it takes a fraction of the filament and tells you exactly how your printer handles the fit.</p>
           </details>
           <details>
             <summary>What 3D printer settings should I use for drawer organizers?</summary>
-            <p>A 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layer height, 2–3 perimeters (the default 1.6&nbsp;mm wall is four 0.4&nbsp;mm lines), 10–15% infill — grid or gyroid — and no supports. Print bins as oriented in the STL, open side up. PLA and PETG both work well; PETG is a good pick for kitchen or garage drawers that see heat or heavy use.</p>
+            <p>A 0.4&nbsp;mm nozzle, 0.2&nbsp;mm layer height, 2–3 perimeters (the default 0.063&nbsp;in wall is four 0.4&nbsp;mm lines), 10–15% infill — grid or gyroid — and no supports. Print bins as oriented in the STL, open side up. PLA and PETG both work well; PETG is a good pick for kitchen or garage drawers that see heat or heavy use.</p>
           </details>
           <details>
             <summary>How do I stop the edges of my bins from curling up?</summary>
             <p id="curling">Start with one bin, open side up. Watch when the corners lift so you can choose the right fix.</p>
             <p><strong>During the first layer</strong> — Clean the plate as its maker recommends. Select the correct plate and filament profiles, run bed leveling and print the first layer slowly. The lines should meet without gaps or raised ridges.</p>
-            <p><strong>After several layers</strong> — Keep drafts off the bed. Try a 5&nbsp;mm outer brim in your slicer. It adds 10&nbsp;mm to both print dimensions. If space is tight, add a row or column in DrawerFit to make smaller bins. Keep the rounded corners.</p>
+            <p><strong>After several layers</strong> — Keep drafts off the bed. Try a 0.197&nbsp;in (5&nbsp;mm) outer brim in your slicer. It adds 0.394&nbsp;in to both print dimensions. If space is tight, add a row or column in DrawerFit to make smaller bins. Keep the rounded corners.</p>
             <p><strong>When removing the bin</strong> — Let the plate and bin cool together. Trim the brim before testing the fit in your drawer.</p>
             <p><a href="guides/best-3d-print-settings-drawer-organizers.html#warping">See PETG and ABS troubleshooting tips</a></p>
           </details>
           <details>
+            <summary>How do I print a bin longer than my printer bed?</summary>
+            <p>Under Printer bed, turn on Split oversized bins. Pro automatically splits oversized custom grids unless you switch it off. Bins too large in both directions can split into four corners when each corner fits your bed. Use solid walls without dividers or scoops on split bins.</p>
+            <p>With Pro, unzip the download and print each STL at 100% scale. The file names and print guide show how many copies to print. The preview shows the assembled bin. Align the teeth on a flat surface and press one pin into each side of each joint. The floor has a straight seam. Support it from below when moving a loaded bin.</p>
+          </details>
+          <details>
             <summary>How do I slice a lightweight bin with or without a finger scoop?</summary>
-            <p>Open the 3MF as a project in Bambu Studio. Confirm the printer, nozzle, plate and filament profiles. Check the sliced preview for a 1.2&nbsp;mm floor, a single wall and an open top.</p>
+            <p>Open the 3MF as a project in Bambu Studio. Confirm the printer, nozzle, plate and filament profiles. Check the sliced preview for a 0.047&nbsp;in floor, a single wall and an open top.</p>
             <p><strong>With a finger scoop</strong> the project uses a thin shell and prints one layer at a time, leaving the notch open. Keep Spiral vase off and the Arachne wall generator on.</p>
             <p><strong>Without a scoop</strong> the project uses Spiral vase. The model looks solid until sliced because the nozzle follows its outside contour.</p>
             <p>Print one bin at a time. For stepped rows, unzip the download and open each height separately. Check these settings manually if your slicer ignores project settings.</p>
@@ -543,7 +570,7 @@
           </details>
           <details>
             <summary>Is DrawerFit free? Can I sell the organizers I print?</summary>
-            <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or export lightweight bins, stepped rows or finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
+            <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or export split bins, lightweight bins, stepped rows or finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
           </details>
           <details>
             <summary>Does DrawerFit work with Gridfinity or IKEA Skådis?</summary>
@@ -611,7 +638,7 @@
         <ul class="pro-features">
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
+            <span><strong>Split oversized bins</strong> into sections with press-fit pins. <strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
           </li>
           <li>
             <span class="feat-check" aria-hidden="true">✓</span>
@@ -650,7 +677,7 @@
       <div id="proActive" hidden>
         <span class="modal-badge is-active">Pro active</span>
         <h2 class="modal-title" id="proTitleActive">This browser is unlocked.</h2>
-        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with stepped rows and finger scoops.</p>
+        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with split bins, stepped rows and finger scoops.</p>
         <div class="pro-active-card">
           <span class="feat-check" aria-hidden="true">✓</span>
           <div>
@@ -668,6 +695,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-2ACDXOLV.js"></script>
+  <script type="module" src="assets/app-4YXSBGTI.js"></script>
 </body>
 </html>

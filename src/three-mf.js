@@ -1,15 +1,7 @@
-import { buildMesh, binForHeight, vaseSolid, VASE_PROFILES, BED_PRESETS } from './generator.js'
+import { DEFAULTS, buildMesh, binForHeight, vaseSolid, VASE_PROFILES, BED_PRESETS } from './generator.js'
 import { zipSync, strToU8 } from 'fflate'
 
-/*
- * Build a valid multi-object 3MF package (ZIP) from a set of geom3, one object
- * per distinct bin size. Bambu Studio's native import format is 3MF, so this
- * gives Pro users a file that opens all bins directly in Bambu Studio. Uses the
- * same watertight mesh the STL path uses. `items` is an ordered array of
- * { geom, color? } — pass the distinct variants so a stepped/multi-size drawer
- * exports every shape, not just the tallest one.
- */
-export function meshTo3mf(items, project = null) {
+export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
   if (!Array.isArray(items)) items = [{ geom: items }]
   const num = (v) => {
     // 3MF needs plain decimal numbers (no exponent notation); keep 3 decimals.
@@ -42,7 +34,7 @@ export function meshTo3mf(items, project = null) {
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"${project ? ' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"' : ''}>
 ${project ? '<metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DrawerFit</metadata>' : ''}
 <resources>
-<basematerials id="1"><base name="PETG" displaycolor="#3198CEFF"/></basematerials>
+<basematerials id="1"><base name="PETG" displaycolor="${color}FF"/></basematerials>
 ${objsXml}</resources>
 <build>${buildXml}</build>
 </model>`
@@ -94,7 +86,7 @@ export function vaseProject(layout, height) {
     nozzle_diameter: [nozzle], extruder_nozzle_diameter: [nozzle],
     printable_area: ['0x0', `${p.bedX}x0`, `${p.bedX}x${p.bedY}`, `0x${p.bedY}`],
     printable_height: String(p.bedZ),
-    filament_ids: ['GFG99'], filament_colour: ['#3198CE'], filament_map: ['1'],
+    filament_ids: ['GFG99'], filament_colour: [p.binColor], filament_map: ['1'],
     // Studio's CLI falls back to generic PLA temperatures for sparse configs.
     // Use the BBL Generic PETG defaults without embedding machine start code.
     filament_type: ['PETG'], filament_diameter: ['1.75'], filament_density: ['1.27'],
@@ -142,5 +134,5 @@ export function vaseProject(layout, height) {
       'Metadata/project_settings.config': strToU8(JSON.stringify(settings)),
       'Metadata/model_settings.config': strToU8(config),
     },
-  })
+  }, p.binColor)
 }

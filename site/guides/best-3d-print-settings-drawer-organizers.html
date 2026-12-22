@@ -6,7 +6,8 @@
   <title>Best 3D Print Settings for Drawer Organizers (PLA vs PETG) | DrawerFit</title>
   <meta name="description" content="Recommended 3D printer settings for drawer organizers: nozzle, layer height, walls, infill, supports and speed — plus PLA vs PETG temperatures and how much filament a set really uses.">
   <link rel="canonical" href="https://printfit.app/guides/best-3d-print-settings-drawer-organizers.html">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="Best 3D print settings for drawer organizers (PLA vs PETG)">
@@ -75,10 +76,10 @@
         <table class="data">
           <thead><tr><th>Setting</th><th>Recommended</th><th>Why</th></tr></thead>
           <tbody>
-            <tr><td><strong>Nozzle</strong></td><td>0.4&nbsp;mm</td><td>The default DrawerFit walls (1.6&nbsp;mm) are exactly four 0.4&nbsp;mm lines. A 0.6&nbsp;mm nozzle works too for big garage bins — use a 1.8&nbsp;mm wall.</td></tr>
+            <tr><td><strong>Nozzle</strong></td><td>0.4&nbsp;mm</td><td>The default DrawerFit walls (0.063&nbsp;in) are exactly four 0.4&nbsp;mm lines. A 0.6&nbsp;mm nozzle works too for big garage bins — use a 0.071&nbsp;in wall.</td></tr>
             <tr><td><strong>Layer height</strong></td><td>0.20&nbsp;mm (0.16–0.24)</td><td>Strong, smooth walls at a sensible print time. 0.28–0.32&nbsp;mm is fine for rough workshop bins.</td></tr>
-            <tr><td><strong>Perimeters / walls</strong></td><td>2–3 (at least 1.2&nbsp;mm)</td><td>DrawerFit walls are already thin; printing them solid with perimeters gives the strongest result for the least filament.</td></tr>
-            <tr><td><strong>Infill</strong></td><td>10–15% (grid or gyroid)</td><td>There's almost no interior volume to fill at 1.6&nbsp;mm walls, so infill barely changes strength or weight. Use 15–20% if you thicken the walls.</td></tr>
+            <tr><td><strong>Perimeters / walls</strong></td><td>2–3 (at least 0.047&nbsp;in)</td><td>DrawerFit walls are already thin; printing them solid with perimeters gives the strongest result for the least filament.</td></tr>
+            <tr><td><strong>Infill</strong></td><td>10–15% (grid or gyroid)</td><td>There's almost no interior volume to fill at 0.063&nbsp;in walls, so infill barely changes strength or weight. Use 15–20% if you thicken the walls.</td></tr>
             <tr><td><strong>Supports</strong></td><td>Off</td><td>Bins print open-side up as exported. Nothing overhangs enough to need supports.</td></tr>
             <tr><td><strong>Build plate adhesion</strong></td><td>Brim if corners lift</td><td>Check that the brim fits on your plate. A skirt alone does not touch the bin.</td></tr>
             <tr><td><strong>Print speed</strong></td><td>50–100&nbsp;mm/s (first layer 20–30)</td><td>Slow outer walls tighten corners. On bed-slinger printers, tall thin walls can ring above ~100&nbsp;mm/s.</td></tr>
@@ -92,14 +93,14 @@
       <p>As plastic cools, it contracts. On a wide floor, uneven cooling can pull the corners up even when the first layer looked good. Print one bin in the center of the plate and change one setting per test.</p>
 
       <h3>What should I change in DrawerFit?</h3>
-      <p>Keep the outside corners rounded. The default 10&nbsp;mm radius softens the turn at each corner. Inside, rounded divider junctions and a small slope where the walls meet the floor ease the transition between thin sections. The bottom stays flat against the plate.</p>
+      <p>Keep the outside corners rounded. The default 0.394&nbsp;in radius softens the turn at each corner. Inside, rounded divider junctions and a small slope where the walls meet the floor ease the transition between thin sections. The bottom stays flat against the plate.</p>
       <p>If one large bin keeps lifting, split it into two smaller bins using <strong>Rows</strong> or <strong>Columns</strong>. Adding an internal divider leaves the same large base on the bed.</p>
 
       <h3>What if the first layer peels off?</h3>
       <p>Check that your slicer matches the plate and filament. Clean the plate according to its instructions, keep fingers off the print area and run first-layer calibration. Try 20&nbsp;mm/s for the first layer. Look for a continuous surface with no gaps or ridges.</p>
 
       <h3>What if the corners lift halfway through?</h3>
-      <p>Check for a draft or a fan blowing at one side. Try a 5&nbsp;mm outer brim, a removable strip attached to the bottom edge. A 250&nbsp;mm bin with that brim needs 260&nbsp;mm of printable width, so it will exceed a 256&nbsp;mm bed. Check the sliced preview for clearance around every edge. For one troublesome corner, try a small removable disc there, often called a mouse ear.</p>
+      <p>Check for a draft or a fan blowing at one side. Try a 0.197&nbsp;in (5&nbsp;mm) outer brim, a removable strip attached to the bottom edge. A 10&nbsp;in bin with that brim will exceed a 10&nbsp;in bed because the brim extends past both sides. Check the sliced preview for clearance around every edge. For one troublesome corner, try a small removable disc there, often called a mouse ear.</p>
       <ul>
         <li><strong>PETG</strong> — Use a compatible plate and the filament maker’s cooling profile. PETG can bond too strongly to smooth PEI. Follow the plate maker’s instructions for a release layer. Avoid pressing the nozzle closer just to increase adhesion.</li>
         <li><strong>ABS</strong> — Choose a printer rated for ABS and use a suitable enclosure to keep the air temperature steady. Follow the equipment and filament makers’ ventilation guidance for fumes. Allow the print to cool gradually inside the enclosure before removing it. Test the cooled bin for shrinkage before printing the set.</li>
@@ -119,13 +120,13 @@
           </tbody>
         </table>
       </div>
-      <p>Both materials work well with the default 1.6&nbsp;mm walls. If you print in PETG and bins feel sticky against each other, add 0.3–0.5&nbsp;mm to the gap setting — see the <a href="./drawer-organizer-tolerance-guide.html">tolerance guide</a>.</p>
+      <p>Both materials work well with the default 0.063&nbsp;in walls. If you print in PETG and bins feel sticky against each other, add 0.012–0.020&nbsp;in to the gap setting — see the <a href="./drawer-organizer-tolerance-guide.html">tolerance guide</a>.</p>
 
       <h2>How much filament will a set use?</h2>
       <p>DrawerFit estimates PETG weight at 1.27&nbsp;g/cm³. For ABS, check your slicer’s estimate with the correct filament profile. It's calculated from the model's actual volume, and because the walls and floor are thin enough to print as solid perimeters, the real print comes out close to the estimate — infill percentage won't save much.</p>
       <ul>
-        <li>The <a href="./drawer-organizer-ideas.html#stationery">five-bin stationery set</a> uses about 448 g of PETG. Its long pen tray accounts for about 109 g.</li>
-        <li>In the <a href="./drawer-organizer-ideas.html#charging">charging drawer</a>, only the battery bin in the front row needs 80 mm walls. The earbud tray is 32 mm tall and uses about 46 g. Select Height in Top to experiment with shorter walls. Custom heights require Pro to download.</li>
+        <li>The <a href="./drawer-organizer-ideas.html#stationery">five-bin stationery set</a> uses about 380 g of PETG. Its long pen tray accounts for about 100 g.</li>
+        <li>In the <a href="./drawer-organizer-ideas.html#charging">charging drawer</a>, only the battery bin in the front row needs walls 3 in tall. The earbud tray is 1 in tall and uses about 41 g. Select Height in Top to experiment with shorter walls. Custom heights require Pro to download.</li>
       </ul>
 
       <h2>Slice a custom layout</h2>
@@ -135,7 +136,7 @@
       <h2>Batch printing tips</h2>
       <ol class="steps-list">
         <li><strong>Print one bin first</strong> with your normal profile and test the fit in the drawer. It costs a fraction of the filament and catches tolerance issues early.</li>
-        <li><strong>Slice the remaining bins on as few plates as your bed allows.</strong> Leave 5–10&nbsp;mm between parts; skip the prime tower unless you have multiple filaments.</li>
+        <li><strong>Slice the remaining bins on as few plates as your bed allows.</strong> Leave 0.197–0.394&nbsp;in between parts; skip the prime tower unless you have multiple filaments.</li>
         <li><strong>Keep the same profile for the whole set.</strong> Changing layer height or material mid-way changes the dimensional accuracy and fit.</li>
         <li><strong>Let thick parts cool before removing them</strong> to avoid warping wide, flat bases.</li>
       </ol>

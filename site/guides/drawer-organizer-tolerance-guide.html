@@ -6,7 +6,8 @@
   <title>Drawer Organizer Tolerances: Gap, Clearance &amp; Fit Guide | DrawerFit</title>
   <meta name="description" content="What gap between 3D-printed bins and how much top clearance should you use? Practical tolerance guidance, defaults that work on most printers, and how to calibrate with one test print.">
   <link rel="canonical" href="https://printfit.app/guides/drawer-organizer-tolerance-guide.html">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="3D-printed drawer organizer tolerances: gap, clearance and fit">
@@ -75,21 +76,21 @@
         <table class="data">
           <thead><tr><th>Setting</th><th>Default</th><th>What it controls</th><th>When to change it</th></tr></thead>
           <tbody>
-            <tr><td><strong>Gap between bins</strong></td><td>1.5&nbsp;mm</td><td>Clear space between neighbouring bins. Larger gaps make bins easier to lift out and give the drawer more slack; smaller gaps mean more organizer area.</td><td>Raise to 2.0–2.5&nbsp;mm if your printer runs large or you want easy removal. Lower to 1.0–1.2&nbsp;mm for a snug, tightly calibrated setup.</td></tr>
-            <tr><td><strong>Top clearance</strong></td><td>2.0&nbsp;mm</td><td>How far below the drawer's top edge the bins stop, so they slide freely and never scrape.</td><td>Raise to 3&nbsp;mm if the drawer top is warped or your printer over-extrudes; lower to 1&nbsp;mm for maximum volume.</td></tr>
-            <tr><td><strong>Outer margin</strong></td><td>0&nbsp;mm</td><td>An empty band around the whole grid — room for rails, slides or very tapered corners.</td><td>Set to the rail width per side (typically 3–8&nbsp;mm) if the drawer has internal slides.</td></tr>
+            <tr><td><strong>Gap between bins</strong></td><td>0.059&nbsp;in</td><td>Clear space between neighbouring bins. Larger gaps make bins easier to lift out and give the drawer more slack; smaller gaps mean more organizer area.</td><td>Raise to 0.079–0.098&nbsp;in if your printer runs large or you want easy removal. Lower to 0.039–0.047&nbsp;in for a snug, tightly calibrated setup.</td></tr>
+            <tr><td><strong>Top clearance</strong></td><td>0&nbsp;in</td><td>How far below the drawer's top edge the bins stop, so they slide freely and never scrape.</td><td>Raise to 0.118&nbsp;in if the drawer top is warped or your printer over-extrudes; lower to 0.039&nbsp;in for maximum volume.</td></tr>
+            <tr><td><strong>Outer margin</strong></td><td>0.000&nbsp;in</td><td>An empty band around the whole grid — room for rails, slides or very tapered corners.</td><td>Set to the rail width per side (typically 0.118–0.315&nbsp;in) if the drawer has internal slides.</td></tr>
           </tbody>
         </table>
       </div>
-      <p>Everything else is arithmetic. For each axis, DrawerFit fits the bins into the usable space and floors the result to 0.1&nbsp;mm, so the worst case is a hair of extra room — never an oversized bin.</p>
+      <p>Everything else is arithmetic. For each axis, DrawerFit fits the bins into the usable space and floors the result to 0.1&nbsp;mm (about 0.004&nbsp;in), so the worst case is a hair of extra room — never an oversized bin.</p>
 
       <h2>How DrawerFit sizes each bin</h2>
       <p>For a uniform grid with inside drawer width <strong>W</strong>, outer margin <strong>m</strong>, <strong>C</strong> columns and gap <strong>g</strong>, each bin's width is:</p>
       <div class="callout"><strong>bin width = floor₀.₁( (W − 2m − (C − 1)·g) ÷ C )</strong><br>The same formula runs for depth with the row count. Height is simply the drawer height minus the top clearance, unless you customize a row or an individual bin.</div>
-      <p>Because each bin is rounded <em>down</em> to the next 0.1&nbsp;mm, the whole set always fits inside the drawer's real dimensions. The preview shows the drawer fill percentage and how many millimetres of spare room remain, so you can see the trade-off before you print.</p>
+      <p>Because each bin is rounded <em>down</em> to the next 0.1&nbsp;mm (about 0.004&nbsp;in), the whole set always fits inside the drawer's real dimensions. The preview shows the drawer fill percentage and how much space remains, so you can see the trade-off before you print.</p>
 
       <h2>What happens to the gap when you merge bins?</h2>
-      <p>In the <a href="./drawer-organizer-ideas.html#hardware">fastener tray example</a>, merging two 110 mm bins also takes in their 2 mm gap. The new tray is 222 mm wide. Its internal dividers use wall thickness, while the next removable bin still sits 2 mm away.</p>
+      <p>In the <a href="./drawer-organizer-ideas.html#hardware">fastener tray example</a>, merging two 4 in bins turns the gap between them into usable space. The tray ends up just over 8 in wide. The gap to the next bin stays the same.</p>
       <p>Double-click the width in Top to enter a new value. DrawerFit resizes adjacent columns to keep the drawer width fixed. If a bin spans the entire drawer, change the outer margin to adjust its fit. Height changes apply only to the selected bin and stay within the available clearance.</p>
 
       <h2>Calibrate with one test bin</h2>
@@ -97,19 +98,19 @@
       <ol class="steps-list">
         <li><strong>Test the tightest fit.</strong> In Top, select the widest or tallest bin you need to check. For a standard 3D print, choose Selected bin to download that STL. Custom heights require Pro to download.</li>
         <li><strong>Drop it into the drawer.</strong> It should slide in without force and sit with a little visible slack.</li>
-        <li><strong>Too tight against the drawer walls or between bins?</strong> Increase the gap by 0.5&nbsp;mm and regenerate. Each extra millimetre of gap removes a little from every bin, adding slack all round.</li>
-        <li><strong>Too loose or rattling?</strong> Reduce the gap by 0.3–0.5&nbsp;mm — a smaller gap makes each bin slightly larger. If it is still loose at the minimum gap, double-check that you measured the inside faces rather than the cabinet opening.</li>
-        <li><strong>Scraping the top?</strong> Raise the top clearance by 1&nbsp;mm and regenerate.</li>
+        <li><strong>Too tight against the drawer walls or between bins?</strong> Increase the gap by 0.020&nbsp;in and regenerate. A wider gap makes each bin slightly smaller.</li>
+        <li><strong>Too loose or rattling?</strong> Reduce the gap by 0.012–0.020&nbsp;in — a smaller gap makes each bin slightly larger. If it is still loose at the minimum gap, double-check that you measured the inside faces rather than the cabinet opening.</li>
+        <li><strong>Scraping the top?</strong> Raise the top clearance by 0.039&nbsp;in and regenerate.</li>
       </ol>
       <p>Once the test bin fits, print the rest with the same file; every bin in a uniform grid is identical.</p>
 
       <h2>Wall thickness and print resolution</h2>
-      <p>The default 1.6&nbsp;mm wall is four 0.4&nbsp;mm extrusion lines — solid, stiff and quick to print. The 1.2&nbsp;mm floor is six 0.2&nbsp;mm layers. For heavy garage parts or bins wider than about 220&nbsp;mm, try a 2.0–2.4&nbsp;mm wall and a 1.6&nbsp;mm floor. A 6–8&nbsp;mm corner radius removes the sharpest stress points and feels better in the hand.</p>
+      <p>The default 0.063&nbsp;in wall is four 0.4&nbsp;mm extrusion lines — solid, stiff and quick to print. The 0.047&nbsp;in floor is six 0.2&nbsp;mm layers. For heavy garage parts or bins wider than about 9&nbsp;in, try a 0.079–0.094&nbsp;in wall and a 0.063&nbsp;in floor. A 0.236–0.315&nbsp;in corner radius removes the sharpest stress points and feels better in the hand.</p>
 
       <h2>Material matters a little</h2>
       <ul>
         <li><strong>PLA</strong> is stiff and dimensionally predictable — a good default for desk and bathroom organizers. It softens around 55–60&nbsp;°C, so avoid hot garages and cars.</li>
-        <li><strong>PETG</strong> is tougher and handles heat better, ideal for kitchens and workshops. It can be slightly "grabby" and stringy: add about 0.3–0.5&nbsp;mm to the gap if bins feel sticky against each other.</li>
+        <li><strong>PETG</strong> is tougher and handles heat better, ideal for kitchens and workshops. It can be slightly "grabby" and stringy: add about 0.012–0.020&nbsp;in to the gap if bins feel sticky against each other.</li>
         <li><strong>ABS/ASA</strong> shrink noticeably more, so fitted parts should be calibrated with a test bin before committing a full set.</li>
       </ul>
 
@@ -118,11 +119,11 @@
         <table class="data">
           <thead><tr><th>Scenario</th><th>Gap between bins</th><th>Top clearance</th></tr></thead>
           <tbody>
-            <tr><td>Calibrated modern printer (Bambu, Prusa, recent Creality)</td><td>1.0–1.5&nbsp;mm</td><td>2&nbsp;mm</td></tr>
-            <tr><td>Stock or older printer, unknown flow calibration</td><td>1.5–2.0&nbsp;mm</td><td>2–3&nbsp;mm</td></tr>
-            <tr><td>PETG bins</td><td>1.8–2.5&nbsp;mm</td><td>2&nbsp;mm</td></tr>
-            <tr><td>Easy-access bins for kids or large fingers</td><td>2.5–3.0&nbsp;mm</td><td>2–3&nbsp;mm</td></tr>
-            <tr><td>Snug parts bins in a toolbox (calibrated printer)</td><td>1.0&nbsp;mm</td><td>1–2&nbsp;mm</td></tr>
+            <tr><td>Calibrated modern printer (Bambu, Prusa, recent Creality)</td><td>0.039–0.059&nbsp;in</td><td>0.079&nbsp;in</td></tr>
+            <tr><td>Stock or older printer, unknown flow calibration</td><td>0.059–0.079&nbsp;in</td><td>0.079–0.118&nbsp;in</td></tr>
+            <tr><td>PETG bins</td><td>0.071–0.098&nbsp;in</td><td>0.079&nbsp;in</td></tr>
+            <tr><td>Easy-access bins for kids or large fingers</td><td>0.098–0.118&nbsp;in</td><td>0.079–0.118&nbsp;in</td></tr>
+            <tr><td>Snug parts bins in a toolbox (calibrated printer)</td><td>0.039&nbsp;in</td><td>0.039–0.079&nbsp;in</td></tr>
           </tbody>
         </table>
       </div>

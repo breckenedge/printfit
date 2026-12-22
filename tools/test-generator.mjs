@@ -1,6 +1,6 @@
 /* Sanity tests for the DrawerFit geometry engine. Run: npm test */
 import { strFromU8, unzipSync } from 'fflate'
-import { vaseProject } from '../src/three-mf.js'
+import { meshTo3mf, vaseProject } from '../src/three-mf.js'
 import jscad from '@jscad/modeling'
 import {
   DEFAULTS,
@@ -13,6 +13,8 @@ import {
   geometryToStl,
   geometryStats,
   generateLaserCutSvg,
+  laserFileStem,
+  laserVariantParts,
 } from '../src/generator.js'
 
 const { measurements } = jscad
@@ -68,6 +70,19 @@ console.log('\nGeometry: plain bin')
   // Rough analytic volume: outer shell area * h - inner cavity volume
   const approxVol = (160 * 120 - (160 - 3.2) * (120 - 3.2)) * 75 + (160 - 3.2) * (120 - 3.2) * 1.2
   check('volume is in the expected range', Math.abs(st.volume - approxVol) / approxVol < 0.04, `${st.volume.toFixed(0)} vs ${approxVol.toFixed(0)}`)
+  check('invalid colors revert to white', normalizeParams({binColor: 'green'}).params.binColor === '#ffffff')
+  for (const color of ['#ffffff', '#098abc']) {
+    const stl = geometryToStl(g, color)
+    const offset = Buffer.from(stl).indexOf('COLOR=')
+    check('STL stores opaque RGBA ' + color, offset >= 0 &&
+      Buffer.from(stl, offset + 6, 4).toString('hex') === color.slice(1) + 'ff')
+    const view = new DataView(stl)
+    let inherits = true
+    for (let i = 84; i < stl.byteLength; i += 50) inherits &&= view.getUint16(i + 48, true) === 0x8000
+    check('all facets inherit the STL header color', inherits)
+    const pkg = unzipSync(meshTo3mf(g, null, color))
+    check('3MF material uses ' + color, strFromU8(pkg['3D/3dmodel.model']).includes('displaycolor="' + color + 'FF"'))
+  }
   const buf = geometryToStl(g)
   const dv = new DataView(buf)
   const nTris = dv.getUint32(80, true)
@@ -150,8 +165,8 @@ console.log('\nLaser sheets')
 {
   const L = computeLayout({ drawerH: 75, divY: 1 })
   const plan = generateLaserCutSvg(L)
-  check('each cell gets four walls, a floor and the selected slat', plan.panels.length === 36 &&
-    new Set(plan.panels.map(p => p.name)).size === 36 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
+  check('each cell gets four walls and a floor with no internal slats', plan.panels.length === 30 &&
+    new Set(plan.panels.map(p => p.name)).size === 30 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
   check('six trays fill 520 × 420 within gap and tenth-mm rounding',
     Math.abs(3 * L.binW + 2 * L.params.gap - 520) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 420) < 0.2)
   check('nominal outlines only, no labels, frames or open slot lines', plan.sheets.every(s =>
@@ -196,16 +211,12 @@ console.log('\nLaser sheets')
   check('bottom tabs mesh with all four floor edges', base.w === L.binW && base.h === L.binD &&
     everyMm(base.w, x => front.inside(x, 72.4) !== base.inside(x, 0.8) && base.inside(x, 0.8) === base.inside(x, base.h - 0.8)) &&
     everyMm(base.h, y => side.inside(y, 72.4) !== base.inside(0.8, y) && base.inside(0.8, y) === base.inside(base.w - 0.8, y)))
-  const across = part(mixed, 'r1c1-across-1'), along = part(mixed, 'r1c1-long-1')
-  check('stepped walls preserve floor thickness and row heights', along.h === 42 && part(mixed, 'r2c1-front').h === 70)
-  check('all 2 × 3 crossings have opposing half laps exactly one stock width', [1, 2, 3].every(i => {
-    const x = along.w * i / 4
-    return !along.inside(x + 1.49, 20.9) && along.inside(x + 1.51, 20.9) && along.inside(x, 21.1)
-  }) && [1, 2].every(i => {
-    const x = across.w * i / 3
-    return !across.inside(x - 1.49, 21.1) && across.inside(x - 1.51, 21.1) && across.inside(x, 20.9)
-  }))
-  check('a lone divider needs no half lap', plan.panels.find(p => p.name === 'r1c1-across-1').points.length === 4)
+  check('stepped walls preserve floor thickness and row heights', part(mixed, 'r1c1-front').h === 45 && part(mixed, 'r2c1-front').h === 70)
+  check('laser mode suppresses box subdivisions in uniform and custom layouts', (() => {
+    const u = computeLayout({ mode: 'laser', divX: 2, divY: 3 })
+    const t = computeLayout({ mode: 'laser', table: { x: [1, 1], y: [1], boxes: [[0, 0, 1, 1, 2, 1]] } })
+    return !u.params.divX && !u.params.divY && t.cells.every(c => !c.divX && !c.divY)
+  })())
   const raw = { mode: 'laser', cols: 1, rows: 1, bedX: 150, bedY: 150, bedZ: 100, drawerH: 180,
     laserSheetY: 500, laserStock: 4 }
   const single = computeLayout(raw)
@@ -217,6 +228,28 @@ console.log('\nLaser sheets')
   try { generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420 })) }
   catch (err) { rejected = err instanceof RangeError && err.message.includes('floor') }
   check('oversized floor requires a larger sheet including edge margins', rejected)
+
+  const divLayout = computeLayout({ mode: 'laser', laserStyle: 'dividers', laserStock: 3, divX: 1, divY: 1, cols: 2, rows: 1, drawerH: 60 })
+  const divPlan = generateLaserCutSvg(divLayout)
+  check('dividers-only omits all floor panels and subdivisions', divPlan.panels.length === 8 &&
+    divPlan.panels.every(p => !p.name.endsWith('-floor')))
+  check('dividers-only keeps all sheets inside bed with clearance', divPlan.sheets.every(safe))
+  const divFront = part(divPlan, 'r1c1-front'), divSide = part(divPlan, 'r1c1-left')
+  check('dividers-only walls interlock across full height with flat bottom',
+    divFront.h === 60 && divSide.h === 60 &&
+    everyMm(60, y => divFront.inside(1.5, y) !== divSide.inside(1.5, y)) &&
+    everyMm(divFront.w, x => divFront.inside(x, 59.5)) &&
+    everyMm(divSide.w - 6, x => divSide.inside(x + 3, 59.5)))
+  const noFloorFit = generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420, laserStyle: 'dividers' }))
+  check('oversized box fits in dividers-only mode without floor', noFloorFit.panels.length === 4)
+  check('dividers-only file stem includes dividers', laserFileStem(divLayout).includes('laser-dividers-'))
+  check('unknown laserStyle falls back to boxes', computeLayout({ mode: 'laser', laserStyle: 'other' }).params.laserStyle === 'boxes')
+  check('print mode keeps floor when laserStyle is dividers', computeLayout({ mode: 'print', laserStyle: 'dividers' }).params.floor === 1.2)
+  const fullVariants = laserVariantParts(computeLayout({ mode: 'laser', cols: 3, rows: 2, divX: 1 }))
+  const divVariants = laserVariantParts(divLayout)
+  check('laserVariantParts deduplicates identical cells and omits floor in dividers mode',
+    fullVariants.size === 1 && [...fullVariants.values()][0].parts.length === 5 &&
+    divVariants.size === 1 && [...divVariants.values()][0].parts.every(p => p.kind !== 'floor'))
 }
 
 console.log('\nSlicer 3MF + dedup')
@@ -252,7 +285,7 @@ console.log('\nLightweight 3MF')
     const layout = computeLayout({ ...raw, nozzle })
     const p = layout.params
     check(`${nozzle} mm suppresses conflicting geometry`, !p.divX && !p.divY && !p.scoop)
-    const withScoop = computeLayout({ ...raw, nozzle, scoop: true })
+    const withScoop = computeLayout({ ...raw, nozzle, scoop: true, binColor: '#098abc' })
     const shells = buildLayoutGeometries(withScoop)
     check(`${nozzle} mm lightweight accepts scoops without dividers`, withScoop.params.scoop &&
       withScoop.params.lightweight && !withScoop.params.divX && !withScoop.params.divY)
@@ -260,6 +293,7 @@ console.log('\nLightweight 3MF')
       const pkg = unzipSync(vaseProject(withScoop, h))
       const settings = JSON.parse(strFromU8(pkg['Metadata/project_settings.config']))
       const xml = strFromU8(pkg['3D/3dmodel.model'])
+      check('project color matches material', settings.filament_colour[0] === '#098abc' && xml.includes('displaycolor="#098abcFF"'))
       const mesh = buildMesh(shell)
       check('3MF traces a single thin wall with an open notch', settings.spiral_mode === '0' &&
         settings.wall_generator === 'arachne' && settings.wall_loops === '1' && +settings.outer_wall_line_width === p.wall &&

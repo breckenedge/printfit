@@ -6,7 +6,8 @@
   <title>How to Measure a Drawer for 3D-Printed Organizers (in 2 Minutes) | DrawerFit</title>
   <meta name="description" content="Measure your drawer's inside width, depth and height correctly the first time — where to put the tape, how to handle tapers and rails, and what not to subtract.">
   <link rel="canonical" href="https://printfit.app/guides/how-to-measure-a-drawer.html">
-  <meta name="theme-color" content="#f7f5f0">
+  <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="article">
   <meta property="og:title" content="How to measure a drawer for 3D-printed organizers">
@@ -72,7 +73,7 @@
     <div class="article-body">
       <h2>What you need</h2>
       <ul>
-        <li><strong>A tape measure or rigid ruler</strong> that reads in millimetres (or inches — multiply by 25.4).</li>
+        <li><strong>A tape measure or rigid ruler</strong> marked in inches.</li>
         <li><strong>An empty drawer</strong>, pulled out far enough to reach the back.</li>
         <li><strong>Something to note the numbers</strong> — or just type them straight into <a href="../">DrawerFit</a>.</li>
       </ul>
@@ -109,26 +110,26 @@
       <h2>Step 3 — Inside height (floor to top edge)</h2>
       <p>From the inside bottom of the drawer, measure straight up to the top edge of a side wall. Again, check it near the front and the back and use the smallest reading. You don't need to leave extra room for an overhanging countertop — bins sit inside the box, below the top edge.</p>
 
-      <div class="callout"><strong>Don't subtract gaps or tolerances yourself.</strong> Enter the raw inside measurements. DrawerFit subtracts the 2&nbsp;mm top clearance, the gap between bins, and any outer margin for you, then rounds every bin down to 0.1&nbsp;mm so a set can never come out oversized.</div>
+      <div class="callout"><strong>Don't subtract gaps or tolerances yourself.</strong> Enter the raw inside measurements. Top clearance defaults to zero. Set it under Fine tuning if you need space above the bins. DrawerFit also accounts for gaps and outer margins.</div>
 
       <h2>Watch out for tapers, rails and obstacles</h2>
       <ul>
         <li><strong>Tapered drawers.</strong> Many drawer boxes are narrower at the back or near the bottom. The smallest reading wins; the spare room ends up at the roomier end and is invisible once the bins are in.</li>
         <li><strong>Slides and rails inside the box.</strong> Measure the clear space between them and use that as the width, or keep the true width and set <em>Outer margin</em> (under Fine tuning) to the rail width per side.</li>
         <li><strong>Drawer fronts / countertops.</strong> Ignore anything above the drawer's side walls — it doesn't touch the bins.</li>
-        <li><strong>Very rounded corners.</strong> Match your drawer's corner radius with the <em>Corner radius</em> control (6–8&nbsp;mm suits most wooden and metal drawers).</li>
+        <li><strong>Very rounded corners.</strong> Match your drawer's corner radius with the <em>Corner radius</em> control (0.236–0.315&nbsp;in suits most wooden and metal drawers).</li>
       </ul>
 
       <h2>A worked example</h2>
-      <p>Say your desk drawer measures <strong>520&nbsp;mm wide × 420&nbsp;mm deep × 80&nbsp;mm high</strong> inside. Pick a 3 × 2 grid with the default 1.5&nbsp;mm gap and 2&nbsp;mm top clearance. DrawerFit produces six bins of <strong>172.3 × 209.2 × 78.0&nbsp;mm</strong> that fill 99% of the drawer with about 0.1&nbsp;mm to spare — no slicer rescaling needed. <a href="../?w=520&amp;d=420&amp;h=80&amp;c=3&amp;r=2">Open that exact setup</a>.</p>
+      <p>Select <strong>in</strong> in DrawerFit. Suppose your desk drawer measures <strong>20&nbsp;in wide × 17&nbsp;in deep × 3&nbsp;in high</strong> inside. Pick a 3 × 2 grid with the default gap and top clearance. DrawerFit produces six bins measuring about <strong>7 × 8 × 3&nbsp;in</strong>. <a href="../?w=508&amp;d=431.8&amp;h=76.2&amp;cr=10&amp;c=3&amp;r=2">Open that exact setup</a>.</p>
 
       <h2>Measure the items that need their own bin</h2>
-      <p>Lay the longest item flat and measure it end to end. Top shows the outside of each bin. A 240 mm tray with 1.6 mm walls leaves about 236.8 mm down the middle before allowing for rounded corners. Measure the thickest item too, especially if the drawer slides under a rail.</p>
+      <p>Lay the longest item flat and measure it end to end. Top shows the outside of each bin. A 9 in tray leaves just under 9 in of usable space down the middle before allowing for rounded corners. Measure the thickest item too, especially if the drawer slides under a rail.</p>
       <p>In <a href="./drawer-organizer-ideas.html#stationery">the pen tray example</a>, two rows merge into a single long bin. Enter your real drawer size first, then double-click a dimension in Top to fine-tune the tray. For a shallow tray beside a tall one, select the shallow bin and choose Height. Individual heights are free to preview and require Pro for downloads.</p>
 
       <h2>Quick checklist</h2>
       <ul>
-        <li>Measure inside faces only, in millimetres.</li>
+        <li>Measure inside faces only, using the units selected in DrawerFit.</li>
         <li>Take each reading in two places and keep the smallest.</li>
         <li>Use the drawer box height, not the cabinet opening.</li>
         <li>Enter the raw numbers — let the generator handle gaps and clearance.</li>

@@ -87,3 +87,14 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  .type-switch {
+    background: #1a2335;
+  }
+  .type-switch button.is-active {
+    background: #283650;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+}

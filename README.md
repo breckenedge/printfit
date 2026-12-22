@@ -124,7 +124,15 @@ node tools/make-media.mjs       # regenerate OG image + README screenshot (serve
 node tools/make-samples.mjs     # regenerate sample STLs
 node tools/usage.mjs            # OpenRouter token spend vs. the $75 budget (reads harness credential; key never printed)
 node tools/metrics.mjs          # impact snapshot: site counters + Polar funnel + GitHub traffic (--json, --record)
+node tools/submit-sitemap.mjs --check  # verify sitemap URLs use only https://printfit.app
 ```
+
+Pushes that change `site/sitemap.xml` or `docs/sitemap.xml` on `main` run the
+`Submit sitemap to Google` workflow, which validates the sitemap and submits
+`https://printfit.app/sitemap.xml` to Google Search Console. To enable submission,
+create a Google Cloud service account, invite its email as an owner of the
+`https://printfit.app/` property in Search Console, and store its JSON key as the
+repository secret `GSC_SERVICE_ACCOUNT_JSON`.
 
 Headless QA scripts use the installed Chrome/Edge via `puppeteer-core` (dev dependency).
 

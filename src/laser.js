@@ -65,44 +65,51 @@ function wallProfile(length, h, t, floor, slots, side, scoop) {
   return [...top, ...right, ...bottom.reverse().slice(1, -1), ...left.reverse()]
 }
 
-function divider(length, h, t, crossings, fromBottom) {
-  const slots = Array.from({ length: crossings }, (_, i) => {
-    const x = length * (i + 1) / (crossings + 1)
-    return [x - t / 2, x + t / 2]
-  })
-  const outline = [...edge(0, length, 0, h / 2, slots), [length, h], [0, h]]
-  return fromBottom ? outline.map(([x, y]) => [x, h - y]).reverse() : outline
+function cellParts(w, d, height, p, t) {
+  const dividersOnly = p.laserStyle === 'dividers'
+  const f = dividersOnly ? 0 : p.floor
+  if (!Number.isFinite(t) || t <= 0 || t >= w / 2 || t >= d / 2) {
+    throw new RangeError('Wall stock is too thick for these boxes.')
+  }
+  const xs = dividersOnly ? [] : tabs(w, t, p.cornerRadius)
+  const ys = dividersOnly ? [] : tabs(d, t, p.cornerRadius)
+  const radius = Math.min(t / 2, p.cornerRadius)
+  const h = mm(height - f)
+  const parts = []
+  const add = (kind, width, partH, points, stock = t) => {
+    const xy = points.map(([x,y]) => [mm(x), mm(y)])
+    const outline = xy.filter(([x,y], i) => {
+      const prev = xy[(i + xy.length - 1) % xy.length]
+      return x !== prev[0] || y !== prev[1]
+    })
+    parts.push({ kind, stock, w: mm(width), h: mm(partH), points: outline })
+  }
+  add('front', w, height, wallProfile(w, h, t, f, xs, false, p.scoop && p.scoopRadius))
+  add('back', w, height, wallProfile(w, h, t, f, xs, false))
+  for (const side of ['left', 'right']) add(side, d, height, wallProfile(d, h, t, f, ys, true))
+  if (!dividersOnly) add('floor', w, d, base(w, d, t, radius, xs, ys), f)
+  return parts
 }
 
 function partsFor(layout, t) {
   const parts = []
   for (const cell of layout.cells) {
     const { params: p, binW: w, binD: d } = layout.variants?.get(cell.key) || layout
-    const f = p.floor
-    const innerW = mm(w - 2 * t), innerD = mm(d - 2 * t)
-    if (!Number.isFinite(t) || t <= 0 || t >= innerW / (p.divX + 1) || t >= innerD / (p.divY + 1)) {
-      throw new RangeError('Wall stock is too thick for these compartments.')
+    for (const part of cellParts(w, d, cell.height, p, t)) {
+      parts.push({ name: `r${cell.row + 1}c${cell.col + 1}-${part.kind}`, stock: part.stock, w: part.w, h: part.h, points: part.points })
     }
-    const xs = tabs(w, t, p.cornerRadius), ys = tabs(d, t, p.cornerRadius)
-    const radius = Math.min(t / 2, p.cornerRadius)
-    const h = mm(cell.height - f)
-    const add = (kind, width, height, points, stock = t) => {
-      const name = `r${cell.row + 1}c${cell.col + 1}-${kind}`
-      const xy = points.map(([x,y]) => [mm(x), mm(y)])
-      const outline = xy.filter(([x,y], i) => {
-        const prev = xy[(i + xy.length - 1) % xy.length]
-        return x !== prev[0] || y !== prev[1]
-      })
-      parts.push({ name, stock, w: mm(width), h: mm(height), points: outline })
-    }
-    add('front', w, cell.height, wallProfile(w, h, t, f, xs, false, p.scoop && p.scoopRadius))
-    add('back', w, cell.height, wallProfile(w, h, t, f, xs, false))
-    for (const side of ['left', 'right']) add(side, d, cell.height, wallProfile(d, h, t, f, ys, true))
-    add('floor', w, d, base(w, d, t, radius, xs, ys), f)
-    for (let i = 1; i <= p.divX; i++) add(`long-${i}`, innerD, h, divider(innerD, h, t, p.divY, false))
-    for (let i = 1; i <= p.divY; i++) add(`across-${i}`, innerW, h, divider(innerW, h, t, p.divX, true))
   }
   return parts
+}
+
+export function laserVariantParts(layout, mat = layout.params.wall) {
+  const variants = new Map()
+  for (const cell of layout.cells) {
+    if (variants.has(cell.key)) continue
+    const { params: p, binW: w, binD: d } = layout.variants?.get(cell.key) || layout
+    variants.set(cell.key, { w, d, height: cell.height, params: p, parts: cellParts(w, d, cell.height, p, mat) })
+  }
+  return variants
 }
 
 // Maximal empty rectangles may overlap each other. Split *every* rectangle
@@ -186,5 +193,5 @@ export function generateLaserCutSvg(layout, { mat = layout.params.wall } = {}) {
 }
 
 export function laserFileStem({ params: p }) {
-  return `printfit-laser-${p.drawerW}x${p.drawerD}x${p.drawerH}mm`
+  return `printfit-laser${p.laserStyle === 'dividers' ? '-dividers' : ''}-${p.drawerW}x${p.drawerD}x${p.drawerH}mm`
 }
