@@ -192,8 +192,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     if (!Number.isFinite(value)) return 'Enter a number in '+unit()+'.'
     if (axis!=='z') return setSize(table,axis,value)
     const p = L.params
-    const min = p.floor+4, max = Math.max(min,p.drawerH-p.clearance)
-    if (value/10<min || value/10>max) return 'Enter a bin height from '+format(min)+' to '+format(max)+' '+unit()+'.'
+    const min = Math.ceil((p.floor+4)*10-1e-8)
+    const max = Math.max(min,Math.floor((p.drawerH-p.clearance)*10+1e-8))
+    if (value<min || value>max) return 'Enter a bin height from '+format(min/10)+' to '+format(max/10)+' '+unit()+'.'
     const b = boxFor(table)
     if (value === Math.round(L.rowHeights[anchor.row]*10)) b.length=6
     else b[6]=value

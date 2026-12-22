@@ -11,7 +11,7 @@ try {
     const errors = []
     page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
     await page.setViewport({width,height})
-    await page.goto((process.env.BASE_URL || 'http://localhost:4173/')+'?mode=print&w=330&d=210&c=3&r=2')
+    await page.goto((process.env.BASE_URL || 'http://localhost:4173/')+'?mode=print&w=330&d=210&h=76.1&cl=0.2&c=3&r=2')
     await page.waitForFunction(()=>window.__printfit)
     await page.click('#unitMetric')
     const ready = async () => {
@@ -76,6 +76,9 @@ try {
     await page.click('#binMenu [data-default]')
     await page.click('#binMenu [type=submit]')
     assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
+    await open()
+    await page.$eval('#binMenu form',form=>{form.elements.z.value='75.9'; form.requestSubmit()})
+    assert.equal(await page.evaluate(()=>window.__printfit.current.L.cells[1].height),75.9)
     await page.click('#viewTop')
     assert.equal(await page.$eval('#binName',el=>el.value),'Pens')
     await page.click('#modeLaser')
