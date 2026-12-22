@@ -167,8 +167,8 @@ console.log('\nLaser sheets')
   const plan = generateLaserCutSvg(L)
   check('each cell gets four walls and a floor with no internal slats', plan.panels.length === 30 &&
     new Set(plan.panels.map(p => p.name)).size === 30 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
-  check('six trays fill 520 × 420 within gap and tenth-mm rounding',
-    Math.abs(3 * L.binW + 2 * L.params.gap - 520) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 420) < 0.2)
+  check('six trays fill 508 × 431.8 within gap and tenth-mm rounding',
+    Math.abs(3 * L.binW + 2 * L.params.gap - 508) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 431.8) < 0.2)
   check('nominal outlines only, no labels, frames or open slot lines', plan.sheets.every(s =>
     s.svg.includes(`width="${L.params.laserSheetX}mm" height="${L.params.laserSheetY}mm"`) &&
     !/<(text|rect|line)\b/.test(s.svg) &&
@@ -209,8 +209,8 @@ console.log('\nLaser sheets')
   check('side and front fingers alternate and never collide or leave gaps', front.inside(0.8, 1) && !front.inside(0.8, 13) &&
     everyMm(71.8, y => front.inside(0.8, y) !== side.inside(0.8, y)))
   check('bottom tabs mesh with all four floor edges', base.w === L.binW && base.h === L.binD &&
-    everyMm(base.w, x => front.inside(x, 72.4) !== base.inside(x, 0.8) && base.inside(x, 0.8) === base.inside(x, base.h - 0.8)) &&
-    everyMm(base.h, y => side.inside(y, 72.4) !== base.inside(0.8, y) && base.inside(0.8, y) === base.inside(base.w - 0.8, y)))
+    everyMm(base.w, x => front.inside(x, front.h - 0.2) !== base.inside(x, 0.8) && base.inside(x, 0.8) === base.inside(x, base.h - 0.8)) &&
+    everyMm(base.h, y => side.inside(y, side.h - 0.2) !== base.inside(0.8, y) && base.inside(0.8, y) === base.inside(base.w - 0.8, y)))
   check('stepped walls preserve floor thickness and row heights', part(mixed, 'r1c1-front').h === 45 && part(mixed, 'r2c1-front').h === 70)
   check('laser mode suppresses box subdivisions in uniform and custom layouts', (() => {
     const u = computeLayout({ mode: 'laser', divX: 2, divY: 3 })
@@ -345,12 +345,12 @@ console.log('\nCustom grid')
   const singleRow = computeLayout(overrides)
   const shapes = buildLayoutGeometries(singleRow)
   check('custom height only changes one bin in a single row', singleRow.cells[0].height===43.3 &&
-    singleRow.cells[1].height===78 && singleRow.params.customHeights)
+    singleRow.cells[1].height===76.2 && singleRow.params.customHeights)
   check('custom heights reach exported geometry',approx(bbox(shapes.get(singleRow.cells[0].key)).sz,43.3))
   const laser = generateLaserCutSvg(computeLayout({...overrides,mode:'laser'}))
   check('laser panels use individual heights',laser.panels.find(p=>p.name==='r1c1-front').h===43.3)
   check('lightweight height follows nozzle layers',computeLayout({...overrides,lightweight:true,nozzle:0.8}).cells[0].height===43.2)
-  check('custom height respects clearance',computeLayout({...overrides,drawerH:32}).cells[0].height===30)
+  check('custom height respects clearance',computeLayout({...overrides,drawerH:32,clearance:2}).cells[0].height===30)
   check('impossible layout paused',computeLayout({...raw,drawerW:80,margin:10}).params.tablePaused)
   check('overlaps rejected',!computeLayout({table:{...table,boxes:[...table.boxes,[0,1,1,1,1,0]]}}).params.table)
 }
