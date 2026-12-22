@@ -435,7 +435,7 @@ function renderBedFitNote(L) {
     const parts = current.parts
     host.hidden = false
     host.textContent = parts?.error || (!parts ? 'All bins fit. Reduce rows or columns to make larger bins.' :
-      parts.pins ? `Assembled view. ${parts.corners ? 'Four corners interlock at a 32 mm square center pad raised 5.5 mm above the floor. ' : ''}Export includes ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
+      parts.pins ? `Assembled view. ${parts.centerPins ? 'Four short pins lock each 46 mm square center pad, raised 5.5 mm above the floor. ' : ''}Export includes ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
       'Rotate bins to fit without seams.')
     return
   }
@@ -954,14 +954,14 @@ function downloadPartsZip() {
       const bytes = generate ? geometryToStl(generate(variantGeoms), L.params.binColor) : buffers.get(key)
       if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
       files[filename] = new Uint8Array(bytes)
-      const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : 'One pin per rim socket'
+      const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : name === 'center-pin' ? 'Four short pins per center pad' : 'One tall pin per rim socket'
       guide.push(`Print ${copies} x ${filename}  (${positions})`)
     }
-    if (parts.corners) guide.push('', 'Lay the four corners flat with the front edge toward you.',
+    if (parts.centerPins) guide.push('', 'Lay the four corners flat with the front edge toward you.',
       'Slide left and right corners together in pairs, then join the front and back pairs.',
-      'Seat the teeth on both sides of the raised center pad before inserting the four rim pins.')
-    if (parts.pins) guide.push('', 'Align all side teeth on a flat surface before fitting any pins.',
-      'Press one pin into each rim socket from above, narrow end first. Support the floor when lifting.')
+      'Seat all center teeth. Support the pad from below and press the four short center pins into the top slots, narrow end first.')
+    if (parts.pins) guide.push('', 'Keep all side teeth aligned on a flat surface.',
+      'Press one tall pin into each rim socket from above, narrow end first. Support the floor when lifting.')
     files['README.txt'] = strToU8(guide.join('\n'))
     const zip = zipSync(files, {level:3})
     downloadBlob(new Blob([zip], {type:'application/zip'}), `printfit-drawerfit-parts-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm.zip`)

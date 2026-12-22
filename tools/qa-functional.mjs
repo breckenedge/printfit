@@ -268,7 +268,7 @@ console.log('\n1. Fresh load + live inputs')
     [450,'&table='+encodeURIComponent(JSON.stringify({x:[1,1,1],y:[1],boxes:[[0,0,2,1,0,0]]})),
       ['part-1-of-2-x1','part-2-of-2-x1','whole-x1','pin-x2']],
     [355.6,'?mode=print&printer=p2s&w=355.6&d=450.85&h=50.8&c=4&r=5&cr=10&table=%7B%22x%22%3A%5B87.7%2C87.7%2C87.7%2C87.7%5D%2C%22y%22%3A%5B88.9%2C88.9%2C88.9%2C88.9%2C88.9%5D%2C%22boxes%22%3A%5B%5B0%2C4%2C2%2C1%2C0%2C0%5D%2C%5B2%2C4%2C2%2C1%2C0%2C0%5D%2C%5B0%2C0%2C4%2C4%2C0%2C0%5D%5D%7D',
-      ['front-left-x1','front-right-x1','back-left-x1','back-right-x1','whole-x2','pin-x4']],
+      ['front-left-x1','front-right-x1','back-left-x1','back-right-x1','whole-x2','printfit-pin-x4','printfit-center-pin-x4']],
   ]) {
     await page.goto(BASE + (extra.startsWith('?') ? extra : `?w=${w}&d=101.6&h=50.8&c=1&bx=256&by=256&split=1` + (extra || '&r=1')))
     await page.waitForSelector('#btnDownloadAll[data-mode="parts"]')
