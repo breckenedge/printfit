@@ -205,7 +205,11 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const error = menu.querySelector('[role=alert]')
   const closeMenu = () => menu.close()
   menu.querySelector('[data-close]').onclick = closeMenu
-  menu.querySelector('[data-default]').onclick = () => fields.color.value = L.params.binColor
+  let resetColor
+  menu.querySelector('[data-default]').onclick = () => {
+    resetColor = true
+    fields.color.value = L.params.binColor
+  }
   menu.onpointerdown = e => {
     const {left,right,top,bottom} = menu.getBoundingClientRect()
     if (e.clientX<left || e.clientX>right || e.clientY<top || e.clientY>bottom) closeMenu()
@@ -217,6 +221,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const p = L.params
     menu.querySelector('strong').textContent = 'Bin R'+(cell.row+1)+' C'+(cell.col+1)+' · '+unit()
     fields.label.value = nameOf(cell)
+    resetColor = false
     fields.color.value = cell.color || p.binColor
     fields.x.disabled = cell.nx===p.cols
     fields.y.disabled = cell.ny===p.rows
@@ -247,13 +252,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const color = fields.color.value
     if (label) binNames[key] = label
     else delete binNames[key]
-    if (color !== (anchor.color || L.params.binColor)) {
+    if (resetColor || color !== (anchor.color || L.params.binColor)) {
       if (color !== L.params.binColor) binColors[key] = color
       else delete binColors[key]
     }
     closeMenu()
     if (changed.length) commit(table,changed.includes('z'),{binNames,binColors})
-    else if (label!==nameOf(anchor) || color!==(anchor.color || L.params.binColor)) change({binNames,binColors})
+    else if (label!==nameOf(anchor) || binColors[key]!==read().binColors?.[key]) change({binNames,binColors})
   }
 
   function editDimension(number) {

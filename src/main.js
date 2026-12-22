@@ -282,9 +282,12 @@ function runUpdate(refit, tried) {
   const variantGeoms = ui.mode === 'print' ? buildLayoutGeometries(L) : new Map()
   const buffers = new Map()
   const stats = new Map()
-  for (const [h, g] of variantGeoms) {
-    buffers.set(h, geometryToStl(g, L.variants?.get(h)?.params.binColor || L.params.binColor))
-    stats.set(h, geometryStats(g))
+  const firstKey = new Map()
+  for (const [key, g] of variantGeoms) {
+    if (!firstKey.has(g)) firstKey.set(g,key)
+    const first = firstKey.get(g)
+    buffers.set(key, buffers.get(first) || geometryToStl(g, L.params.binColor))
+    stats.set(key, stats.get(first) || geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
   const autoSplit = pro && state.split == null && L.params.table &&
@@ -883,6 +886,12 @@ function placements(L) {
     `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments${L.params.customColors ? " · "+(c.color || L.params.binColor) : ""}`)]
 }
 
+function exportStl(key) {
+  const {L,variantGeoms,buffers} = current
+  const color = L.variants?.get(key)?.params.binColor
+  return color && color !== L.params.binColor ? geometryToStl(variantGeoms.get(key),color) : buffers.get(key)
+}
+
 function colorSuffix(L,key) {
   return L.params.customColors ? '-' + L.variants.get(key).params.binColor.slice(1) : ''
 }
@@ -986,7 +995,7 @@ function downloadVase() {
 
 function downloadPartsZip() {
   if (!pro) return openDownloadOffer()
-  const {parts,L,buffers,variantGeoms} = current
+  const {parts,L,variantGeoms} = current
   if (!parts?.files || L.params.tablePaused || ui.mode !== 'print') return
   try {
     const files = {}
@@ -1000,7 +1009,7 @@ function downloadPartsZip() {
       const key = cell?.key
       const stem = cell ? binFilename(L,key).slice(0,-4) : 'printfit'
       const filename = `${stem}-${name}-x${copies}.stl`
-      const bytes = generate ? geometryToStl(generate(variantGeoms), cell?.color || L.params.binColor) : buffers.get(key)
+      const bytes = generate ? geometryToStl(generate(variantGeoms), cell?.color || L.params.binColor) : exportStl(key)
       if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
       files[filename] = new Uint8Array(bytes)
       const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : name === 'center-pin' ? 'Four short pins per center pad' : 'One tall pin per rim socket'
@@ -1030,7 +1039,7 @@ function downloadSingle() {
   const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
   const h = ui.view==='top' ? editor.selected().key : heights[0]
   const v = L.variants?.get(h) || {binW:L.binW,binD:L.binD,height:h}
-  const blob = new Blob([buffers.get(h)], { type: 'model/stl' })
+  const blob = new Blob([exportStl(h)], { type: 'model/stl' })
   downloadBlob(blob, binFilename(L, h))
   track('ev_drawer_single')
   showToast(`STL downloaded — ${fmtU(v.binW)} × ${fmtU(v.binD)} × ${fmtU(v.height)} ${unitSuffix()}.`)
@@ -1051,7 +1060,7 @@ function downloadAll() {
   const heights = [...quantities.keys()].sort((a, b) => L.variants ? 0 : b - a)
   for (const h of heights) {
     const n = quantities.get(h)
-    files[binFilename(L, h).replace(/\.stl$/i, '') + (n > 1 ? `-x${n}.stl` : '.stl')] = new Uint8Array(buffers.get(h))
+    files[binFilename(L, h).replace(/\.stl$/i, '') + (n > 1 ? `-x${n}.stl` : '.stl')] = new Uint8Array(exportStl(h))
   }
   files['README.txt'] = strToU8(readmeText(L))
   const zipped = zipSync(files, { level: 3 })

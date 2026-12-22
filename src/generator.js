@@ -307,12 +307,13 @@ export function computeLayout(raw = {}) {
     if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) cell.color = color.toLowerCase()
     if (p.mode !== 'print') continue
     const binColor = cell.color || p.binColor
+    const shapeKey = cell.key
     const shape = layout.variants?.get(cell.key) || {binW:cell.binW, binD:cell.binD, height:cell.height, params:p}
     if (binColor !== p.binColor) {
       p.customColors = true
       cell.key += binColor
     }
-    variants.set(cell.key, {...shape, params:{...shape.params, binColor}})
+    variants.set(cell.key, {...shape, shapeKey, params:{...shape.params, binColor}})
   }
   if (p.customColors) layout.variants = variants
   return layout
@@ -615,7 +616,16 @@ function customLayout(p, notes, raw) {
 
 /** Build once per distinct shape. Uniform grids retain their numeric height keys. */
 export function buildLayoutGeometries(layout) {
-  if (layout.variants) return new Map([...layout.variants].map(([k,v]) => [k,binForHeight(v,v.height)]))
+  if (layout.variants) {
+    const shapes = new Map()
+    const result = new Map()
+    for (const [key,v] of layout.variants) {
+      const shape = v.shapeKey ?? key
+      if (!shapes.has(shape)) shapes.set(shape,binForHeight(v,v.height))
+      result.set(key,shapes.get(shape))
+    }
+    return result
+  }
   return new Map(layout.variantHeights.map(h => [h, binForHeight(layout, h)]))
 }
 

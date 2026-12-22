@@ -1037,7 +1037,18 @@ body.is-pro .pro-group .pro-pill svg {
 #binMenu p {font-size:12px;line-height:1.5;color:var(--muted);margin:0}
 #binMenu [role=alert]:empty {display:none}
 #binMenu [role=alert] {color:var(--accent-strong)}
-#binMenu button {color:var(--ink-2);font-size:13px;font-weight:600}
+#binMenu button {
+  background:transparent;
+  border:0;
+  border-radius:8px;
+  padding:6px;
+  cursor:pointer;
+  color:var(--ink-2);
+  font-size:13px;
+  font-weight:600;
+}
+#binMenu button:hover {background:var(--bg-soft)}
+#binMenu [data-default] {color:var(--accent-strong)}
 #binMenu [data-close] {font-size:21px;width:28px}
 #binMenu [type=submit] {background:#b4470a;color:white;border-radius:8px;padding:10px 22px}
 #viewer:active {

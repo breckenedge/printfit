@@ -65,6 +65,14 @@ try {
     await open()
     await page.mouse.click(2,2)
     assert.equal(await page.$('#binMenu[open]'),null)
+    await page.$eval('#binColor',field=>{
+      field.value = '#3998c6'
+      field.dispatchEvent(new Event('change'))
+    })
+    await open()
+    await page.click('#binMenu [data-default]')
+    await page.click('#binMenu [type=submit]')
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
     await page.click('#viewTop')
     assert.equal(await page.$eval('#binName',el=>el.value),'Pens')
     assert.deepEqual(errors,[])

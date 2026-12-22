@@ -318,16 +318,17 @@ export class Viewer {
 
     // Parse each unique shape once, then instance it per cell.
     const geometries = new Map()
-    for (const [height, buffer] of buffersByVariant) {
+    for (const buffer of buffersByVariant.values()) {
+      if (geometries.has(buffer)) continue
       const geo = this.stlLoader.parse(buffer)
       geo.computeVertexNormals()
-      geometries.set(height, geo)
+      geometries.set(buffer, geo)
     }
 
     this.binMaterial.color.set(p.binColor)
     const seamPoints = []
     for (const cell of layout.cells) {
-      const geo = geometries.get(cell.key)
+      const geo = geometries.get(buffersByVariant.get(cell.key))
       if (!geo) continue
       const mesh = new Mesh(geo, this.binMaterial)
       mesh.userData.cell = cell
