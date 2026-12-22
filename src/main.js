@@ -162,6 +162,7 @@ const QUERY_MAP = {
   cr: 'cornerRadius',
   dx: 'divX',
   dy: 'divY',
+  color: 'binColor',
   sc: 'scoop',
   sr: 'scoopRadius',
   cl: 'clearance',
@@ -175,6 +176,10 @@ function paramsToQuery(raw) {
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     // Retain requested grid and print settings across a mode switch.
     const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'split', 'lightweight', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
+    if (key === 'binColor') {
+      if (v !== DEFAULTS.binColor) q.set(short, v.slice(1))
+      continue
+    }
     if (key === 'rowHeights') {
       const requested = p.lightweight ? raw.rowHeights : v
       if (Array.isArray(requested)) q.set(short, requested.map(trimNum).join(','))
@@ -220,6 +225,7 @@ function paramsFromQuery() {
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     if (!q.has(short)) continue
     const raw = q.get(short)
+    if (key === 'binColor') { s.binColor = '#' + raw; continue }
     if (key === 'split' || key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
     if (key === 'laserStyle') { s[key] = raw === 'dividers' ? 'dividers' : 'boxes'; continue }
     if (key === 'rowHeights') {
@@ -269,7 +275,7 @@ function runUpdate(refit) {
   const buffers = new Map()
   const stats = new Map()
   for (const [h, g] of variantGeoms) {
-    buffers.set(h, geometryToStl(g))
+    buffers.set(h, geometryToStl(g, L.params.binColor))
     stats.set(h, geometryStats(g))
   }
   current = { L, buffers, stats, variantGeoms }
@@ -309,8 +315,12 @@ function needsParts(p) {
   return p.split && !p.bedFit.ok
 }
 
+function usesCustomColor(params) {
+  return params.mode === 'print' && params.binColor !== DEFAULTS.binColor
+}
+
 function previewOnly(params) {
-  return !pro && !!(needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
+  return !pro && !!(usesCustomColor(params) || needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
 }
 
 function renderStats(L, stats) {
@@ -351,7 +361,7 @@ function renderStats(L, stats) {
   $('.preview-badge').lastChild.textContent = ui.view === 'iso' && parts?.seams?.size
     ? ' Split seams' : preview ? ' Pro preview' : ' Live preview'
   if (preview) {
-    const options = [current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
+    const options = [usesCustomColor(L.params) && 'a custom bin color', current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
   }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
@@ -685,7 +695,7 @@ function syncInputs({ force = false } = {}) {
   $('#customGrid').hidden = editing || !state.table
   $('#editGrid').textContent = ui.mode==='laser' ? 'Edit drawer layout' : 'Edit in Top view'
   $('#fitHint').textContent = $('#splitBins').checked ? 'Keep grid size' : p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
-  $('#dividerSettings').hidden = p.lightweight || editing || !!p.table
+  $('#dividerSettings').hidden = p.lightweight || editing || !!p.table || p.mode === 'laser'
   $('#wallMethod').textContent = p.scoop
     ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
     : 'Spiral vase mode prints one continuous wall. Add a finger scoop for a layered single wall.'
@@ -701,6 +711,7 @@ function syncInputs({ force = false } = {}) {
     : 'Interlocking walls and box bottoms.'
 
   const scoopEl = $('#scoop')
+  $('#binColor').value = p.binColor
   scoopEl.checked = !!p.scoop
 
   const rhToggle = $('#rowHeightsToggle')
@@ -856,7 +867,7 @@ function openInSlicer(slicer) {
   const zip = meshTo3mf(geoms.map((geom,i) => {
     const cell = L.cells.find(c => c.key === heights[i])
     return {geom, x:cell.x, y:cell.y}
-  }))
+  }), null, L.params.binColor)
   if (!zip.length) {
     showToast('Slicer export failed to build. Try again.')
     return
@@ -935,7 +946,7 @@ function downloadPartsZip() {
       const key = cell?.key
       const stem = cell ? binFilename(L,key).slice(0,-4) : 'printfit'
       const filename = `${stem}-${name}-x${copies}.stl`
-      const bytes = generate ? geometryToStl(generate(variantGeoms)) : buffers.get(key)
+      const bytes = generate ? geometryToStl(generate(variantGeoms), L.params.binColor) : buffers.get(key)
       if (!bytes?.byteLength || files[filename]) throw Error('Invalid split file ' + filename)
       files[filename] = new Uint8Array(bytes)
       const positions = cell ? L.cells.filter(c=>c.key===key).map(c=>`R${c.row+1} C${c.col+1}`).join(', ') : 'One pin per rim socket'
@@ -1033,9 +1044,9 @@ function downloadLaserCut() {
     `Assemble ${L.count} ${dividersOnly ? 'open-bottom frames' : 'trays'}, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
     ...(L.variants ? placements(L) : [`Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`]),
     ...(dividersOnly
-      ? [`Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Dividers only (no box bottoms). Check actual thickness.`,
+      ? [`Walls: ${fmtU(p.wall)} ${unitSuffix()} stock. Dividers only (no box bottoms). Check actual thickness.`,
          'Square wall joints with flat bottoms that rest directly on the drawer floor.']
-      : [`Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`,
+      : [`Walls: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`,
          'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
@@ -1046,13 +1057,9 @@ function downloadLaserCut() {
     'Group parts by row and column (r1c1 = front left). Coordinates start at the sheet top left.',
     ...(dividersOnly
       ? ['Dry-fit first. Interleave front/back fingers with side fingers; flat edges sit on the drawer bottom.',
-         'Glue corner joints and clamp square.',
-         'Long dividers run front to back with slots up; lower across dividers slots down.',
-         'Space dividers evenly inside the walls; glue to the walls.']
+         'Glue corner joints and clamp square.']
       : ['Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
-         'Seat all four walls into matching floor sockets. Glue joints and clamp square.',
-         'Long dividers run front to back with slots up; lower across dividers slots down.',
-         'Space dividers evenly inside the walls; glue to the floor and walls.']),
+         'Seat all four walls into matching floor sockets. Glue joints and clamp square.']),
     'License: personal use. PrintFit Pro includes a commercial-use license.',
     '', ...index,
   ].join('\n'))
@@ -1171,6 +1178,7 @@ function removeLicense() {
   ui.rowHeightsOn = false
   state.rowHeights = null
   state.scoop = false
+  state.binColor = DEFAULTS.binColor
   refreshProUI()
   syncInputs()
   scheduleUpdate(false)
@@ -1259,6 +1267,12 @@ function bindControls() {
     runUpdate(false)
   }))
 
+  $('#binColor').addEventListener('change', e => {
+    state.binColor = e.target.value
+    markCustom()
+    runUpdate(false)
+  })
+
   const scoopEl = $('#scoop')
   scoopEl.addEventListener('change', () => {
     state.scoop = scoopEl.checked
@@ -1285,6 +1299,7 @@ function bindControls() {
     state.split = false
     if (current.L.params.table) state.table = {...state.table, boxes:state.table.boxes.map(b=>b.slice(0,6))}
     state.scoop = false
+    state.binColor = DEFAULTS.binColor
     state.rowHeights = null
     ui.rowHeightsOn = false
     markCustom()

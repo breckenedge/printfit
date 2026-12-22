@@ -86,6 +86,7 @@ export const DEFAULTS = {
   cornerRadius: 10,
   divX: 0,
   divY: 0,
+  binColor: '#ffffff',
   scoop: false,
   rowHeights: null, // Pro: array of per-row bin heights (front row first)
   printer: defaultPrinter.id,
@@ -153,12 +154,16 @@ export function normalizeParams(raw = {}) {
   }
   p.mode = raw.mode === 'laser' ? 'laser' : 'print'
   const printing = p.mode === 'print'
+  if (typeof raw.binColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.binColor)) {
+    p.binColor = raw.binColor.toLowerCase()
+  }
   p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))
   p.laserStyle = raw.laserStyle === 'dividers' ? 'dividers' : 'boxes'
   if (!printing) {
     p.wall = p.laserStock
     p.floor = p.laserStyle === 'dividers' ? 0 : p.laserStock
     p.cornerRadius = 0
+    raw = { ...raw, divX: 0, divY: 0 }
   }
   p.wall = round1(p.wall)
   p.floor = round1(p.floor)
@@ -554,9 +559,10 @@ function customLayout(p, notes, raw) {
     const [,,nx,ny,dx,dy] = box || [col,row,1,1,0,0]
     const binW = span(widths,col,nx), binD = span(depths,row,ny)
     const maxX = maxDiv(binW), maxY = maxDiv(binD)
-    const divX = p.lightweight ? 0 : Math.min(dx,maxX)
-    const divY = p.lightweight ? 0 : Math.min(dy,maxY)
-    if (!p.lightweight && (dx !== divX || dy !== divY)) reduced = true
+    const noDiv = p.lightweight || p.mode === 'laser'
+    const divX = noDiv ? 0 : Math.min(dx,maxX)
+    const divY = noDiv ? 0 : Math.min(dy,maxY)
+    if (!noDiv && (dx !== divX || dy !== divY)) reduced = true
     const customHeight = box?.[6] != null
     let height = rowHeights[row]
     if (customHeight) {
@@ -747,11 +753,17 @@ export function buildMesh(geom) {
   return { verts: repaired.verts, tris: repaired.tris, boundary: repaired.boundary }
 }
 
-function meshToStl(verts, tris) {
+function meshToStl(verts, tris, color) {
   const buf = new ArrayBuffer(84 + 50 * tris.length)
   const dv = new DataView(buf)
   const header = 'PrintFit DrawerFit binary STL - millimeters'
   for (let i = 0; i < header.length && i < 80; i++) dv.setUint8(i, header.charCodeAt(i))
+  if (color) {
+    const rgb = parseInt(color.slice(1), 16)
+    const offset = header.length + 1
+    new Uint8Array(buf, offset, 6).set(new TextEncoder().encode('COLOR='))
+    dv.setUint32(offset + 6, (rgb << 8) | 255)
+  }
   dv.setUint32(80, tris.length, true)
   let o = 84
   for (const [ia, ib, ic] of tris) {
@@ -765,15 +777,16 @@ function meshToStl(verts, tris) {
     dv.setFloat32(o + 12, a[0], true); dv.setFloat32(o + 16, a[1], true); dv.setFloat32(o + 20, a[2], true)
     dv.setFloat32(o + 24, b[0], true); dv.setFloat32(o + 28, b[1], true); dv.setFloat32(o + 32, b[2], true)
     dv.setFloat32(o + 36, c[0], true); dv.setFloat32(o + 40, c[1], true); dv.setFloat32(o + 44, c[2], true)
+    if (color) dv.setUint16(o + 48, 0x8000, true)
     o += 50
   }
   return buf
 }
 
 /** Serialize a geom3 to a clean binary STL ArrayBuffer. */
-export function geometryToStl(geom) {
+export function geometryToStl(geom, color) {
   const mesh = buildMesh(geom)
-  return meshToStl(mesh.verts, mesh.tris)
+  return meshToStl(mesh.verts, mesh.tris, color)
 }
 
 /** Stats for a geom3: volume (mm³), triangle count, filament estimates. */
