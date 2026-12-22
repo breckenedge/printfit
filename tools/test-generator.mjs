@@ -180,7 +180,9 @@ console.log('\nPrint-bed fit')
 
 console.log('\nLaser sheets')
 {
-  const L = computeLayout({ drawerH: 75, divY: 1 })
+  // Keep the six-tray geometry independent of the starter drawer preset.
+  const L = computeLayout({ drawerW: 508, drawerD: 431.8, drawerH: 75, clearance: 0,
+    cols: 3, rows: 2, divY: 1 })
   const plan = generateLaserCutSvg(L)
   check('each cell gets four walls and a floor with no internal slats', plan.panels.length === 30 &&
     new Set(plan.panels.map(p => p.name)).size === 30 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
@@ -358,7 +360,8 @@ console.log('\nCustom grid')
   }))
   check('subdivisions suspended in lightweight',computeLayout({...raw, lightweight:true}).cells.every(c=>!c.divX))
   check('small tracks clamp during drawer resize',computeLayout({...raw,table:{...table,x:[1,99,1]}}).widths[0]===25)
-  const overrides = {drawerW:330, drawerD:160, table:{x:[1,1],y:[1],boxes:[[0,0,1,1,0,0,433]]}}
+  // The untouched bin should use this drawer height, not the current UI default.
+  const overrides = {drawerW:330, drawerD:160, drawerH:76.2, clearance:0, table:{x:[1,1],y:[1],boxes:[[0,0,1,1,0,0,433]]}}
   const singleRow = computeLayout(overrides)
   const shapes = buildLayoutGeometries(singleRow)
   check('custom height only changes one bin in a single row', singleRow.cells[0].height===43.3 &&
