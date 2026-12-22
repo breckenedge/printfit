@@ -528,10 +528,11 @@ function configureDimension(el) {
   el.step = isImperial() ? '0.001' : '0.1'
 }
 
-function bindDimension(el, read, write, refit) {
+function bindDimension(el, key, refit = false) {
+  const row = key === 'rowHeights' ? Number(el.dataset.rh) : null
   let original
   el.addEventListener('focus', () => {
-    original = { mm: read(), preset: ui.activePreset, printer: state.printer }
+    original = { value: state[key], preset: ui.activePreset, printer: state.printer }
   })
   el.addEventListener('keydown', event => {
     if (event.key === 'Enter' && isImperial()) el.blur()
@@ -539,10 +540,20 @@ function bindDimension(el, read, write, refit) {
   el.addEventListener('input', () => {
     const mm = uToMm(isImperial() ? parseInches(el.value) : el.valueAsNumber)
     if (Number.isFinite(mm)) {
-      write(mm)
+      if (row != null) {
+        const p = normalizeParams(effectiveRaw()).params
+        state.rowHeights = Array.from({ length: p.rows }, (_, i) =>
+          i === row ? mm : state.rowHeights?.[i] ?? p.rowHeights?.[i] ?? p.binH)
+      } else {
+        if (key.startsWith('bed')) {
+          state.printer = 'custom'
+          $('#bedPreset').value = 'custom'
+        }
+        state[key] = mm
+      }
       markCustom()
     } else if (isImperial() && original != null) {
-      write(original.mm)
+      state[key] = original.value
       ui.activePreset = original.preset
       state.printer = original.printer
       $('#bedPreset').value = state.printer
@@ -550,25 +561,14 @@ function bindDimension(el, read, write, refit) {
     scheduleUpdate(refit)
   })
   el.addEventListener('change', () => {
+    const p = normalizeParams(effectiveRaw()).params
     if (isImperial() && !Number.isFinite(uToMm(parseInches(el.value)))) {
       showToast('Enter inches as a decimal or fraction, like 1.5 or 1 1/2.')
+    } else if (row == null) {
+      state[key] = p[key]
     }
-    el.value = fmtU(read())
+    el.value = fmtU(row == null ? p[key] : p.rowHeights?.[row] ?? p.binH)
     scheduleUpdate(refit)
-  })
-}
-
-function bindNumber(id, key, { refit = false } = {}) {
-  const el = document.getElementById(id)
-  bindDimension(el, () => normalizeParams(effectiveRaw()).params[key], mm => {
-    if (key.startsWith('bed')) {
-      state.printer = 'custom'
-      $('#bedPreset').value = 'custom'
-    }
-    state[key] = mm
-  }, refit)
-  el.addEventListener('change', () => {
-    state[key] = normalizeParams(effectiveRaw()).params[key]
   })
 }
 
@@ -630,14 +630,7 @@ function renderRowHeightsEditor(p) {
       host.appendChild(field)
     }
     $$('#rowHeightsEditor input').forEach((inp) => {
-      const i = +inp.dataset.rh
-      bindDimension(inp, () => {
-        const p = normalizeParams(effectiveRaw()).params
-        return p.rowHeights?.[i] ?? p.binH
-      }, mm => {
-        state.rowHeights ??= Array(p.rows).fill(p.binH)
-        state.rowHeights[i] = mm
-      }, false)
+      bindDimension(inp, 'rowHeights')
     })
   }
   const arr = p.rowHeights
@@ -1287,7 +1280,7 @@ function showToast(msg, ms = 3600) {
 
 function bindControls() {
   for (const [id, key] of Object.entries(NUM_BINDINGS)) {
-    bindNumber(id, key, { refit: ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin', 'bedX', 'bedY', 'bedZ', 'laserSheetX', 'laserSheetY', 'wall'].includes(key) })
+    bindDimension(document.getElementById(id), key, ['drawerW', 'drawerD', 'drawerH', 'clearance', 'margin', 'bedX', 'bedY', 'bedZ', 'laserSheetX', 'laserSheetY', 'wall'].includes(key))
   }
 
   const gapEl = $('#gap')
