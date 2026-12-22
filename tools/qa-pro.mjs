@@ -100,9 +100,11 @@ try {
     assert.ok(await page.$('body.is-pro dialog:not([open])'))
     await page.click('#proBtn')
     await visible('#proActive')
+    await page.click('#proRemove')
+    await visible('#buyBtn')
     assert.deepEqual(counts.filter(k => k !== 'pv_home'), [
       'ref__hn', 'ev_pro_modal', 'ev_pro_buy_click', 'ref__adreddit', 'ev_pro_modal', 'ev_pro_buy_click',
-      'ev_pro_return', 'ev_pro_unlock', 'ev_pro_return',
+      'ev_pro_return', 'ev_pro_unlock', 'ev_pro_return', 'ev_pro_modal',
     ])
     assert.equal(await page.evaluate(() => {
       Object.defineProperty(navigator, 'globalPrivacyControl', { value: true })

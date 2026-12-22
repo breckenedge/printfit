@@ -1191,6 +1191,7 @@ async function removeLicense() {
   proPayload = null
   clearStoredLicense()
   $('#proModal').setAttribute('aria-labelledby', 'proTitle')
+  if ($('#proModal').open) track('ev_pro_modal')
   ui.rowHeightsOn = false
   state.rowHeights = null
   state.scoop = false
