@@ -18,8 +18,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const at = pos => L.cells.find(c => pos && overlaps(c,{...pos,nx:1,ny:1})) || L.cells[0]
   const button = action => find('[data-edit="'+action+'"]')
   const snapshot = () => {
-    const {table,cols,rows,rowHeights} = read()
-    return {table,cols,rows,rowHeights}
+    const {table,cols,rows,rowHeights,binNames} = read()
+    return {table,cols,rows,rowHeights,binNames}
   }
   function change(next) {
     undo.push(snapshot())
@@ -28,6 +28,27 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     end = anchor
     button('range').ariaPressed='false'
     write(next)
+  }
+
+  const nameField = find('#binName')
+  const nameKey = c => c.col+','+c.row
+  const nameOf = c => read().binNames?.[nameKey(c)] || ''
+  nameField.onkeydown = e => {
+    if (e.isComposing) return
+    if (e.key === 'Escape') nameField.value = nameOf(anchor)
+    if (e.key === 'Enter' || e.key === 'Escape') {
+      e.preventDefault()
+      nameField.blur()
+    }
+  }
+  nameField.onblur = () => {
+    const value = nameField.value.trim()
+    nameField.value = value
+    if (value === nameOf(anchor)) return
+    const binNames = {...read().binNames}
+    if (value) binNames[nameKey(anchor)] = value
+    else delete binNames[nameKey(anchor)]
+    change({binNames})
   }
 
   function spec() {
@@ -46,7 +67,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const rows = table.y.length
     const rowHeights = read().rowHeights?.slice(0,rows) || null
     if (rowHeights) while (rowHeights.length < rows) rowHeights.push(L.params.binH)
-    change({table,cols:table.x.length,rows,rowHeights})
+    const cols = table.x.length
+    const binNames = Object.fromEntries(Object.entries(read().binNames || {}).filter(([key]) => {
+      const [x,y] = key.split(',').map(Number)
+      return x < cols && y < rows
+    }))
+    change({table,cols,rows,rowHeights,binNames})
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -214,6 +240,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       el.ariaPressed = String(group.includes(L.cells[+el.dataset.cell]))
     })
     const single = group.length===1
+    nameField.disabled = !single || !!L.params.tablePaused
+    nameField.value = single ? nameOf(anchor) : ''
+    nameField.placeholder = single ? 'e.g. Pens' : 'Select one bin'
     const a = anchor
     button('merge').disabled = !!L.params.tablePaused || single
     button('split').disabled = !single || a.nx*a.ny===1
@@ -264,6 +293,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
         ';background-size:'+pct(1/(1+c.divX))+' '+pct(1/(1+c.divY))
       const label = format(c.binW)+' × '+format(c.binD)
       b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
+      const name = nameOf(c)
+      if (name) {
+        b.title = name+' · '+b.title
+        const title = document.createElement('strong')
+        title.textContent = name
+        b.append(title)
+      }
       b.setAttribute('aria-label',b.title)
       const span = document.createElement('span')
       dimensions(span,c,false)
@@ -332,6 +368,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   }
   board.onpointerdown = e => {
     if (e.button!==0 || drag) return
+    nameField.blur()
     input?.blur()
     const el = document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
     if (!el || el.disabled) return

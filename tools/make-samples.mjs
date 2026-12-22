@@ -67,5 +67,6 @@ for (const {id,x,y,boxes,h,labels,sample} of examples) {
   const cell = L.cells[sample]
   if (!L.params.customHeights) writeFileSync('samples/'+id+'.stl',new Uint8Array(geometryToStl(geoms.get(cell.key))))
   const q = new URLSearchParams({mode:'print',printer:'p2s',view:'top',w,d,h,g:2,cr:10,c:x.length,r:y.length,table:JSON.stringify(table)})
+  q.set('names',JSON.stringify(Object.fromEntries(L.cells.map(({col,row},i)=>[col+','+row,labels[i]]))))
   console.log(id, w,d,h,Math.round(L.cells.reduce((s,c)=>s+grams(c),0)),Math.round(grams(cell)),q.toString())
 }

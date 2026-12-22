@@ -325,6 +325,50 @@ body[data-mode="laser"] {
 
 /* ------------------------------- hero ------------------------------- */
 
+.cloud-bar, .cloud-dialog form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0;
+}
+.cloud-bar span, .cloud-dialog small { font-size: 13px; color: #475569; }
+.cloud-dialog {
+  margin: auto;
+  width: min(520px, 94vw);
+  padding: 22px;
+  max-height: 85dvh;
+  border: 0;
+  border-radius: 18px;
+  color: #101827;
+}
+.cloud-dialog::backdrop { background: rgb(16 24 39 / 55%); }
+.cloud-dialog > button { float: right; }
+.cloud-dialog article { border-top: 1px solid #dde3eb; padding: 14px 0; }
+.cloud-preview {
+  float: left;
+  display: grid;
+  place-content: stretch;
+  width: 62px;
+  height: 46px;
+  padding: 4px;
+  gap: 2px;
+  margin: 0 12px 6px 0;
+  background: #fff1e7;
+  border: 1px solid #edbb98;
+  border-radius: 6px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 36px;
+}
+.cloud-preview i { background: #ffb27a; border-radius: 2px; }
+.cloud-dialog article button:first-of-type { clear: both; }
+.cloud-dialog small { display: block; margin: 4px 0 8px; }
+.cloud-dialog p { font-size: 14px; line-height: 1.5; margin: 12px 0; }
+.cloud-bar span, .cloud-dialog strong { overflow-wrap: anywhere; }
+.cloud-dialog input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #94a3b8; border-radius: 8px; }
+
 .hero {
   width: min(880px, calc(100% - 40px));
   margin: 0 auto;
@@ -2229,6 +2273,13 @@ dialog.modal[open] {
   background-image:linear-gradient(to right,#8faaca 1px,transparent 1px),linear-gradient(to bottom,#8faaca 1px,transparent 1px);
 }
 .plan-bin:hover {background-color:#364f71}
+.bin-name {display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 10px;font-weight:600}
+#binName {width:min(195px,64%);border:1px solid #627895;background:#101c31;color:white;padding:7px 10px;border-radius:7px;font:inherit;user-select:text}
+#binName::placeholder {color:#adbed7}
+#binName:focus {outline:2px solid #ffab68}
+.plan-bin:has(strong) {display:flex;flex-direction:column;justify-content:center;gap:3px}
+.plan-bin strong {max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,12cqw,17px);padding:2px 5px;border-radius:5px;background:#101c31ed;color:#ffca98}
+@container (height < 60px) { .plan-bin strong + span {display:none} }
 .plan-bin[aria-pressed=true] {
   background-color:color-mix(in srgb,var(--accent) 25%,#19263b);
   box-shadow:inset 0 0 0 2px var(--accent);

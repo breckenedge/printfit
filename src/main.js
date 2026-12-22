@@ -206,6 +206,7 @@ function paramsToQuery(raw) {
     }
   }
   if (raw.table) q.set('table', JSON.stringify(raw.table))
+  if (raw.binNames && Object.keys(raw.binNames).length) q.set('names', JSON.stringify(raw.binNames))
   if (ui.view === 'top') q.set('view', 'top')
   else if (ui.mode === 'laser' && ui.view === 'iso') q.set('view', '3d')
   return q.toString()
@@ -214,7 +215,7 @@ function paramsToQuery(raw) {
 function paramsFromQuery() {
   const q = new URLSearchParams(location.search)
   const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
-  if (!hasAny && !q.has('mode') && !q.has('printer')) return null
+  if (!hasAny && !q.has('mode') && !q.has('printer') && !q.has('names')) return null
   const printer = BED_PRESETS.find(b => b.id === q.get('printer'))
   // Older links omitted axes matching the previous 220 × 220 × 250 default.
   const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
@@ -240,6 +241,7 @@ function paramsFromQuery() {
   if (q.has('table')) {
     try { s.table = JSON.parse(q.get('table')) } catch { /* incomplete link */ }
   }
+  try { s.binNames = JSON.parse(q.get('names')) } catch { /* incomplete link */ }
   return { state: s, mode: q.get('mode') }
 }
 
@@ -1535,6 +1537,8 @@ async function init() {
   const saved = cloud.data || fromUrl || loadSaved()
   if (saved) {
     state = { ...DEFAULTS, ...saved.state }
+    state.binNames = Object.fromEntries(Object.entries(state.binNames || {}).filter(([key,value]) =>
+      /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'string' && value.length <= 32))
     const matches = BED_PRESETS.filter(b => b.x === state.bedX && b.y === state.bedY && b.z === state.bedZ)
     const selected = saved.state.printer
     state.printer = (selected ? matches.find(b => b.id === selected) : matches[0])?.id || 'custom'
