@@ -1,12 +1,3 @@
-/*
- * PrintFit anonymous, cookieless counters.
- *
- * Increments aggregate counters on abacus.jasoncameron.dev — no cookies, no
- * identifiers, no referrer, nothing personal. Skipped when the browser sends
- * Global Privacy Control, and for automated browsers (QA / Lighthouse), so
- * only real visitors are counted. Optional utm_source is counted as a
- * separate referrer tag (ref_<source>) for launch and ad links.
- */
 (function () {
   var NS = 'printfit-app'
   var API = 'https://abacus.jasoncameron.dev/hit/' + NS + '/'
@@ -28,7 +19,7 @@
   function bump(key) {
     if (!key || isOptedOut() || isAutomated()) return
     try {
-      fetch(API + encodeURIComponent(String(key).slice(0, 64)), { mode: 'cors', cache: 'no-store', keepalive: true }).catch(function () {})
+      fetch(API + encodeURIComponent(String(key).slice(0, 64)), { mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', keepalive: true }).catch(function () {})
     } catch (e) {}
   }
 
@@ -41,10 +32,6 @@
   window.__pfTrack = bump
   bump('pv_' + slug(location.pathname))
 
-  // Campaign / launch attribution:
-  //   ?utm_source=hn           -> ref_hn           (any launch / channel source)
-  //   ?utm_campaign=<variant>  -> ref_cmp_<variant> (which ad variant / campaign)
-  //   ?utm_term=<keyword>      -> ref_term_<keyword> (keyword or ad copy group)
   try {
     var qs = new URLSearchParams(location.search)
     function tag(prefix, value) {

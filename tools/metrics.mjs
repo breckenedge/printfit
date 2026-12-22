@@ -40,6 +40,7 @@ const EV_KEYS = [
   ['drawer: copy link', 'ev_drawer_copylink'],
   ['pro: modal opened', 'ev_pro_modal'],
   ['pro: buy button clicked', 'ev_pro_buy_click'],
+  ['pro: checkout return', 'ev_pro_return'],
   ['pro: license unlocked', 'ev_pro_unlock'],
   ['skadis: preset clicked', 'ev_skadisfit_preset'],
   ['skadis: shelf mode switched', 'ev_skadisfit_shelf_switch'],
@@ -110,7 +111,7 @@ for (const [, key] of EV_KEYS) {
 }
 const refs = {}
 for (const s of REF_SOURCES) {
-  refs['ref_' + s] = await counter('ref_' + s)
+  refs['ref_' + s] = await counter('ref__' + s.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20))
   await sleep(150)
 }
 // Ad variant / keyword splits (ref_cmp_*, ref_term_*).

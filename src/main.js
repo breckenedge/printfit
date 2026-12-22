@@ -1089,15 +1089,25 @@ async function copyLink() {
 
 /* ---------------------------- pro / modal ---------------------------- */
 
-function openProModal() {
+function openProModal({ activation = false } = {}) {
   const modal = $('#proModal')
-  track('ev_pro_modal')
+  if (modal.open) return
+  $('#proOffer').hidden = activation
+  $('#proReturn').hidden = !activation
+  $('#keyLabel').textContent = activation ? 'License key' : 'Already have a license key?'
+  modal.setAttribute('aria-labelledby', pro ? 'proTitleActive' : activation ? 'returnTitle' : 'proTitle')
+  if (activation) modal.setAttribute('aria-describedby', 'returnHelp')
+  else modal.removeAttribute('aria-describedby')
+  licMsg('')
+  if (!pro && !activation) track('ev_pro_modal')
   refreshBuyUI()
   if (typeof modal.showModal === 'function') {
-    if (!modal.open) modal.showModal()
+    modal.showModal()
   } else {
     modal.setAttribute('open', '')
   }
+  modal.querySelector('.modal-card').scrollTop = 0
+  if (activation) $('#licenseInput').focus()
 }
 
 function closeProModal() {
@@ -1112,8 +1122,8 @@ function refreshBuyUI() {
   if (!buy) return
   if (CONFIG.checkoutUrl) {
     buy.href = CONFIG.checkoutUrl
-    buy.innerHTML = `Get PrintFit Pro — $${CONFIG.proPrice} <span aria-hidden="true">→</span>`
-    note.textContent = 'Secure checkout opens in a new tab. Your license key arrives by email — paste it below to unlock instantly.'
+    buy.textContent = `Unlock Pro — $${CONFIG.proPrice} once`
+    note.textContent = 'No subscription. Secure checkout by Polar opens in a new tab. Your license key arrives by email.'
   } else {
     buy.href = CONFIG.earlyAccessIssueUrl
     buy.innerHTML = 'Request early access — free Pro at launch'
@@ -1130,7 +1140,6 @@ function syncSlicerDropdown() {
 function refreshProUI() {
   document.body.classList.toggle('is-pro', pro)
   syncSlicerDropdown()
-  $('#proModal').setAttribute('aria-labelledby', pro ? 'proTitleActive' : 'proTitle')
   const btn = $('#proBtn')
   btn.classList.toggle('is-pro', pro)
   $('#proBtnText').textContent = pro ? 'Pro unlocked' : 'Unlock Pro'
@@ -1181,6 +1190,7 @@ async function removeLicense() {
   pro = false
   proPayload = null
   clearStoredLicense()
+  $('#proModal').setAttribute('aria-labelledby', 'proTitle')
   ui.rowHeightsOn = false
   state.rowHeights = null
   state.scoop = false
@@ -1364,7 +1374,7 @@ function bindControls() {
   if (unitImperial) unitImperial.addEventListener('click', () => setUnit('imperial'))
 
   $('#proBtn').addEventListener('click', openProModal)
-  $('#buyBtn').addEventListener('click', () => track('ev_pro_buy_click'))
+  $('#buyBtn').addEventListener('click', () => CONFIG.checkoutUrl && track('ev_pro_buy_click'))
   $('#proClose').addEventListener('click', closeProModal)
   $('#proModal').addEventListener('click', (e) => {
     if (e.target === $('#proModal')) closeProModal()
@@ -1560,11 +1570,11 @@ async function init() {
   }))
 
   if (purchaseSuccess) {
+    track('ev_pro_return')
     if (pro) {
       showToast('Pro is already unlocked on this browser. Thank you!')
     } else {
-      openProModal()
-      licMsg('Purchase complete! Paste the license key from your receipt email to unlock Pro.', true)
+      openProModal({ activation: true })
     }
   }
 
