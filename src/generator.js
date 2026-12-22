@@ -153,7 +153,7 @@ export function normalizeParams(raw = {}) {
   }
   p.mode = raw.mode === 'laser' ? 'laser' : 'print'
   const printing = p.mode === 'print'
-  if (printing && typeof raw.binColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.binColor)) {
+  if (typeof raw.binColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.binColor)) {
     p.binColor = raw.binColor.toLowerCase()
   }
   p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))

@@ -305,8 +305,12 @@ function needsParts(p) {
   return p.split && !p.bedFit.ok
 }
 
+function usesCustomColor(params) {
+  return params.mode === 'print' && params.binColor !== DEFAULTS.binColor
+}
+
 function previewOnly(params) {
-  return !pro && !!(params.binColor !== DEFAULTS.binColor || needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
+  return !pro && !!(usesCustomColor(params) || needsParts(params) || params.lightweight || params.scoop || params.rowHeights || params.customHeights)
 }
 
 function renderStats(L, stats) {
@@ -347,7 +351,7 @@ function renderStats(L, stats) {
   $('.preview-badge').lastChild.textContent = ui.view === 'iso' && parts?.seams?.size
     ? ' Split seams' : preview ? ' Pro preview' : ' Live preview'
   if (preview) {
-    const options = [L.params.binColor !== DEFAULTS.binColor && 'a custom bin color', current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
+    const options = [usesCustomColor(L.params) && 'a custom bin color', current.parts && 'split bins', vase && 'lightweight bins', L.params.rowHeights && 'stepped rows', L.params.customHeights && 'custom bin heights', L.params.scoop && 'finger scoops'].filter(Boolean)
     $('#previewSummary').textContent = `Previewing ${options.join(' and ')}. Remove Pro options to download for free.`
   }
   $('#materialLabel').textContent = laser ? 'Cut sheets' : 'Filament estimate'
