@@ -8,7 +8,6 @@ const { polygon } = jscad.primitives
 const { translate, rotateZ, rotateX, mirrorY, mirrorX } = jscad.transforms
 
 // Experimental, for physical fit testing only. All measurements in mm.
-// Only the sidewall teeth project beyond the straight floor seam.
 export const toothReach = ({height,floor}) => Math.min(7,(height-25-floor)/2)
 
 const prism = (points, height) => extrudeLinear({height}, polygon({points}))
@@ -32,10 +31,17 @@ export const keyClearance = play => Math.max(0,0.6*(play-0.20))
 export const seamGap = play => play-0.12
 
 export function rimKey(play = 0.25, profile = bestProfile) {
+  return dovetailPin(keyClearance(play),profile,13.6)
+}
+
+export function centerPin() {
+  return dovetailPin(0.1,bestProfile,5.3)
+}
+
+function dovetailPin(c, profile, height) {
   // A short lead-in also keeps first-layer spread off the bearing faces.
-  const c = keyClearance(play)
   const { slice, extrudeFromSlices } = jscad.extrusions
-  const sections = [[0,c+0.28],[0.6,c],[13.6,c]]
+  const sections = [[0,c+0.28],[0.6,c],[height,c]]
   return extrudeFromSlices({numberOfSlices:3, repair:false, callback:(_,i)=>{
     const [z,gap] = sections[i]
     return slice.fromPoints(outline(gap,profile).map(([x,y])=>[x,y,z]))
@@ -66,8 +72,31 @@ function wallJoint(part, bin, x, male, {height,wall,floor}, span, play, profile,
   return union(body,block,mirrorY(block))
 }
 
-// Cut the second seam through each existing half. In the rotated frame the
-// left half has only a +Y exterior wall. Never add a socket at the center.
+function floorJoint(quarter, seam, gap, floor, left, front) {
+  const bounds = first => first ? [-23,0] : [gap,23]
+  const [x0,x1] = bounds(left)
+  const [y0,y1] = bounds(front)
+  const pad = jscad.primitives.cuboid({
+    size:[x1-x0,y1-y0,6],
+    center:[(x0+x1)/2,(y0+y1)/2,floor+2.5]
+  })
+  const place = shape => translate([seam,seam,0],shape)
+  function engage(part, male, negativeSide, angle) {
+    const clearance = male ? 0 : 0.3
+    const root = male ? -0.3 : 0
+    const tip = 2 + clearance
+    const z = floor + 2.5
+    const tooth = translate([0,negativeSide ? -4+clearance : 14+clearance,0],
+      rotateX(Math.PI/2,prism([[root,z-tip+root],[tip,z],[root,z+tip-root]],10+2*clearance)))
+    const profile = place(rotateZ(angle,tooth))
+    const engaged = male ? union(part,profile) : subtract(part,profile)
+    const pocket = translate([0,negativeSide ? -18.5 : 18.5,floor],prism(outline(0,bestProfile),6))
+    return subtract(engaged,place(rotateZ(angle,pocket)))
+  }
+  const pair = engage(union(quarter,place(pad)),left,front,0)
+  return engage(pair,front,!left,Math.PI/2)
+}
+
 export function quarterBin(options, bed, index, center = true) {
   const {width,depth,height} = options
   const gap = seamGap(0.25)
@@ -81,7 +110,7 @@ export function quarterBin(options, bed, index, center = true) {
   const left = index%2 === 0
   const half = cut(buildBinGeometry(options),width,depth,left,0)
   const quarter = cut(rotateZ(-Math.PI/2,half),depth,width,index<2,left ? 1 : -1)
-  const part = rotateZ(Math.PI/2,quarter)
+  const part = floorJoint(rotateZ(Math.PI/2,quarter),cornerCut(options),gap,options.floor,left,index<2)
   const [lo,hi] = jscad.measurements.measureBoundingBox(part)
   if (hi.some((v,k) => v-lo[k] > [bed.x,bed.y,bed.z][k]+0.01) || buildMesh(part).boundary)
     throw Error('Quarter failed build volume or mesh check.')
@@ -116,7 +145,7 @@ export function planParts(layout) {
   const groups = new Map()
   const seams = new Map()
   const files = []
-  let pins = 0
+  let pins = 0, centerPins = 0
   for (const c of layout.cells) {
     if (groups.has(c.key)) {
       groups.get(c.key).copies++
@@ -142,6 +171,7 @@ export function planParts(layout) {
             Math.min(width,depth)-reach < 2*Math.max(20,options.cornerRadius+9))
           throw Error('Four corners will not fit this bed. Add a row or column.')
         group.joints = 2
+        group.corners = true
         seams.set(c.key, ['x','y'].map(axis=>({axis,offset:cornerCut(options),reach})))
         const corners = ['front-left','front-right','back-left','back-right']
         corners.forEach((name,i)=>files.push({group,name,generate:()=>quarterBin(options,bed,i)}))
@@ -159,9 +189,13 @@ export function planParts(layout) {
       }
     }
   }
-  for(const g of groups.values()) if(g.joints) pins+=2*g.joints*g.copies
+  for(const g of groups.values()) {
+    if(g.joints) pins+=2*g.joints*g.copies
+    if(g.corners) centerPins+=4*g.copies
+  }
   if(pins) files.push({name:'pin', group:{copies:pins}, generate:()=>rimKey()})
-  return {files,pins,seams,corners:files.some(f=>f.name==='front-left')}
+  if(centerPins) files.push({name:'center-pin', group:{copies:centerPins}, generate:centerPin})
+  return {files,pins:pins+centerPins,seams,centerPins}
 }
 
 export function splitBin(options, bed, play = 0.25, profile = bestProfile, index) {
