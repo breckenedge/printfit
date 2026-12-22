@@ -121,6 +121,7 @@ const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '
   args: ['--enable-unsafe-swiftshader'] })
 try {
   const page = await browser.newPage()
+  await page.emulateTimezone('Europe/Berlin')
   page.setDefaultTimeout(12000)
   page.on('pageerror', console.error)
   const click = async selector => { await page.waitForSelector(selector, { visible: true }); await page.click(selector) }

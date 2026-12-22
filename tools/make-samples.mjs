@@ -5,18 +5,18 @@ import { computeLayout, buildLayoutGeometries, geometryToStl, geometryStats } fr
 mkdirSync('samples', { recursive: true })
 const jobs = [
   {
-    file: 'samples/desk-drawer-bin-172x209x73mm.stl',
-    params: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1 },
+    file: 'samples/desk-drawer-bin-168x215x76mm.stl',
+    params: { drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1 },
     row: 0, col: 0,
   },
   {
-    file: 'samples/kitchen-bin-stepped-front-188x239x52mm.stl',
-    params: { drawerW: 760, drawerD: 480, drawerH: 90, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [52, 88] },
+    file: 'samples/kitchen-bin-stepped-front-189x240x51mm.stl',
+    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
     row: 0, col: 0,
   },
   {
-    file: 'samples/kitchen-bin-stepped-back-188x239x88mm.stl',
-    params: { drawerW: 760, drawerD: 480, drawerH: 90, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [52, 88] },
+    file: 'samples/kitchen-bin-stepped-back-189x240x102mm.stl',
+    params: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
     row: 1, col: 0,
   },
 ]
@@ -32,16 +32,16 @@ for (const job of jobs) {
 
 // Render the guide diagrams from the same measurements as the editable examples.
 const examples = [
-  {id:'stationery',x:[90,120,146],y:[100,138],boxes:[[0,0,1,2,0,0],[1,0,1,1,1,0]],h:62,
+  {id:'stationery',x:[101.6,127,123],y:[101.6,125],boxes:[[0,0,1,2,0,0],[1,0,1,1,1,0]],h:50.8,
     labels:['Pens','Clips','Tape','Notes','Cables'],sample:0},
-  {id:'hardware',x:[110,110,136],y:[112,146],boxes:[[0,0,2,1,2,1],[2,1,1,1,1,0]],h:72,
+  {id:'hardware',x:[101.6,101.6,148.4],y:[101.6,150.4],boxes:[[0,0,2,1,2,1],[2,1,1,1,1,0]],h:76.2,
     labels:['Fasteners','Bits','Tape','Plugs','Bolts'],sample:0},
-  {id:'charging',x:[120,100,156],y:[104,134],boxes:[[0,0,1,1,0,0,320],[1,0,1,1,0,0,500],[0,1,2,1,1,0]],h:82,
+  {id:'charging',x:[127,101.6,148.4],y:[101.6,125],boxes:[[0,0,1,1,0,0,254],[1,0,1,1,0,0,508],[0,1,2,1,1,0]],h:76.2,
     labels:['Buds','Plugs','Battery','Cables','Charger'],sample:0},
 ]
 for (const {id,x,y,boxes,h,labels,sample} of examples) {
   const table = {x,y,boxes}
-  const span = tracks => tracks.reduce((s,n)=>s+n+2,-2)
+  const span = tracks => +tracks.reduce((s,n)=>s+n+2,-2).toFixed(1)
   const w = span(x), d = span(y)
   const L = computeLayout({drawerW:w,drawerD:d,drawerH:h,gap:2,table})
   const geoms = buildLayoutGeometries(L)
@@ -57,7 +57,7 @@ for (const {id,x,y,boxes,h,labels,sample} of examples) {
       <path d="${lines.join(' ')}" stroke="#b5c5d8" stroke-width="2"/>
       <g transform="translate(${a/2} ${b/2})"><rect x="-42" y="-21" width="84" height="42" rx="6" fill="#101d31"/>
       <text y="-2" font-size="14" font-weight="bold">${labels[i]}</text>
-      <text y="14" font-size="12" fill="#d0def1">${c.height} mm tall</text></g></g>`
+      <text y="14" font-size="12" fill="#d0def1">${c.height % 25.4 === 0 ? c.height / 25.4 : '≈ ' + Math.round(c.height / 25.4)} in tall</text></g></g>`
   })
   writeFileSync('samples/'+id+'.svg', `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 ${w+20} ${d+40}" text-anchor="middle" font-family="Arial,sans-serif" fill="white">
     <rect x="-10" y="-10" width="${w+20}" height="${d+40}" rx="14" fill="#101d31"/>

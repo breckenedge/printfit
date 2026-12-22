@@ -34,6 +34,7 @@ async function newPage(url = BASE) {
   const ctx = await browser.createBrowserContext()
   await bcdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DL, eventsEnabled: true, browserContextId: ctx.id }).catch((e) => console.log('ctx download behavior:', e.message))
   const page = await ctx.newPage()
+  await page.emulateTimezone('Europe/Berlin')
   await page.setViewport({ width: 1440, height: 1000 })
   page.on('console', (m) => { if (m.type() === 'error') logs.push(`[console.error] ${m.text()}`) })
   page.on('pageerror', (e) => logs.push(`[pageerror] ${e.message}`))
@@ -69,7 +70,7 @@ console.log('\n1. Fresh load + live inputs')
   const page = await newPage()
   let s = await stats(page)
   check('default 6 bins (3x2)', s.bins === '6' && s.binsSub === '3 × 2 grid', JSON.stringify(s))
-  check('default bin dims 172.3 × 209.2 × 78.0', s.each === '172.3 × 209.2 × 78.0 mm', s.each)
+  check('default bin dims 168.3 × 215.1 × 76.2', s.each === '168.3 × 215.1 × 76.2 mm', s.each)
   check('fresh load has no pro', s.pro === false)
   await page.click('#drawerW')
   await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control')
@@ -77,7 +78,7 @@ console.log('\n1. Fresh load + live inputs')
   await page.keyboard.press('Tab')
   await sleep(400)
   s = await stats(page)
-  check('width change updates bin width to 199.0', s.each === '199.0 × 209.2 × 78.0 mm', s.each)
+  check('width change updates bin width to 199.0', s.each === '199.0 × 215.1 × 76.2 mm', s.each)
   check('url reflects width', s.url.includes('w=600'), s.url)
   await page.click('#colsInc')
   await sleep(350)
@@ -99,7 +100,7 @@ console.log('\n1. Fresh load + live inputs')
   await sleep(500)
   s = await stats(page)
   check('kitchen preset: 8 bins 4x2', s.bins === '8' && s.binsSub === '4 × 2 grid')
-  check('kitchen preset: drawer 760x480x90', s.state.drawerW === 760 && s.state.drawerD === 480 && s.state.drawerH === 90)
+  check('kitchen preset: drawer 762x482.6x101.6', s.state.drawerW === 762 && s.state.drawerD === 482.6 && s.state.drawerH === 101.6)
   check('kitchen preset: scoop skipped without pro', s.state.scoop === false)
   check('kitchen preset: dividers applied', s.state.divX === 2 && s.state.divY === 0)
   check('kitchen chip active', await page.$eval('.chip.is-active', (el) => el.textContent.includes('Kitchen')))
@@ -158,7 +159,7 @@ console.log('\n1. Fresh load + live inputs')
   s = await stats(page)
   check('stepped rows: 2 variants', s.variants.length === 2, JSON.stringify(s.variants))
   check('stepped rows: stats show heights', s.eachSub.includes('50.0 / 86.0'), s.eachSub)
-  check('stepped rows: each bin value W×D', s.each === '188.8 × 239.2 mm', s.each)
+  check('stepped rows: each bin value W×D', s.each === '189.3 × 240.5 mm', s.each)
   // impossible row-height clamps
   await inputs[1].click()
   await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control')
@@ -166,7 +167,7 @@ console.log('\n1. Fresh load + live inputs')
   await page.keyboard.press('Tab')
   await sleep(400)
   s = await stats(page)
-  check('row height clamps to drawer height - clearance (88)', s.variants.includes(88), JSON.stringify(s.variants))
+  check('row height clamps to drawer height - clearance (101.6)', s.variants.includes(101.6), JSON.stringify(s.variants))
 
   console.log('\n5. Downloads')
   await page.click('#btnDownloadAll')
@@ -178,7 +179,7 @@ console.log('\n1. Fresh load + live inputs')
     const stls = names.filter((n) => n.endsWith('.stl'))
     check('ZIP has two STL variants for eight bins', stls.length === 2 && stls.every(name => name.endsWith('-x4.stl')), `${stls.length}: ${names.join(', ')}`)
     check('ZIP has README.txt', names.includes('README.txt'))
-    check('ZIP has both height variants', stls.some((n) => n.includes('x50.0mm')) && stls.some((n) => n.includes('x88.0mm')), stls.join(', '))
+    check('ZIP has both height variants', stls.some((n) => n.includes('x50.0mm')) && stls.some((n) => n.includes('x101.6mm')), stls.join(', '))
     const bytes = zip[stls[0]]
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     const ntris = dv.getUint32(80, true)
@@ -197,7 +198,7 @@ console.log('\n1. Fresh load + live inputs')
   if (stlFile) {
     const buf = readFileSync(`${DL}/${stlFile}`)
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
-    check('single STL is tallest variant, 88mm, valid', stlFile.includes('x88.0mm') && buf.byteLength === 84 + 50 * dv.getUint32(80, true), stlFile)
+    check('single STL is tallest variant, 101.6mm, valid', stlFile.includes('x101.6mm') && buf.byteLength === 84 + 50 * dv.getUint32(80, true), stlFile)
   }
 
   console.log('\n6. View controls + share URL reload')
@@ -260,6 +261,42 @@ console.log('\n1. Fresh load + live inputs')
   check('standard mode restores dividers and scoop', await page.evaluate(() =>
     window.__printfit.current.L.params.divX === 2 && window.__printfit.current.L.params.scoop))
   check('no horizontal overflow on desktop', !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)))
+
+  for (const [w,extra,expected] of [
+    [406.4,'',['part-1-of-2-x1','part-2-of-2-x1','pin-x2']],
+    [754,'&r=2',['part-1-of-3-x2','part-2-of-3-x2','part-3-of-3-x2','pin-x8']],
+    [450,'&table='+encodeURIComponent(JSON.stringify({x:[1,1,1],y:[1],boxes:[[0,0,2,1,0,0]]})),
+      ['part-1-of-2-x1','part-2-of-2-x1','whole-x1','pin-x2']],
+    [355.6,'?mode=print&printer=p2s&w=355.6&d=450.85&h=50.8&c=4&r=5&cr=10&table=%7B%22x%22%3A%5B87.7%2C87.7%2C87.7%2C87.7%5D%2C%22y%22%3A%5B88.9%2C88.9%2C88.9%2C88.9%2C88.9%5D%2C%22boxes%22%3A%5B%5B0%2C4%2C2%2C1%2C0%2C0%5D%2C%5B2%2C4%2C2%2C1%2C0%2C0%5D%2C%5B0%2C0%2C4%2C4%2C0%2C0%5D%5D%7D',
+      ['front-left-x1','front-right-x1','back-left-x1','back-right-x1','whole-x2','pin-x4']],
+  ]) {
+    await page.goto(BASE + (extra.startsWith('?') ? extra : `?w=${w}&d=101.6&h=50.8&c=1&bx=256&by=256&split=1` + (extra || '&r=1')))
+    await page.waitForSelector('#btnDownloadAll[data-mode="parts"]')
+    await page.click('#btnDownloadAll')
+    const file = await waitDownload('drawerfit-parts-'+w)
+    check('one ZIP for split layout ' + w, !!file)
+    if (!file) continue
+    const zip = unzipSync(new Uint8Array(readFileSync(join(DL,file))))
+    const guide = strFromU8(zip['README.txt'])
+    const names = Object.keys(zip).filter(n=>n.endsWith('.stl'))
+    check('all sections and quantities match the guide ' + w,
+      names.length === expected.length && expected.every(suffix=>names.some(n=>n.endsWith(suffix+'.stl') && guide.includes(n))) &&
+      names.every(n=>zip[n].length > 84 && zip[n].length === 84 + 50 * new DataView(zip[n].buffer,zip[n].byteOffset).getUint32(80,true)), names.join(', '))
+    if (w === 355.6) {
+      check('automatic split switch on', await page.$eval('#splitBins', e=>e.checked))
+      await page.waitForFunction(()=>window.__printfit.viewer?.helpersGroup?.getObjectByName('split-seams'))
+      check('only merged bin has seam guides', await page.evaluate(()=>{
+        const {L,parts}=window.__printfit.current
+        return L.cells.map(c=>parts.seams.get(c.key)?.length || 0).join(',') === '2,0,0'
+      }))
+      await page.click('#splitBins')
+      await page.waitForFunction(()=>location.search.includes('split=0'))
+      check('seam guides removed when disabled', await page.evaluate(()=>
+        !window.__printfit.viewer.helpersGroup.getObjectByName('split-seams')))
+      await page.reload()
+      check('explicit opt-out persists', await page.$eval('#splitBins', e=>!e.checked))
+    }
+  }
 }
 
 console.log('\n7. Shared Pro URL on a fresh browser (license absent)')

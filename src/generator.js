@@ -70,12 +70,13 @@ export const VASE_PROFILES = [
 ]
 
 export const DEFAULTS = {
+  split: null, // Automatic for oversized Pro custom layouts unless explicitly disabled.
   lightweight: false,
   nozzle: 0.4,
-  drawerW: 520,
-  drawerD: 420,
-  drawerH: 80,
-  clearance: 2,
+  drawerW: 508,
+  drawerD: 431.8,
+  drawerH: 76.2,
+  clearance: 0,
   margin: 0,
   gap: 1.5,
   cols: 3,
@@ -85,6 +86,7 @@ export const DEFAULTS = {
   cornerRadius: 10,
   divX: 0,
   divY: 0,
+  binColor: '#ffffff',
   scoop: false,
   rowHeights: null, // Pro: array of per-row bin heights (front row first)
   printer: defaultPrinter.id,
@@ -94,6 +96,7 @@ export const DEFAULTS = {
   laserStock: 3,
   laserSheetX: 600,
   laserSheetY: 400,
+  laserStyle: 'boxes',
 }
 
 export const PRESETS = [
@@ -101,32 +104,32 @@ export const PRESETS = [
     id: 'desk',
     name: 'Desk drawer',
     hint: 'Stationery & cables',
-    values: { drawerW: 520, drawerD: 420, drawerH: 75, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1, scoop: true, rowHeights: null },
+    values: { drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1, scoop: true, rowHeights: null },
   },
   {
     id: 'kitchen',
     name: 'Kitchen drawer',
     hint: 'Cutlery & utensils',
-    values: { drawerW: 760, drawerD: 480, drawerH: 90, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: null },
+    values: { drawerW: 762, drawerD: 482.6, drawerH: 101.6, cols: 4, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, rowHeights: null },
   },
   {
     id: 'vanity',
     name: 'Bathroom vanity',
     hint: 'Toiletries',
-    values: { drawerW: 600, drawerD: 340, drawerH: 95, cols: 4, rows: 1, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 0, divY: 0, scoop: true, rowHeights: null },
+    values: { drawerW: 609.6, drawerD: 330.2, drawerH: 101.6, cols: 4, rows: 1, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 0, divY: 0, scoop: true, rowHeights: null },
   },
   {
     id: 'garage',
     name: 'Garage bench',
     hint: 'Screws & small parts',
-    values: { drawerW: 680, drawerD: 460, drawerH: 110, cols: 4, rows: 3, gap: 2, wall: 2, floor: 1.6, cornerRadius: 5, divX: 1, divY: 1, scoop: false, rowHeights: null },
+    values: { drawerW: 685.8, drawerD: 457.2, drawerH: 101.6, cols: 4, rows: 3, gap: 2, wall: 2, floor: 1.6, cornerRadius: 5, divX: 1, divY: 1, scoop: false, rowHeights: null },
   },
   {
     id: 'stepped',
     name: 'Stepped rows',
     hint: 'Pro: low front row',
     pro: true,
-    values: { drawerW: 600, drawerD: 440, drawerH: 95, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50, 93] },
+    values: { drawerW: 609.6, drawerD: 431.8, drawerH: 101.6, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
   },
 ]
 
@@ -151,10 +154,16 @@ export function normalizeParams(raw = {}) {
   }
   p.mode = raw.mode === 'laser' ? 'laser' : 'print'
   const printing = p.mode === 'print'
+  if (typeof raw.binColor === 'string' && /^#[0-9a-f]{6}$/i.test(raw.binColor)) {
+    p.binColor = raw.binColor.toLowerCase()
+  }
   p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))
+  p.laserStyle = raw.laserStyle === 'dividers' ? 'dividers' : 'boxes'
   if (!printing) {
-    p.wall = p.floor = p.laserStock
+    p.wall = p.laserStock
+    p.floor = p.laserStyle === 'dividers' ? 0 : p.laserStock
     p.cornerRadius = 0
+    raw = { ...raw, divX: 0, divY: 0 }
   }
   p.wall = round1(p.wall)
   p.floor = round1(p.floor)
@@ -162,6 +171,7 @@ export function normalizeParams(raw = {}) {
   const profile = VASE_PROFILES.find(v => v.nozzle === raw.nozzle) || VASE_PROFILES[0]
   p.nozzle = profile.nozzle
   p.lightweight = printing && raw.lightweight === true
+  p.split = printing && !p.lightweight && raw.split === true
   if (p.lightweight) {
     p.wall = profile.width
     p.floor = round1(profile.layer * profile.layers)
@@ -193,7 +203,7 @@ export function normalizeParams(raw = {}) {
   const size = (span, count) => Math.floor(((span - (count - 1) * p.gap) / count) * 10 + 1e-9) / 10
   const minimum = (span, bed, max) => {
     let count = 1
-    while (printing && count < max && size(span, count) > bed) count++
+    while (printing && !p.split && count < max && size(span, count) > bed) count++
     return count
   }
   p.minCols = minimum(usableW, p.bedX, maxCols)
@@ -549,9 +559,10 @@ function customLayout(p, notes, raw) {
     const [,,nx,ny,dx,dy] = box || [col,row,1,1,0,0]
     const binW = span(widths,col,nx), binD = span(depths,row,ny)
     const maxX = maxDiv(binW), maxY = maxDiv(binD)
-    const divX = p.lightweight ? 0 : Math.min(dx,maxX)
-    const divY = p.lightweight ? 0 : Math.min(dy,maxY)
-    if (!p.lightweight && (dx !== divX || dy !== divY)) reduced = true
+    const noDiv = p.lightweight || p.mode === 'laser'
+    const divX = noDiv ? 0 : Math.min(dx,maxX)
+    const divY = noDiv ? 0 : Math.min(dy,maxY)
+    if (!noDiv && (dx !== divX || dy !== divY)) reduced = true
     const customHeight = box?.[6] != null
     let height = rowHeights[row]
     if (customHeight) {
@@ -742,11 +753,17 @@ export function buildMesh(geom) {
   return { verts: repaired.verts, tris: repaired.tris, boundary: repaired.boundary }
 }
 
-function meshToStl(verts, tris) {
+function meshToStl(verts, tris, color) {
   const buf = new ArrayBuffer(84 + 50 * tris.length)
   const dv = new DataView(buf)
   const header = 'PrintFit DrawerFit binary STL - millimeters'
   for (let i = 0; i < header.length && i < 80; i++) dv.setUint8(i, header.charCodeAt(i))
+  if (color) {
+    const rgb = parseInt(color.slice(1), 16)
+    const offset = header.length + 1
+    new Uint8Array(buf, offset, 6).set(new TextEncoder().encode('COLOR='))
+    dv.setUint32(offset + 6, (rgb << 8) | 255)
+  }
   dv.setUint32(80, tris.length, true)
   let o = 84
   for (const [ia, ib, ic] of tris) {
@@ -760,15 +777,16 @@ function meshToStl(verts, tris) {
     dv.setFloat32(o + 12, a[0], true); dv.setFloat32(o + 16, a[1], true); dv.setFloat32(o + 20, a[2], true)
     dv.setFloat32(o + 24, b[0], true); dv.setFloat32(o + 28, b[1], true); dv.setFloat32(o + 32, b[2], true)
     dv.setFloat32(o + 36, c[0], true); dv.setFloat32(o + 40, c[1], true); dv.setFloat32(o + 44, c[2], true)
+    if (color) dv.setUint16(o + 48, 0x8000, true)
     o += 50
   }
   return buf
 }
 
 /** Serialize a geom3 to a clean binary STL ArrayBuffer. */
-export function geometryToStl(geom) {
+export function geometryToStl(geom, color) {
   const mesh = buildMesh(geom)
-  return meshToStl(mesh.verts, mesh.tris)
+  return meshToStl(mesh.verts, mesh.tris, color)
 }
 
 /** Stats for a geom3: volume (mm³), triangle count, filament estimates. */
@@ -791,4 +809,4 @@ export function binFileStem(layout, height, row, col) {
 
 /* --------------------------- laser cut files --------------------------- */
 
-export { generateLaserCutSvg, laserFileStem } from './laser.js'
+export { generateLaserCutSvg, laserFileStem, laserVariantParts } from './laser.js'

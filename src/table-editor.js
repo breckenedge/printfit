@@ -35,8 +35,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const boxes = []
     const raw = read()
     for (const c of L.cells) {
-      const dx = L.params.lightweight ? Math.max(0, Math.min(8, Math.round(raw.divX))) : c.divX
-      const dy = L.params.lightweight ? Math.max(0, Math.min(8, Math.round(raw.divY))) : c.divY
+      const noDiv = L.params.lightweight || L.params.mode === 'laser'
+      const dx = noDiv ? Math.max(0, Math.min(8, Math.round(raw.divX))) : c.divX
+      const dy = noDiv ? Math.max(0, Math.min(8, Math.round(raw.divY))) : c.divY
       if (dx || dy) boxes.push([c.col,c.row,1,1,dx,dy])
     }
     return {x:L.widths.slice(),y:L.depths.slice(),boxes}
@@ -218,7 +219,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     button('split').disabled = !single || a.nx*a.ny===1
     const summary = find('.bin-size')
     if (single) {
-      summary.replaceChildren('R'+(a.row+1)+' C'+(a.col+1)+' · ')
+      summary.replaceChildren('R'+(a.row+1)+' C'+(a.col+1)+' · Outside size ')
       dimensions(summary,a,true)
       if (a.customHeight) {
         const reset = document.createElement('button')
@@ -227,7 +228,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
         summary.append(' ',reset)
       }
     } else summary.textContent = group.length+' bins · Merge uses the front row height'
-    find('.parts').hidden = !single || L.params.lightweight
+    find('.parts').hidden = !single || L.params.lightweight || L.params.mode === 'laser'
     for (const axis of ['X','Y']) {
       const sel = find('#parts-'+axis.toLowerCase())
       const max = a['max'+axis] ?? L.params['maxDiv'+axis]
@@ -262,7 +263,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
         ';width:'+pct(c.binW/p.drawerW)+';height:'+pct(c.binD/p.drawerD)+
         ';background-size:'+pct(1/(1+c.divX))+' '+pct(1/(1+c.divY))
       const label = format(c.binW)+' × '+format(c.binD)
-      b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
+      b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
       b.setAttribute('aria-label',b.title)
       const span = document.createElement('span')
       dimensions(span,c,false)

@@ -18,6 +18,7 @@
 }
 
 :root {
+  color-scheme: light dark;
   --bg: #f6f4ef;
   --bg-soft: #efece4;
   --ink: #101827;
@@ -728,6 +729,15 @@ input[type='range'] {
   padding: 8px 0;
   cursor: pointer;
 }
+#binColor {
+  flex: 0 0 44px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
 .toggle-row + .toggle-row {
   border-top: 1px dashed var(--line);
 }
@@ -1064,7 +1074,7 @@ body.is-pro .pro-group .pro-pill svg {
   background: #101827;
   font-size: 14px;
 }
-@media (max-width: 380px) {
+@media (max-width: 430px) {
   [data-mode="laser"] .preview-badge { display: none; }
 }
 .canvas-hint {
@@ -1098,12 +1108,12 @@ body.is-pro .pro-group .pro-pill svg {
 .viewer-fallback[hidden] {
   display: none;
 }
-body:not([data-mode="laser"]) .canvas-wrap.no-webgl .preview-badge,
-body:not([data-mode="laser"]) .canvas-wrap.no-webgl .canvas-hint {
+.canvas-wrap.is-3d.no-webgl .preview-badge,
+.canvas-wrap.is-3d.no-webgl .canvas-hint {
   display: none;
 }
 
-[data-mode="laser"] .viewer-fallback { display: none; }
+.canvas-wrap:not(.is-3d) .viewer-fallback { display: none; }
 
 /* stats */
 .stats {
@@ -2085,8 +2095,23 @@ dialog.modal[open] {
   background: var(--accent-soft);
   border-radius: 14px;
 }
-#laserSheetGroup input { background: white; padding-left: 6px; padding-right: 26px; }
+#laserSheetGroup .input-wrap input { background: white; padding-left: 6px; padding-right: 26px; }
 #laserSheetGroup .unit { right: 6px; }
+.laser-style { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
+.laser-style-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+.laser-style-options label {
+  padding: 8px 6px;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.laser-style-options input { accent-color: var(--accent-strong); margin: 0 5px 0 0; vertical-align: middle; }
+.laser-style-options label:has(:checked) { border-color: var(--accent-strong); color: var(--accent-strong); }
+.laser-style-options label:focus-within { outline: 2px solid var(--accent); }
 #bedPreset { font-size: 14px; }
 @media (max-width: 640px) {
   [data-mode] .hero { padding: 16px 0 12px; }
@@ -2259,4 +2284,302 @@ dialog.modal[open] {
   .plan-tools button {padding:6px 8px}
   .plan-tools {gap:5px}
   .plan-area {height:285px}
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c111b;
+    --bg-soft: #131a27;
+    --ink: #f1f4f9;
+    --ink-2: #c5cedd;
+    --muted: #9aa7bd;
+    --line: #253045;
+    --line-strong: #35445f;
+    --card: #141c2b;
+    --field: #0f1623;
+    --accent: #f97a32;
+    --accent-strong: #ff9452;
+    --accent-soft: rgba(242, 106, 27, 0.14);
+    --accent-line: rgba(242, 106, 27, 0.36);
+    --navy: #070b13;
+  }
+
+  body {
+    background:
+      radial-gradient(1100px 520px at 50% -160px, rgba(242, 106, 27, 0.16) 0%, rgba(242, 106, 27, 0) 62%),
+      var(--bg);
+  }
+
+  body[data-mode="laser"] {
+    --accent: #9b7ff0;
+    --accent-strong: #b9a4ff;
+    --accent-soft: rgba(139, 108, 232, 0.16);
+    --accent-line: rgba(155, 127, 240, 0.38);
+    background:
+      radial-gradient(1100px 520px at 50% -160px, rgba(139, 108, 232, 0.18) 0%, rgba(139, 108, 232, 0) 62%),
+      var(--bg);
+  }
+
+  .skip {
+    color: #0c111b;
+  }
+
+  .btn-outline,
+  .actions-secondary .btn-outline {
+    background: #1b2538;
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .btn-outline:hover,
+  .actions-secondary .btn-outline:hover {
+    background: #233047;
+    border-color: #4b5e80;
+  }
+  .btn-ghost:hover {
+    background: #1c2638;
+    color: var(--ink);
+  }
+  .btn-dark {
+    background: #22304a;
+    border-color: #36496b;
+    color: #f1f4f9;
+  }
+  .btn-dark:hover {
+    background: #2c3d5c;
+  }
+
+  .topbar {
+    background: rgba(12, 17, 27, 0.84);
+    border-bottom-color: rgba(53, 68, 95, 0.65);
+  }
+  .brand-mark {
+    box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+  .brand-tag {
+    color: #b5c1d6;
+    background: #1c2638;
+  }
+
+  .units-toggle,
+  .mode-toggle {
+    background: #1a2335;
+  }
+  .units-btn:hover,
+  .mode-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .units-btn.is-active,
+  .mode-toggle-btn.is-active {
+    background: #b8470a;
+    color: #fff;
+  }
+  body[data-mode="laser"] .units-btn.is-active,
+  body[data-mode="laser"] .mode-toggle-btn.is-active {
+    background: #6d48cc;
+    color: #fff;
+  }
+
+  .hero .hl {
+    background: linear-gradient(180deg, transparent 63%, rgba(242, 106, 27, 0.34) 63%, rgba(242, 106, 27, 0.34) 93%, transparent 93%);
+  }
+  [data-mode="laser"] .hl {
+    background: linear-gradient(transparent 65%, rgba(139, 108, 232, 0.38) 65% 93%, transparent 93%);
+  }
+
+  .noscript,
+  .notes {
+    border-color: #5c4518;
+    background: #261e0f;
+    color: #f6d58e;
+  }
+
+  .app {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.05) inset,
+      0 24px 60px -28px rgba(0, 0, 0, 0.7);
+  }
+  .controls {
+    background: #111826;
+  }
+  .units-note,
+  .mini-label,
+  .group-hint,
+  .field-label,
+  .input-wrap .unit,
+  .field-note,
+  .slider-scale,
+  .toggle-sub,
+  .rh-field > span:first-child,
+  .fine summary::after,
+  .stat-label,
+  .stat-sub,
+  .actions-note,
+  .actions-block-label,
+  .faq-list summary::after,
+  .footer-small,
+  .buy-note {
+    color: var(--muted);
+  }
+
+  .chip {
+    background: #1a2436;
+    border-color: var(--line-strong);
+    color: var(--ink-2);
+  }
+  .chip:hover {
+    border-color: #4f6285;
+    color: var(--ink);
+  }
+  .chip.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #0c111b;
+  }
+  .chip.is-active .preview-hint {
+    color: #b4470a;
+  }
+
+  .input-wrap input:hover,
+  .input-wrap select:hover {
+    border-color: #4f6285;
+  }
+  .input-wrap input:focus,
+  .input-wrap select:focus {
+    background: #162033;
+    box-shadow: 0 0 0 3px rgba(249, 122, 50, 0.22);
+  }
+
+  .stepper button:hover:not(:disabled) {
+    background: #233047;
+    color: var(--ink);
+  }
+  .stepper button:active:not(:disabled) {
+    background: #2b3a55;
+  }
+  .slider-out {
+    background: #1d283c;
+  }
+  #binColor {
+    background: var(--field);
+    border-color: var(--line-strong);
+  }
+  .mini-lock,
+  .pro-group .pro-pill {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+  }
+  body.is-pro .pro-group .pro-pill {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+  }
+  .switch {
+    background: #33415a;
+  }
+
+  .preview,
+  .stats,
+  .actions,
+  .sister-strip,
+  .step,
+  .faq-list details {
+    background: var(--card);
+  }
+  .actions-download {
+    background: linear-gradient(180deg, #182234 0%, #151e2e 100%);
+  }
+  [data-mode="laser"] .actions-download {
+    background: linear-gradient(180deg, #1b1c34 0%, #16182c 100%);
+  }
+  .slicer-menu {
+    background: #1a2436;
+    border-color: var(--line-strong);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  .slicer-menu button {
+    color: var(--ink);
+  }
+  .slicer-menu button:hover,
+  .slicer-menu button:focus-visible {
+    background: #25334c;
+  }
+  .sister-badge {
+    border-color: rgba(52, 211, 153, 0.35);
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+  }
+
+  .trust-item {
+    background: rgba(20, 28, 43, 0.72);
+  }
+  .trust-icon {
+    border-color: var(--accent-line);
+  }
+  .step {
+    box-shadow: 0 20px 40px -34px rgba(0, 0, 0, 0.7);
+  }
+  .step-num {
+    color: #0c111b;
+  }
+  .faq-list details[open] {
+    border-color: var(--line-strong);
+    box-shadow: 0 16px 36px -30px rgba(0, 0, 0, 0.75);
+  }
+  .footer {
+    background: rgba(15, 22, 35, 0.65);
+  }
+
+  .modal-card {
+    background: #161f30;
+    border-color: var(--line-strong);
+    box-shadow: 0 40px 90px -24px rgba(0, 0, 0, 0.8);
+  }
+  .modal-close {
+    background: #233047;
+    color: var(--ink-2);
+  }
+  .modal-close:hover {
+    background: #2e3f5c;
+    color: var(--ink);
+  }
+  .modal-badge {
+    color: var(--accent-strong);
+  }
+  .modal-badge.is-active {
+    border-color: rgba(52, 211, 153, 0.35);
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+  }
+  .lic-row input:focus {
+    background: #1c283d;
+  }
+  .lic-msg {
+    color: #f87171;
+  }
+  .lic-msg.is-ok {
+    color: #34d399;
+  }
+
+  .toast {
+    background: #233047;
+    color: #f1f4f9;
+    border: 1px solid var(--line-strong);
+  }
+
+  #laserSheetGroup .input-wrap input,
+  .laser-style-options label,
+  .nozzle-options label {
+    background: var(--field);
+  }
+  #sheetFitNote {
+    color: #fca5a5;
+  }
+
+  .plan-tools [data-edit=merge]:enabled {
+    background: #b8470a;
+    color: #fff;
+  }
+  body[data-mode="laser"] .plan-tools [data-edit=merge]:enabled {
+    background: #6d48cc;
+    color: #fff;
+  }
 }
