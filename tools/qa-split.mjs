@@ -21,6 +21,14 @@ for (const axis of ['x','y']) {
 }
 assert.equal(plan({drawerW:230,bedX:180}).seams.size,0)
 const {translate,rotateZ}=jscad.transforms
+const centerRegion=jscad.primitives.cuboid({size:[36,36,16],center:[seam,seam,8]})
+const pads=quarters.map(q=>jscad.booleans.intersect(q,centerRegion))
+for(const [a,b] of [[0,1],[2,3],[0,2],[1,3]]) {
+  for(const dz of [-1,1]) {
+    const contact=jscad.booleans.intersect(pads[a],translate([0,0,dz],pads[b]))
+    assert(jscad.measurements.measureVolume(contact)>5, `Missing vertical restraint between corners ${a} and ${b}`)
+  }
+}
 const solids=[...quarters]
 for(const sign of [-1,1]) {
   solids.push(translate([seam,sign*(opts.depth/2-opts.wall-3.5),opts.height-14],rimKey()))
@@ -34,6 +42,7 @@ assert.throws(()=>plan({drawerH:25}),/31 mm/)
 for (const [settings,count,pins] of [
   [{},3,2],
   [{drawerW:355.3,drawerD:360.1},5,4],
+  [{drawerW:505,drawerD:505,floor:8,drawerH:41,clearance:2},5,4],
   [{drawerW:754},4,4],
   [{drawerW:100,drawerD:508,bedX:180},4,4],
   [{drawerW:230,bedX:180},1,0],

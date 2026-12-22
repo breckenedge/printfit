@@ -435,7 +435,7 @@ function renderBedFitNote(L) {
     const parts = current.parts
     host.hidden = false
     host.textContent = parts?.error || (!parts ? 'All bins fit. Reduce rows or columns to make larger bins.' :
-      parts.pins ? `Assembled view. ${parts.corners ? 'Two-axis bins split into four corners. ' : ''}Export includes ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
+      parts.pins ? `Assembled view. ${parts.corners ? 'Four corners interlock at a 32 mm square center pad raised 5.5 mm above the floor. ' : ''}Export includes ${parts.pins} press-fit pins. Filament estimate excludes joints.` :
       'Rotate bins to fit without seams.')
     return
   }
@@ -959,7 +959,7 @@ function downloadPartsZip() {
     }
     if (parts.corners) guide.push('', 'Lay the four corners flat with the front edge toward you.',
       'Slide left and right corners together in pairs, then join the front and back pairs.',
-      'Use four pins per assembled bin. The center floor seam has no connector.')
+      'Seat the teeth on both sides of the raised center pad before inserting the four rim pins.')
     if (parts.pins) guide.push('', 'Align all side teeth on a flat surface before fitting any pins.',
       'Press one pin into each rim socket from above, narrow end first. Support the floor when lifting.')
     files['README.txt'] = strToU8(guide.join('\n'))

@@ -8,7 +8,6 @@ const { polygon } = jscad.primitives
 const { translate, rotateZ, rotateX, mirrorY, mirrorX } = jscad.transforms
 
 // Experimental, for physical fit testing only. All measurements in mm.
-// Only the sidewall teeth project beyond the straight floor seam.
 export const toothReach = ({height,floor}) => Math.min(7,(height-25-floor)/2)
 
 const prism = (points, height) => extrudeLinear({height}, polygon({points}))
@@ -66,8 +65,29 @@ function wallJoint(part, bin, x, male, {height,wall,floor}, span, play, profile,
   return union(body,block,mirrorY(block))
 }
 
-// Cut the second seam through each existing half. In the rotated frame the
-// left half has only a +Y exterior wall. Never add a socket at the center.
+function floorJoint(quarter, seam, gap, floor, left, front) {
+  const bounds = first => first ? [-16,0] : [gap,16]
+  const [x0,x1] = bounds(left)
+  const [y0,y1] = bounds(front)
+  const pad = jscad.primitives.cuboid({
+    size:[x1-x0,y1-y0,6],
+    center:[(x0+x1)/2,(y0+y1)/2,floor+2.5]
+  })
+  const place = shape => translate([seam,seam,0],shape)
+  function engage(part, male, negativeSide, angle) {
+    const clearance = male ? 0 : 0.3
+    const root = male ? -0.3 : 0
+    const tip = 2 + clearance
+    const z = floor + 2.5
+    const tooth = translate([0,negativeSide ? -4+clearance : 14+clearance,0],
+      rotateX(Math.PI/2,prism([[root,z-tip+root],[tip,z],[root,z+tip-root]],10+2*clearance)))
+    const profile = place(rotateZ(angle,tooth))
+    return male ? union(part,profile) : subtract(part,profile)
+  }
+  const pair = engage(union(quarter,place(pad)),left,front,0)
+  return engage(pair,front,!left,Math.PI/2)
+}
+
 export function quarterBin(options, bed, index, center = true) {
   const {width,depth,height} = options
   const gap = seamGap(0.25)
@@ -81,7 +101,7 @@ export function quarterBin(options, bed, index, center = true) {
   const left = index%2 === 0
   const half = cut(buildBinGeometry(options),width,depth,left,0)
   const quarter = cut(rotateZ(-Math.PI/2,half),depth,width,index<2,left ? 1 : -1)
-  const part = rotateZ(Math.PI/2,quarter)
+  const part = floorJoint(rotateZ(Math.PI/2,quarter),cornerCut(options),gap,options.floor,left,index<2)
   const [lo,hi] = jscad.measurements.measureBoundingBox(part)
   if (hi.some((v,k) => v-lo[k] > [bed.x,bed.y,bed.z][k]+0.01) || buildMesh(part).boundary)
     throw Error('Quarter failed build volume or mesh check.')
