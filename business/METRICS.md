@@ -20,6 +20,14 @@ hits** (home 1, skadisfit 1, ideas guide 1, ZIP 1, single 1, pro modal 1, shelf 
 download 1). Any conversion rate calculated today is noise. The priority is demand and
 measurement, not more features.
 
+## Purchase funnel audit, December 22, 2026
+
+The Polar checkout at **2026-12-22T14:21:59Z** was a QA session. Exclude it from customer and abandonment analysis. Raw checkout totals include tests.
+
+The report maps readable source names to the original counters. For example, `ref_ad_reddit` reports only `ref__adreddit` (68 tagged loads at audit time). Sources are lowercase alphanumerics truncated to 20 characters. Punctuation variants share a counter. Never sum aliases or backfill the baseline.
+
+Before this change, dialog views included checkout returns and license management. A return URL is unverified. Only paid orders measure purchases, and a key can be activated on multiple browsers.
+
 ## What is measured now
 
 All site events go through `window.__pfTrack(name)` → `src/analytics.js` → aggregate counters
@@ -30,7 +38,8 @@ referrer; skipped when `navigator.globalPrivacyControl === true`; failures are s
 |---|---|---|
 | Page views | `pv_home`, `pv_skadisfit`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
 | DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_copylink` | preset click, ZIP download, single STL, copy link |
-| Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Pro dialog opened, checkout button clicked, valid license applied |
+| Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Offer viewed, checkout button clicked, valid license applied |
+| Checkout return | `ev_pro_return` | Success URL loaded, including reloads and already active browsers |
 | SkådisFit actions | `ev_skadisfit_preset`, `ev_skadisfit_shelf_switch`, `ev_skadisfit_download_hook`, `ev_skadisfit_download_shelf`, `ev_skadisfit_copylink` | preset, type switch, hook/shelf STL downloads, copy link |
 | Money/funnel truth | checkouts created/succeeded, paid orders, revenue, tax, license keys granted, validations | Polar CLI (`polar checkouts/orders/license_keys list --json`) |
 | Repo discovery | views, clones (14 d) | GitHub traffic API via `gh` |

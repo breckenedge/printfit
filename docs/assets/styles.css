@@ -1661,7 +1661,9 @@ dialog.modal[open] {
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.6);
   box-shadow: 0 40px 90px -24px rgba(8, 13, 24, 0.55);
-  max-height: min(88vh, 760px);
+  max-height: min(94vh, 800px);
+  max-height: min(94dvh, 800px);
+  overscroll-behavior: contain;
   overflow-y: auto;
 }
 .modal-close {
@@ -1715,24 +1717,64 @@ dialog.modal[open] {
   line-height: 1.56;
   color: var(--ink-2);
 }
-.pro-features {
-  display: flex;
-  flex-direction: column;
+.pro-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin: 0 0 18px;
-  padding: 0;
-  list-style: none;
+  margin: 14px 0;
 }
-.pro-features li {
-  display: flex;
-  gap: 10px;
-  font-size: 13.5px;
-  line-height: 1.5;
+.pro-compare figure {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-soft);
+}
+.pro-compare figure:last-child {
+  background: var(--accent-soft);
+}
+.pro-compare img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.pro-compare figcaption {
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--ink-2);
 }
-.pro-features strong {
+.pro-compare strong {
+  display: block;
   color: var(--ink);
-  font-weight: 600;
+  font-size: 15px;
+}
+.pro-features {
+  padding-left: 17px;
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.pro-features li + li {
+  margin-top: 6px;
+}
+.pro-features li::marker {
+  color: var(--accent);
+}
+#buyBtn {
+  color: #101827;
+  background: #ff883d;
+}
+#proModal :focus-visible {
+  outline: 3px solid var(--accent-strong);
+  outline-offset: 3px;
+}
+@media (max-width: 520px) {
+  #proModal .modal-card { padding: 16px; }
+  #proModal .modal-title { font-size: 21px; text-wrap: balance; }
+  .pro-compare { margin: 10px 0; }
+  .pro-compare figcaption { padding: 6px 8px; }
+  #licenseInput { font-size: 16px; }
 }
 .feat-check {
   flex: none;
@@ -1747,26 +1789,6 @@ dialog.modal[open] {
   color: var(--accent-strong);
   font-size: 11px;
   font-weight: 700;
-}
-.price-row {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  margin: 4px 0 14px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--line);
-}
-.price {
-  font-family: var(--font-display);
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-.price-note {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted);
 }
 .buy-note {
   margin: 10px 0 0;

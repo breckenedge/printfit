@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-AROV6Q3M.js" as="script">
+  <link rel="preload" href="assets/app-BKL2T7LK.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -633,45 +633,40 @@
 
       <div id="proInactive">
         <span class="modal-badge">PrintFit Pro</span>
-        <h2 class="modal-title" id="proTitle">More control. One payment.</h2>
-        <p class="modal-lede">The core generator stays free forever. Pro adds the extras makers kept asking for — and supports the next tools.</p>
-        <ul class="pro-features">
-          <li>
-            <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Split oversized bins</strong> into sections with press-fit pins. <strong>Lightweight bins</strong> — single-wall 3MF projects with optional finger scoops for 0.4, 0.6 and 0.8 mm nozzles.</span>
-          </li>
-          <li>
-            <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Stepped row heights</strong> — shorter front rows, taller back rows, so everything stays visible and easy to grab.</span>
-          </li>
-          <li>
-            <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Finger scoop</strong> — a curved notch in the front wall for scooping small parts.</span>
-          </li>
-          <li>
-            <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Commercial-use license</strong> — sell printed organizers or use them in your business.</span>
-          </li>
-          <li>
-            <span class="feat-check" aria-hidden="true">✓</span>
-            <span><strong>Everything Pro, forever</strong> — every future Pro control and generator. <a href="skadisfit/">SkådisFit</a> (IKEA SKÅDIS hooks &amp; shelves) is live and free today; Pro controls for it are planned.</span>
-          </li>
-        </ul>
-        <div class="price-row">
-          <span class="price">$9</span>
-          <span class="price-note">one-time · no subscription<br>free core stays free</span>
+        <div id="proOffer">
+          <h2 class="modal-title" id="proTitle">Print bigger. Use less filament.<br>Sell your prints.</h2>
+          <div class="pro-compare">
+            <figure>
+              <img src="free-bins.png" width="590" height="310" alt="Six equal-height bins">
+              <figcaption><strong>Free</strong>Personal use<br>Preview, STL &amp; ZIP</figcaption>
+            </figure>
+            <figure>
+              <img src="pro-bins.png" width="590" height="310" alt="Orange bins with lower front rows and scoops">
+              <figcaption><strong>Pro</strong>Commercial use<br>Custom exports</figcaption>
+            </figure>
+          </div>
+          <ul class="pro-features">
+            <li><strong>Split oversized bins</strong> to fit your printer bed. Join the pieces with press-fit pins.</li>
+            <li><strong>Lightweight 3MF</strong> projects print single-wall bins to save filament.</li>
+            <li><strong>Customize bins</strong> with individual heights, finger scoops for easy access and your choice of color.</li>
+          </ul>
+          <a class="btn btn-primary btn-lg btn-block" id="buyBtn" href="#" target="_blank" rel="noopener noreferrer" aria-describedby="buyNote">Unlock Pro</a>
+          <p class="buy-note" id="buyNote"></p>
         </div>
-        <a class="btn btn-primary btn-lg btn-block" id="buyBtn" href="#" target="_blank" rel="noopener">Get PrintFit Pro</a>
-        <p class="buy-note" id="buyNote"></p>
+        <div id="proReturn" hidden>
+          <h2 class="modal-title" id="returnTitle">Activate PrintFit Pro</h2>
+          <p class="modal-lede" id="returnHelp">Thanks for your purchase! Paste the key from your Polar receipt email below, then select Unlock to activate this browser.</p>
+        </div>
 
         <form class="lic" id="licForm" novalidate>
-          <label for="licenseInput" class="lic-label">Already have a license key?</label>
+          <label for="licenseInput" class="lic-label" id="keyLabel">Already have a license key?</label>
           <div class="lic-row">
-            <input id="licenseInput" type="text" placeholder="Paste your license key" autocomplete="off" spellcheck="false" autocapitalize="off">
+            <input id="licenseInput" type="text" placeholder="Paste key" autocomplete="off" spellcheck="false" autocapitalize="off">
             <button type="submit" class="btn btn-outline" id="licenseApply">Unlock</button>
           </div>
           <p class="lic-msg" id="licenseMsg" role="alert"></p>
         </form>
+        <p class="buy-note">Need help? <a href="mailto:support@printfit.app">support@printfit.app</a><br>Reply to your receipt for a no-questions-asked refund within 14 days.</p>
       </div>
 
       <div id="proActive" hidden>
@@ -695,6 +690,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-AROV6Q3M.js"></script>
+  <script type="module" src="assets/app-BKL2T7LK.js"></script>
 </body>
 </html>
