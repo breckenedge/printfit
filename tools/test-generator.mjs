@@ -13,6 +13,7 @@ import {
   geometryToStl,
   geometryStats,
   generateLaserCutSvg,
+  laserFileStem,
 } from '../src/generator.js'
 
 const { measurements } = jscad
@@ -217,6 +218,28 @@ console.log('\nLaser sheets')
   try { generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420 })) }
   catch (err) { rejected = err instanceof RangeError && err.message.includes('floor') }
   check('oversized floor requires a larger sheet including edge margins', rejected)
+
+  const divLayout = computeLayout({ mode: 'laser', laserStyle: 'dividers', laserStock: 3, divX: 1, divY: 1, cols: 2, rows: 1, drawerH: 60 })
+  const divPlan = generateLaserCutSvg(divLayout)
+  check('dividers-only omits all floor panels', divPlan.panels.length === 12 &&
+    divPlan.panels.every(p => !p.name.endsWith('-floor')))
+  check('dividers-only keeps all sheets inside bed with clearance', divPlan.sheets.every(safe))
+  const divFront = part(divPlan, 'r1c1-front'), divSide = part(divPlan, 'r1c1-left')
+  const divLong = part(divPlan, 'r1c1-long-1'), divAcross = part(divPlan, 'r1c1-across-1')
+  check('dividers-only walls interlock across full height with flat bottom',
+    divFront.h === 60 && divSide.h === 60 &&
+    everyMm(60, y => divFront.inside(1.5, y) !== divSide.inside(1.5, y)) &&
+    everyMm(divFront.w, x => divFront.inside(x, 59.5)) &&
+    everyMm(divSide.w - 6, x => divSide.inside(x + 3, 59.5)))
+  check('dividers-only internal dividers span full height',
+    divLong.h === 60 && divAcross.h === 60 &&
+    !divLong.inside(divLong.w / 2, 29.5) && divLong.inside(divLong.w / 2, 30.5) &&
+    !divAcross.inside(divAcross.w / 2, 30.5) && divAcross.inside(divAcross.w / 2, 29.5))
+  const noFloorFit = generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420, laserStyle: 'dividers' }))
+  check('oversized box fits in dividers-only mode without floor', noFloorFit.panels.length === 4)
+  check('dividers-only file stem includes dividers', laserFileStem(divLayout).includes('laser-dividers-'))
+  check('unknown laserStyle falls back to boxes', computeLayout({ mode: 'laser', laserStyle: 'other' }).params.laserStyle === 'boxes')
+  check('print mode keeps floor when laserStyle is dividers', computeLayout({ mode: 'print', laserStyle: 'dividers' }).params.floor === 1.2)
 }
 
 console.log('\nSlicer 3MF + dedup')

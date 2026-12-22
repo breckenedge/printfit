@@ -149,7 +149,7 @@ function saveState() {
 const QUERY_MAP = {
   split: 'split', vase: 'lightweight', nozzle: 'nozzle',
   bx: 'bedX', by: 'bedY', bz: 'bedZ',
-  sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock',
+  sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock', ls: 'laserStyle',
   w: 'drawerW',
   d: 'drawerD',
   h: 'drawerH',
@@ -184,6 +184,10 @@ function paramsToQuery(raw) {
       else if (key === 'split' && v === false && raw.table) q.set(short, '0')
       continue
     }
+    if (key === 'laserStyle') {
+      if (v === 'dividers') q.set(short, v)
+      continue
+    }
     if (key === 'scoopRadius') {
       // only meaningful with the scoop on
       if (p.scoop) q.set(short, trimNum(v))
@@ -215,6 +219,7 @@ function paramsFromQuery() {
     if (!q.has(short)) continue
     const raw = q.get(short)
     if (key === 'split' || key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
+    if (key === 'laserStyle') { s[key] = raw === 'dividers' ? 'dividers' : 'boxes'; continue }
     if (key === 'rowHeights') {
       const arr = raw.split(',').map((x) => parseFloat(x))
       if (arr.length && arr.every(Number.isFinite)) s.rowHeights = arr
@@ -685,6 +690,10 @@ function syncInputs({ force = false } = {}) {
   const profile = VASE_PROFILES.find(v => v.nozzle === p.nozzle)
   $(`input[name="nozzle"][value="${p.nozzle}"]`).checked = true
   $('#vaseSpec').textContent = `${profile.width} mm wall · ${profile.layers} × ${profile.layer} mm bottom layers · 1.2 mm base`
+  $(`input[name="laserStyle"][value="${p.laserStyle}"]`).checked = true
+  $('#laserStyleNote').textContent = p.laserStyle === 'dividers'
+    ? 'Perimeters only — no box bottoms.'
+    : 'Interlocking walls and box bottoms.'
 
   const scoopEl = $('#scoop')
   scoopEl.checked = !!p.scoop
@@ -719,8 +728,8 @@ function renderPresets() {
 
 function applyPreset(pr) {
   editor.clear()
-  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
-  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
+  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
+  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle }
   ui.sheet = 0
   // Ordinary presets should still be immediately downloadable for free.
   if (!pro && !pr.pro) next.scoop = false
@@ -1012,13 +1021,17 @@ function downloadLaserCut() {
       index.push(`  ${part.name} at (${part.x}, ${part.y}) mm${part.rotated ? ' rotated 90 degrees clockwise' : ''}`)
     }
   })
+  const dividersOnly = p.laserStyle === 'dividers'
   files['README.txt'] = strToU8([
     `DrawerFit laser plan | units: ${unitSuffix()}`,
     `Drawer: ${fmtU(p.drawerW)} x ${fmtU(p.drawerD)} x ${fmtU(p.drawerH)} ${unitSuffix()}. Laser sheet: ${fmtU(p.laserSheetX)} x ${fmtU(p.laserSheetY)} ${unitSuffix()}.`,
-    `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
+    `Assemble ${L.count} ${dividersOnly ? 'open-bottom frames' : 'trays'}, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
     ...(L.variants ? placements(L) : [`Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`]),
-    `Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`, 
-    'Square wall joints; floor corner relief limited to half the wall thickness.',
+    ...(dividersOnly
+      ? [`Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Dividers only (no box bottoms). Check actual thickness.`,
+         'Square wall joints with flat bottoms that rest directly on the drawer floor.']
+      : [`Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`,
+         'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
     'No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.',
@@ -1026,10 +1039,15 @@ function downloadLaserCut() {
     'Laser profiles, not router toolpaths: routers need inside-corner relief and bit clearance.',
     '',
     'Group parts by row and column (r1c1 = front left). Coordinates start at the sheet top left.',
-    'Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
-    'Seat all four walls into matching floor sockets. Glue joints and clamp square.',
-    'Long dividers run front to back with slots up; lower across dividers slots down.',
-    'Space dividers evenly inside the walls; glue to the floor and walls.',
+    ...(dividersOnly
+      ? ['Dry-fit first. Interleave front/back fingers with side fingers; flat edges sit on the drawer bottom.',
+         'Glue corner joints and clamp square.',
+         'Long dividers run front to back with slots up; lower across dividers slots down.',
+         'Space dividers evenly inside the walls; glue to the walls.']
+      : ['Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
+         'Seat all four walls into matching floor sockets. Glue joints and clamp square.',
+         'Long dividers run front to back with slots up; lower across dividers slots down.',
+         'Space dividers evenly inside the walls; glue to the floor and walls.']),
     'License: personal use. PrintFit Pro includes a commercial-use license.',
     '', ...index,
   ].join('\n'))
@@ -1227,6 +1245,12 @@ function bindControls() {
   })
   $$('input[name="nozzle"]').forEach(input => input.addEventListener('change', () => {
     state.nozzle = Number(input.value)
+    runUpdate(false)
+  }))
+  $$('input[name="laserStyle"]').forEach(input => input.addEventListener('change', () => {
+    state.laserStyle = input.value
+    ui.sheet = 0
+    markCustom()
     runUpdate(false)
   }))
 

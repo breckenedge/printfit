@@ -95,6 +95,7 @@ export const DEFAULTS = {
   laserStock: 3,
   laserSheetX: 600,
   laserSheetY: 400,
+  laserStyle: 'boxes',
 }
 
 export const PRESETS = [
@@ -153,8 +154,10 @@ export function normalizeParams(raw = {}) {
   p.mode = raw.mode === 'laser' ? 'laser' : 'print'
   const printing = p.mode === 'print'
   p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))
+  p.laserStyle = raw.laserStyle === 'dividers' ? 'dividers' : 'boxes'
   if (!printing) {
-    p.wall = p.floor = p.laserStock
+    p.wall = p.laserStock
+    p.floor = p.laserStyle === 'dividers' ? 0 : p.laserStock
     p.cornerRadius = 0
   }
   p.wall = round1(p.wall)

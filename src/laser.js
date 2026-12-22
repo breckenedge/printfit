@@ -78,12 +78,14 @@ function partsFor(layout, t) {
   const parts = []
   for (const cell of layout.cells) {
     const { params: p, binW: w, binD: d } = layout.variants?.get(cell.key) || layout
-    const f = p.floor
+    const dividersOnly = p.laserStyle === 'dividers'
+    const f = dividersOnly ? 0 : p.floor
     const innerW = mm(w - 2 * t), innerD = mm(d - 2 * t)
     if (!Number.isFinite(t) || t <= 0 || t >= innerW / (p.divX + 1) || t >= innerD / (p.divY + 1)) {
       throw new RangeError('Wall stock is too thick for these compartments.')
     }
-    const xs = tabs(w, t, p.cornerRadius), ys = tabs(d, t, p.cornerRadius)
+    const xs = dividersOnly ? [] : tabs(w, t, p.cornerRadius)
+    const ys = dividersOnly ? [] : tabs(d, t, p.cornerRadius)
     const radius = Math.min(t / 2, p.cornerRadius)
     const h = mm(cell.height - f)
     const add = (kind, width, height, points, stock = t) => {
@@ -98,7 +100,7 @@ function partsFor(layout, t) {
     add('front', w, cell.height, wallProfile(w, h, t, f, xs, false, p.scoop && p.scoopRadius))
     add('back', w, cell.height, wallProfile(w, h, t, f, xs, false))
     for (const side of ['left', 'right']) add(side, d, cell.height, wallProfile(d, h, t, f, ys, true))
-    add('floor', w, d, base(w, d, t, radius, xs, ys), f)
+    if (!dividersOnly) add('floor', w, d, base(w, d, t, radius, xs, ys), f)
     for (let i = 1; i <= p.divX; i++) add(`long-${i}`, innerD, h, divider(innerD, h, t, p.divY, false))
     for (let i = 1; i <= p.divY; i++) add(`across-${i}`, innerW, h, divider(innerW, h, t, p.divX, true))
   }
@@ -186,5 +188,5 @@ export function generateLaserCutSvg(layout, { mat = layout.params.wall } = {}) {
 }
 
 export function laserFileStem({ params: p }) {
-  return `printfit-laser-${p.drawerW}x${p.drawerD}x${p.drawerH}mm`
+  return `printfit-laser${p.laserStyle === 'dividers' ? '-dividers' : ''}-${p.drawerW}x${p.drawerD}x${p.drawerH}mm`
 }
