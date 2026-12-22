@@ -96,6 +96,7 @@ export const DEFAULTS = {
   laserStock: 3,
   laserSheetX: 600,
   laserSheetY: 400,
+  laserStyle: 'boxes',
 }
 
 export const PRESETS = [
@@ -157,9 +158,12 @@ export function normalizeParams(raw = {}) {
     p.binColor = raw.binColor.toLowerCase()
   }
   p.laserStock = round1(clamp(num(raw.laserStock, DEFAULTS.laserStock), ...LIMITS.laserStock))
+  p.laserStyle = raw.laserStyle === 'dividers' ? 'dividers' : 'boxes'
   if (!printing) {
-    p.wall = p.floor = p.laserStock
+    p.wall = p.laserStock
+    p.floor = p.laserStyle === 'dividers' ? 0 : p.laserStock
     p.cornerRadius = 0
+    raw = { ...raw, divX: 0, divY: 0 }
   }
   p.wall = round1(p.wall)
   p.floor = round1(p.floor)
@@ -555,9 +559,10 @@ function customLayout(p, notes, raw) {
     const [,,nx,ny,dx,dy] = box || [col,row,1,1,0,0]
     const binW = span(widths,col,nx), binD = span(depths,row,ny)
     const maxX = maxDiv(binW), maxY = maxDiv(binD)
-    const divX = p.lightweight ? 0 : Math.min(dx,maxX)
-    const divY = p.lightweight ? 0 : Math.min(dy,maxY)
-    if (!p.lightweight && (dx !== divX || dy !== divY)) reduced = true
+    const noDiv = p.lightweight || p.mode === 'laser'
+    const divX = noDiv ? 0 : Math.min(dx,maxX)
+    const divY = noDiv ? 0 : Math.min(dy,maxY)
+    if (!noDiv && (dx !== divX || dy !== divY)) reduced = true
     const customHeight = box?.[6] != null
     let height = rowHeights[row]
     if (customHeight) {
@@ -804,4 +809,4 @@ export function binFileStem(layout, height, row, col) {
 
 /* --------------------------- laser cut files --------------------------- */
 
-export { generateLaserCutSvg, laserFileStem } from './laser.js'
+export { generateLaserCutSvg, laserFileStem, laserVariantParts } from './laser.js'

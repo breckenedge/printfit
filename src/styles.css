@@ -1073,7 +1073,7 @@ body.is-pro .pro-group .pro-pill svg {
   background: #101827;
   font-size: 14px;
 }
-@media (max-width: 380px) {
+@media (max-width: 430px) {
   [data-mode="laser"] .preview-badge { display: none; }
 }
 .canvas-hint {
@@ -1107,12 +1107,12 @@ body.is-pro .pro-group .pro-pill svg {
 .viewer-fallback[hidden] {
   display: none;
 }
-body:not([data-mode="laser"]) .canvas-wrap.no-webgl .preview-badge,
-body:not([data-mode="laser"]) .canvas-wrap.no-webgl .canvas-hint {
+.canvas-wrap.is-3d.no-webgl .preview-badge,
+.canvas-wrap.is-3d.no-webgl .canvas-hint {
   display: none;
 }
 
-[data-mode="laser"] .viewer-fallback { display: none; }
+.canvas-wrap:not(.is-3d) .viewer-fallback { display: none; }
 
 /* stats */
 .stats {
@@ -2094,8 +2094,23 @@ dialog.modal[open] {
   background: var(--accent-soft);
   border-radius: 14px;
 }
-#laserSheetGroup input { background: white; padding-left: 6px; padding-right: 26px; }
+#laserSheetGroup .input-wrap input { background: white; padding-left: 6px; padding-right: 26px; }
 #laserSheetGroup .unit { right: 6px; }
+.laser-style { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; }
+.laser-style-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; }
+.laser-style-options label {
+  padding: 8px 6px;
+  text-align: center;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.laser-style-options input { accent-color: var(--accent-strong); margin: 0 5px 0 0; vertical-align: middle; }
+.laser-style-options label:has(:checked) { border-color: var(--accent-strong); color: var(--accent-strong); }
+.laser-style-options label:focus-within { outline: 2px solid var(--accent); }
 #bedPreset { font-size: 14px; }
 @media (max-width: 640px) {
   [data-mode] .hero { padding: 16px 0 12px; }

@@ -13,6 +13,7 @@ import {
   VASE_PROFILES,
   generateLaserCutSvg,
   laserFileStem,
+  laserVariantParts,
 } from './generator.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, vaseProject } from './three-mf.js'
@@ -149,7 +150,7 @@ function saveState() {
 const QUERY_MAP = {
   split: 'split', vase: 'lightweight', nozzle: 'nozzle',
   bx: 'bedX', by: 'bedY', bz: 'bedZ',
-  sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock',
+  sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock', ls: 'laserStyle',
   w: 'drawerW',
   d: 'drawerD',
   h: 'drawerH',
@@ -189,6 +190,10 @@ function paramsToQuery(raw) {
       else if (key === 'split' && v === false && raw.table) q.set(short, '0')
       continue
     }
+    if (key === 'laserStyle') {
+      if (v === 'dividers') q.set(short, v)
+      continue
+    }
     if (key === 'scoopRadius') {
       // only meaningful with the scoop on
       if (p.scoop) q.set(short, trimNum(v))
@@ -200,7 +205,8 @@ function paramsToQuery(raw) {
     }
   }
   if (raw.table) q.set('table', JSON.stringify(raw.table))
-  if (ui.view==='top') q.set('view','top')
+  if (ui.view === 'top') q.set('view', 'top')
+  else if (ui.mode === 'laser' && ui.view === 'iso') q.set('view', '3d')
   return q.toString()
 }
 
@@ -221,6 +227,7 @@ function paramsFromQuery() {
     const raw = q.get(short)
     if (key === 'binColor') { s.binColor = '#' + raw; continue }
     if (key === 'split' || key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
+    if (key === 'laserStyle') { s[key] = raw === 'dividers' ? 'dividers' : 'boxes'; continue }
     if (key === 'rowHeights') {
       const arr = raw.split(',').map((x) => parseFloat(x))
       if (arr.length && arr.every(Number.isFinite)) s.rowHeights = arr
@@ -280,18 +287,21 @@ function runUpdate(refit) {
     catch (e) { current.parts = {error:e.message} }
   }
   const editing = ui.view === 'top'
+  const is3d = ui.view === 'iso'
   $('#canvasWrap').classList.toggle('editing', editing)
+  $('#canvasWrap').classList.toggle('is-3d', is3d)
   $('#tableEditor').hidden = !editing
   $('#laserPicker').hidden = ui.view !== 'sheets'
   $('#laserPreview').hidden = ui.view !== 'sheets'
-  $('#viewer').hidden = ui.view !== 'iso'
+  $('#viewer').hidden = !is3d
+  $('#viewReset').hidden = !is3d
+  $('.canvas-hint').hidden = !is3d
   $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
   if (editing) editor.draw(L)
-  else if (ui.mode === 'laser') {
+  else if (ui.view === 'sheets') {
     renderLaserPreview()
   } else if (viewer) {
-    viewer.setLayout(L, buffers, { refit: false, seams: current.parts?.seams })
-    if (refit) viewer.fitView(ui.view)
+    renderViewerLayout(viewer, refit)
   }
   renderStats(L, stats)
   renderNotes(L)
@@ -685,7 +695,7 @@ function syncInputs({ force = false } = {}) {
   $('#customGrid').hidden = editing || !state.table
   $('#editGrid').textContent = ui.mode==='laser' ? 'Edit drawer layout' : 'Edit in Top view'
   $('#fitHint').textContent = $('#splitBins').checked ? 'Keep grid size' : p.table ? 'Check custom bin sizes' : 'Grid auto-fits every bin'
-  $('#dividerSettings').hidden = p.lightweight || editing || !!p.table
+  $('#dividerSettings').hidden = p.lightweight || editing || !!p.table || p.mode === 'laser'
   $('#wallMethod').textContent = p.scoop
     ? 'The scoop breaks the spiral, so the single wall prints one layer at a time.'
     : 'Spiral vase mode prints one continuous wall. Add a finger scoop for a layered single wall.'
@@ -695,6 +705,10 @@ function syncInputs({ force = false } = {}) {
   const profile = VASE_PROFILES.find(v => v.nozzle === p.nozzle)
   $(`input[name="nozzle"][value="${p.nozzle}"]`).checked = true
   $('#vaseSpec').textContent = `${profile.width} mm wall · ${profile.layers} × ${profile.layer} mm bottom layers · 1.2 mm base`
+  $(`input[name="laserStyle"][value="${p.laserStyle}"]`).checked = true
+  $('#laserStyleNote').textContent = p.laserStyle === 'dividers'
+    ? 'Perimeters only — no box bottoms.'
+    : 'Interlocking walls and box bottoms.'
 
   const scoopEl = $('#scoop')
   $('#binColor').value = p.binColor
@@ -730,8 +744,8 @@ function renderPresets() {
 
 function applyPreset(pr) {
   editor.clear()
-  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock } = state
-  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock }
+  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
+  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle }
   ui.sheet = 0
   // Ordinary presets should still be immediately downloadable for free.
   if (!pro && !pr.pro) next.scoop = false
@@ -1023,13 +1037,17 @@ function downloadLaserCut() {
       index.push(`  ${part.name} at (${part.x}, ${part.y}) mm${part.rotated ? ' rotated 90 degrees clockwise' : ''}`)
     }
   })
+  const dividersOnly = p.laserStyle === 'dividers'
   files['README.txt'] = strToU8([
     `DrawerFit laser plan | units: ${unitSuffix()}`,
     `Drawer: ${fmtU(p.drawerW)} x ${fmtU(p.drawerD)} x ${fmtU(p.drawerH)} ${unitSuffix()}. Laser sheet: ${fmtU(p.laserSheetX)} x ${fmtU(p.laserSheetY)} ${unitSuffix()}.`,
-    `Assemble ${L.count} trays, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
+    `Assemble ${L.count} ${dividersOnly ? 'open-bottom frames' : 'trays'}, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
     ...(L.variants ? placements(L) : [`Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`]),
-    `Walls and dividers: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`, 
-    'Square wall joints; floor corner relief limited to half the wall thickness.',
+    ...(dividersOnly
+      ? [`Walls: ${fmtU(p.wall)} ${unitSuffix()} stock. Dividers only (no box bottoms). Check actual thickness.`,
+         'Square wall joints with flat bottoms that rest directly on the drawer floor.']
+      : [`Walls: ${fmtU(p.wall)} ${unitSuffix()} stock. Floors: ${fmtU(p.floor)} ${unitSuffix()} stock. Check actual thickness.`,
+         'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
     'No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.',
@@ -1037,10 +1055,11 @@ function downloadLaserCut() {
     'Laser profiles, not router toolpaths: routers need inside-corner relief and bit clearance.',
     '',
     'Group parts by row and column (r1c1 = front left). Coordinates start at the sheet top left.',
-    'Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
-    'Seat all four walls into matching floor sockets. Glue joints and clamp square.',
-    'Long dividers run front to back with slots up; lower across dividers slots down.',
-    'Space dividers evenly inside the walls; glue to the floor and walls.',
+    ...(dividersOnly
+      ? ['Dry-fit first. Interleave front/back fingers with side fingers; flat edges sit on the drawer bottom.',
+         'Glue corner joints and clamp square.']
+      : ['Dry-fit first. Interleave front/back fingers with side fingers; bottom tabs face down.',
+         'Seat all four walls into matching floor sockets. Glue joints and clamp square.']),
     'License: personal use. PrintFit Pro includes a commercial-use license.',
     '', ...index,
   ].join('\n'))
@@ -1241,6 +1260,12 @@ function bindControls() {
     state.nozzle = Number(input.value)
     runUpdate(false)
   }))
+  $$('input[name="laserStyle"]').forEach(input => input.addEventListener('change', () => {
+    state.laserStyle = input.value
+    ui.sheet = 0
+    markCustom()
+    runUpdate(false)
+  }))
 
   $('#binColor').addEventListener('change', e => {
     state.binColor = e.target.value
@@ -1361,6 +1386,7 @@ function setView(view) {
   ui.view = view
   syncViewButtons()
   runUpdate(true)
+  if (view === 'iso') loadViewer()
 }
 
 function initLaserPicker() {
@@ -1436,14 +1462,16 @@ function showLaserSheet(index) {
   picker.lastElementChild.textContent = `${fmtU(sheet.width)} × ${fmtU(sheet.height)} ${unitSuffix()} · ${sheet.panels.length} part${sheet.panels.length === 1 ? '' : 's'}`
 }
 
-function setMode(mode, top = false) {
+function setMode(mode, initialView = null) {
   if (document.body.dataset.mode === mode) return
   const laser = mode === 'laser'
   $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
   const subject = `PrintFit request - DrawerFit ${laser ? 'laser cutting' : '3D printing'}`
   $('#btnPOD').href = 'mailto:support@printfit.app?subject=' + encodeURIComponent(subject)
   ui.mode = mode
-  ui.view = top ? 'top' : laser ? 'sheets' : 'iso'
+  ui.view = initialView === 'top' ? 'top'
+    : laser && initialView === '3d' ? 'iso'
+    : laser ? 'sheets' : 'iso'
   document.body.dataset.mode = mode
   for (const kind of ['print', 'laser']) {
     $$('[data-' + kind + ']').forEach(el => { el.hidden = kind !== mode })
@@ -1451,11 +1479,23 @@ function setMode(mode, top = false) {
     button.classList.toggle('is-active', mode === kind)
     button.setAttribute('aria-pressed', String(mode === kind))
   }
-  $('#laserPicker').hidden = !laser
+  $('#laserPicker').hidden = ui.view !== 'sheets'
   syncSlicerDropdown()
   runUpdate(true)
   syncViewButtons()
-  if (!laser) loadViewer()
+  if (ui.view === 'iso') loadViewer()
+}
+
+function renderViewerLayout(v, refit) {
+  if (!current) return
+  if (ui.mode === 'laser') {
+    let variants = new Map()
+    try { variants = laserVariantParts(current.L) } catch {}
+    v.setLaserLayout(current.L, variants, { refit: false })
+  } else {
+    v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
+  }
+  if (refit) v.fitView(ui.view)
 }
 
 let viewerStarted = false
@@ -1467,10 +1507,7 @@ async function loadViewer() {
     const v = new Viewer($('#viewer'))
     if (v.available) {
       viewer = v
-      if (ui.view === 'iso') {
-        v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
-        v.fitView(ui.view)
-      }
+      if (ui.view === 'iso') renderViewerLayout(v, true)
       return
     }
   } catch (err) {
@@ -1504,7 +1541,7 @@ async function init() {
   refreshBuyUI()
   applyUnits()
   syncInputs({ force: true })
-  setMode(ui.mode, entry.get('view')==='top')
+  setMode(ui.mode, entry.get('view'))
 
   if (purchaseSuccess) {
     if (pro) {

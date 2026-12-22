@@ -13,6 +13,8 @@ import {
   geometryToStl,
   geometryStats,
   generateLaserCutSvg,
+  laserFileStem,
+  laserVariantParts,
 } from '../src/generator.js'
 
 const { measurements } = jscad
@@ -163,8 +165,8 @@ console.log('\nLaser sheets')
 {
   const L = computeLayout({ drawerH: 75, divY: 1 })
   const plan = generateLaserCutSvg(L)
-  check('each cell gets four walls, a floor and the selected slat', plan.panels.length === 36 &&
-    new Set(plan.panels.map(p => p.name)).size === 36 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
+  check('each cell gets four walls and a floor with no internal slats', plan.panels.length === 30 &&
+    new Set(plan.panels.map(p => p.name)).size === 30 && plan.panels.filter(p => p.name.endsWith('-floor')).length === 6)
   check('six trays fill 520 × 420 within gap and tenth-mm rounding',
     Math.abs(3 * L.binW + 2 * L.params.gap - 520) < 0.3 && Math.abs(2 * L.binD + L.params.gap - 420) < 0.2)
   check('nominal outlines only, no labels, frames or open slot lines', plan.sheets.every(s =>
@@ -209,16 +211,12 @@ console.log('\nLaser sheets')
   check('bottom tabs mesh with all four floor edges', base.w === L.binW && base.h === L.binD &&
     everyMm(base.w, x => front.inside(x, 72.4) !== base.inside(x, 0.8) && base.inside(x, 0.8) === base.inside(x, base.h - 0.8)) &&
     everyMm(base.h, y => side.inside(y, 72.4) !== base.inside(0.8, y) && base.inside(0.8, y) === base.inside(base.w - 0.8, y)))
-  const across = part(mixed, 'r1c1-across-1'), along = part(mixed, 'r1c1-long-1')
-  check('stepped walls preserve floor thickness and row heights', along.h === 42 && part(mixed, 'r2c1-front').h === 70)
-  check('all 2 × 3 crossings have opposing half laps exactly one stock width', [1, 2, 3].every(i => {
-    const x = along.w * i / 4
-    return !along.inside(x + 1.49, 20.9) && along.inside(x + 1.51, 20.9) && along.inside(x, 21.1)
-  }) && [1, 2].every(i => {
-    const x = across.w * i / 3
-    return !across.inside(x - 1.49, 21.1) && across.inside(x - 1.51, 21.1) && across.inside(x, 20.9)
-  }))
-  check('a lone divider needs no half lap', plan.panels.find(p => p.name === 'r1c1-across-1').points.length === 4)
+  check('stepped walls preserve floor thickness and row heights', part(mixed, 'r1c1-front').h === 45 && part(mixed, 'r2c1-front').h === 70)
+  check('laser mode suppresses box subdivisions in uniform and custom layouts', (() => {
+    const u = computeLayout({ mode: 'laser', divX: 2, divY: 3 })
+    const t = computeLayout({ mode: 'laser', table: { x: [1, 1], y: [1], boxes: [[0, 0, 1, 1, 2, 1]] } })
+    return !u.params.divX && !u.params.divY && t.cells.every(c => !c.divX && !c.divY)
+  })())
   const raw = { mode: 'laser', cols: 1, rows: 1, bedX: 150, bedY: 150, bedZ: 100, drawerH: 180,
     laserSheetY: 500, laserStock: 4 }
   const single = computeLayout(raw)
@@ -230,6 +228,28 @@ console.log('\nLaser sheets')
   try { generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420 })) }
   catch (err) { rejected = err instanceof RangeError && err.message.includes('floor') }
   check('oversized floor requires a larger sheet including edge margins', rejected)
+
+  const divLayout = computeLayout({ mode: 'laser', laserStyle: 'dividers', laserStock: 3, divX: 1, divY: 1, cols: 2, rows: 1, drawerH: 60 })
+  const divPlan = generateLaserCutSvg(divLayout)
+  check('dividers-only omits all floor panels and subdivisions', divPlan.panels.length === 8 &&
+    divPlan.panels.every(p => !p.name.endsWith('-floor')))
+  check('dividers-only keeps all sheets inside bed with clearance', divPlan.sheets.every(safe))
+  const divFront = part(divPlan, 'r1c1-front'), divSide = part(divPlan, 'r1c1-left')
+  check('dividers-only walls interlock across full height with flat bottom',
+    divFront.h === 60 && divSide.h === 60 &&
+    everyMm(60, y => divFront.inside(1.5, y) !== divSide.inside(1.5, y)) &&
+    everyMm(divFront.w, x => divFront.inside(x, 59.5)) &&
+    everyMm(divSide.w - 6, x => divSide.inside(x + 3, 59.5)))
+  const noFloorFit = generateLaserCutSvg(computeLayout({ ...raw, laserSheetY: 420, laserStyle: 'dividers' }))
+  check('oversized box fits in dividers-only mode without floor', noFloorFit.panels.length === 4)
+  check('dividers-only file stem includes dividers', laserFileStem(divLayout).includes('laser-dividers-'))
+  check('unknown laserStyle falls back to boxes', computeLayout({ mode: 'laser', laserStyle: 'other' }).params.laserStyle === 'boxes')
+  check('print mode keeps floor when laserStyle is dividers', computeLayout({ mode: 'print', laserStyle: 'dividers' }).params.floor === 1.2)
+  const fullVariants = laserVariantParts(computeLayout({ mode: 'laser', cols: 3, rows: 2, divX: 1 }))
+  const divVariants = laserVariantParts(divLayout)
+  check('laserVariantParts deduplicates identical cells and omits floor in dividers mode',
+    fullVariants.size === 1 && [...fullVariants.values()][0].parts.length === 5 &&
+    divVariants.size === 1 && [...divVariants.values()][0].parts.every(p => p.kind !== 'floor'))
 }
 
 console.log('\nSlicer 3MF + dedup')
