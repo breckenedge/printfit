@@ -18,12 +18,15 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const selected = () => anchor
   const at = pos => L.cells.find(c => pos && overlaps(c,{...pos,nx:1,ny:1})) || L.cells[0]
   const button = action => find('[data-edit="'+action+'"]')
-  const snapshot = () => {
-    const {table,cols,rows,rowHeights,binNames,binColors} = read()
-    return {table,cols,rows,rowHeights,binNames,binColors}
+  function snapshot(patch) {
+    const state = read()
+    return Object.fromEntries(Object.keys(patch).map(key => [key,state[key]]))
+  }
+  function clearHistory() {
+    undo.length = redo.length = 0
   }
   function change(next, heightEdit) {
-    undo.push(snapshot())
+    undo.push(snapshot(next))
     if (undo.length > 50) undo.shift()
     redo.length = 0
     end = anchor
@@ -118,9 +121,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   button('reset').onclick = () => change({table:null})
   function history(from,to) {
     if (!from.length) return
-    to.push(snapshot())
+    const patch = from.pop()
+    to.push(snapshot(patch))
     end = anchor
-    write(from.pop())
+    write(patch)
   }
   button('undo').onclick = () => history(undo,redo)
   button('redo').onclick = () => history(redo,undo)
@@ -267,7 +271,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     closeMenu()
     if (changed.length) commit(table,changed.includes('z'),{binNames,binColors})
-    else if (label!==nameOf(anchor) || binColors[key]!==read().binColors?.[key]) change({binNames,binColors})
+    else {
+      const patch = {}
+      if (label!==nameOf(anchor)) patch.binNames = binNames
+      if (binColors[key]!==read().binColors?.[key]) patch.binColors = binColors
+      if (Object.keys(patch).length) change(patch)
+    }
   }
 
   function editDimension(number) {
@@ -515,5 +524,5 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       find('[data-cell="'+L.cells.indexOf(next)+'"]').focus()
     }
   }
-  return {draw,selected,openMenu,closeMenu,clear(){ undo.length=redo.length=0; anchor=end=null }}
+  return {draw,selected,openMenu,closeMenu,clearHistory,clear(){ clearHistory(); anchor=end=null }}
 }
