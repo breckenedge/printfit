@@ -14,6 +14,7 @@ import {
   geometryStats,
   generateLaserCutSvg,
   laserFileStem,
+  laserVariantParts,
 } from '../src/generator.js'
 
 const { measurements } = jscad
@@ -240,6 +241,11 @@ console.log('\nLaser sheets')
   check('dividers-only file stem includes dividers', laserFileStem(divLayout).includes('laser-dividers-'))
   check('unknown laserStyle falls back to boxes', computeLayout({ mode: 'laser', laserStyle: 'other' }).params.laserStyle === 'boxes')
   check('print mode keeps floor when laserStyle is dividers', computeLayout({ mode: 'print', laserStyle: 'dividers' }).params.floor === 1.2)
+  const fullVariants = laserVariantParts(computeLayout({ mode: 'laser', cols: 3, rows: 2, divX: 1 }))
+  const divVariants = laserVariantParts(divLayout)
+  check('laserVariantParts deduplicates identical cells and omits floor in dividers mode',
+    fullVariants.size === 1 && [...fullVariants.values()][0].parts.length === 6 &&
+    divVariants.size === 1 && [...divVariants.values()][0].parts.every(p => p.kind !== 'floor'))
 }
 
 console.log('\nSlicer 3MF + dedup')

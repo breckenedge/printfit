@@ -796,4 +796,4 @@ export function binFileStem(layout, height, row, col) {
 
 /* --------------------------- laser cut files --------------------------- */
 
-export { generateLaserCutSvg, laserFileStem } from './laser.js'
+export { generateLaserCutSvg, laserFileStem, laserVariantParts } from './laser.js'

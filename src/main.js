@@ -13,6 +13,7 @@ import {
   VASE_PROFILES,
   generateLaserCutSvg,
   laserFileStem,
+  laserVariantParts,
 } from './generator.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, vaseProject } from './three-mf.js'
@@ -199,7 +200,8 @@ function paramsToQuery(raw) {
     }
   }
   if (raw.table) q.set('table', JSON.stringify(raw.table))
-  if (ui.view==='top') q.set('view','top')
+  if (ui.view === 'top') q.set('view', 'top')
+  else if (ui.mode === 'laser' && ui.view === 'iso') q.set('view', '3d')
   return q.toString()
 }
 
@@ -279,18 +281,21 @@ function runUpdate(refit) {
     catch (e) { current.parts = {error:e.message} }
   }
   const editing = ui.view === 'top'
+  const is3d = ui.view === 'iso'
   $('#canvasWrap').classList.toggle('editing', editing)
+  $('#canvasWrap').classList.toggle('is-3d', is3d)
   $('#tableEditor').hidden = !editing
   $('#laserPicker').hidden = ui.view !== 'sheets'
   $('#laserPreview').hidden = ui.view !== 'sheets'
-  $('#viewer').hidden = ui.view !== 'iso'
+  $('#viewer').hidden = !is3d
+  $('#viewReset').hidden = !is3d
+  $('.canvas-hint').hidden = !is3d
   $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
   if (editing) editor.draw(L)
-  else if (ui.mode === 'laser') {
+  else if (ui.view === 'sheets') {
     renderLaserPreview()
   } else if (viewer) {
-    viewer.setLayout(L, buffers, { refit: false, seams: current.parts?.seams })
-    if (refit) viewer.fitView(ui.view)
+    renderViewerLayout(viewer, refit)
   }
   renderStats(L, stats)
   renderNotes(L)
@@ -1366,6 +1371,7 @@ function setView(view) {
   ui.view = view
   syncViewButtons()
   runUpdate(true)
+  if (view === 'iso') loadViewer()
 }
 
 function initLaserPicker() {
@@ -1441,14 +1447,16 @@ function showLaserSheet(index) {
   picker.lastElementChild.textContent = `${fmtU(sheet.width)} × ${fmtU(sheet.height)} ${unitSuffix()} · ${sheet.panels.length} part${sheet.panels.length === 1 ? '' : 's'}`
 }
 
-function setMode(mode, top = false) {
+function setMode(mode, initialView = null) {
   if (document.body.dataset.mode === mode) return
   const laser = mode === 'laser'
   $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
   const subject = `PrintFit request - DrawerFit ${laser ? 'laser cutting' : '3D printing'}`
   $('#btnPOD').href = 'mailto:support@printfit.app?subject=' + encodeURIComponent(subject)
   ui.mode = mode
-  ui.view = top ? 'top' : laser ? 'sheets' : 'iso'
+  ui.view = initialView === 'top' ? 'top'
+    : laser && initialView === '3d' ? 'iso'
+    : laser ? 'sheets' : 'iso'
   document.body.dataset.mode = mode
   for (const kind of ['print', 'laser']) {
     $$('[data-' + kind + ']').forEach(el => { el.hidden = kind !== mode })
@@ -1456,11 +1464,23 @@ function setMode(mode, top = false) {
     button.classList.toggle('is-active', mode === kind)
     button.setAttribute('aria-pressed', String(mode === kind))
   }
-  $('#laserPicker').hidden = !laser
+  $('#laserPicker').hidden = ui.view !== 'sheets'
   syncSlicerDropdown()
   runUpdate(true)
   syncViewButtons()
-  if (!laser) loadViewer()
+  if (ui.view === 'iso') loadViewer()
+}
+
+function renderViewerLayout(v, refit) {
+  if (!current) return
+  if (ui.mode === 'laser') {
+    let variants = new Map()
+    try { variants = laserVariantParts(current.L) } catch {}
+    v.setLaserLayout(current.L, variants, { refit: false })
+  } else {
+    v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
+  }
+  if (refit) v.fitView(ui.view)
 }
 
 let viewerStarted = false
@@ -1472,10 +1492,7 @@ async function loadViewer() {
     const v = new Viewer($('#viewer'))
     if (v.available) {
       viewer = v
-      if (ui.view === 'iso') {
-        v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
-        v.fitView(ui.view)
-      }
+      if (ui.view === 'iso') renderViewerLayout(v, true)
       return
     }
   } catch (err) {
@@ -1509,7 +1526,7 @@ async function init() {
   refreshBuyUI()
   applyUnits()
   syncInputs({ force: true })
-  setMode(ui.mode, entry.get('view')==='top')
+  setMode(ui.mode, entry.get('view'))
 
   if (purchaseSuccess) {
     if (pro) {

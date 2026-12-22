@@ -16,6 +16,8 @@ import {
   DirectionalLight,
   Mesh,
   BoxGeometry,
+  ExtrudeGeometry,
+  Shape,
   PlaneGeometry,
   ShadowMaterial,
   Vector3,
@@ -33,6 +35,50 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 
 const BIN_COLOR = 0xff7a1f
 const BIN_COLOR_ALT = 0xff8f3f
+const LASER_FACE_COLOR = 0xe6c28b
+const LASER_FACE_ALT = 0xddb57a
+const LASER_EDGE_COLOR = 0x6e411f
+
+function laserPanelGeometry(part, w, d, height, p) {
+  const shape = new Shape()
+  part.points.forEach(([u, v], i) => {
+    if (i === 0) shape.moveTo(u, v)
+    else shape.lineTo(u, v)
+  })
+  shape.closePath()
+  const geo = new ExtrudeGeometry(shape, { depth: part.stock, bevelEnabled: false })
+  const t = p.wall
+  const innerW = w - 2 * t
+  const innerD = d - 2 * t
+  if (part.kind === 'floor') {
+    geo.translate(-w / 2, -d / 2, 0)
+  } else if (part.kind === 'front') {
+    geo.rotateX(-Math.PI / 2)
+    geo.translate(-w / 2, -d / 2, height)
+  } else if (part.kind === 'back') {
+    geo.rotateX(-Math.PI / 2)
+    geo.translate(-w / 2, d / 2 - t, height)
+  } else if (part.kind === 'left') {
+    geo.rotateX(-Math.PI / 2)
+    geo.rotateZ(Math.PI / 2)
+    geo.translate(-w / 2 + t, -d / 2, height)
+  } else if (part.kind === 'right') {
+    geo.rotateX(-Math.PI / 2)
+    geo.rotateZ(Math.PI / 2)
+    geo.translate(w / 2, -d / 2, height)
+  } else if (part.kind === 'long') {
+    const cx = -innerW / 2 + (innerW * part.index) / (p.divX + 1)
+    geo.rotateX(-Math.PI / 2)
+    geo.rotateZ(Math.PI / 2)
+    geo.translate(cx + t / 2, -innerD / 2, height)
+  } else if (part.kind === 'across') {
+    const cy = -innerD / 2 + (innerD * part.index) / (p.divY + 1)
+    geo.rotateX(-Math.PI / 2)
+    geo.translate(-innerW / 2, cy - t / 2, height)
+  }
+  geo.computeVertexNormals()
+  return geo
+}
 
 // Trace each cut in bin coordinates. Keep the lines on the visible surfaces
 // so the walls occlude the floor normally when the camera orbits.
@@ -131,6 +177,28 @@ export class Viewer {
       roughness: 0.5,
       metalness: 0.06,
     })
+    this.laserFaceMaterial = new MeshStandardMaterial({
+      color: LASER_FACE_COLOR,
+      roughness: 0.72,
+      metalness: 0.02,
+    })
+    this.laserFaceMaterialAlt = new MeshStandardMaterial({
+      color: LASER_FACE_ALT,
+      roughness: 0.72,
+      metalness: 0.02,
+    })
+    this.laserEdgeMaterial = new MeshStandardMaterial({
+      color: LASER_EDGE_COLOR,
+      roughness: 0.85,
+      metalness: 0.0,
+    })
+    this.sharedMaterials = new Set([
+      this.binMaterial,
+      this.binMaterialAlt,
+      this.laserFaceMaterial,
+      this.laserFaceMaterialAlt,
+      this.laserEdgeMaterial,
+    ])
 
     // --- lights (world space) ---
     this.hemi = new HemisphereLight(0xdbe7ff, 0x141c2e, 1.25)
@@ -192,10 +260,23 @@ export class Viewer {
   }
 
   _clearBins() {
+    const disposed = new Set()
+    const clean = (obj) => {
+      if (obj.geometry && !disposed.has(obj.geometry)) {
+        disposed.add(obj.geometry)
+        obj.geometry.dispose()
+      }
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+        for (const m of mats) {
+          if (!this.sharedMaterials.has(m)) m.dispose()
+        }
+      }
+      for (const child of obj.children) clean(child)
+    }
     for (const child of [...this.binsGroup.children]) {
       this.binsGroup.remove(child)
-      if (child.geometry) child.geometry.dispose()
-      if (child.material !== this.binMaterial && child.material !== this.binMaterialAlt) child.material.dispose()
+      clean(child)
     }
   }
 
@@ -256,6 +337,50 @@ export class Viewer {
       this.helpersGroup.add(lines)
     }
 
+    this._setEnvironment(layout)
+    if (opts.refit !== false) this.fitView()
+    this.needsRender = true
+  }
+
+  setLaserLayout(layout, variantParts, opts = {}) {
+    if (!this.available) return
+    this.layout = layout
+
+    this._clearBins()
+    this._clearHelpers()
+
+    const geosByKey = new Map()
+    for (const [key, variant] of variantParts) {
+      geosByKey.set(
+        key,
+        variant.parts.map(part => laserPanelGeometry(part, variant.w, variant.d, variant.height, variant.params)),
+      )
+    }
+
+    const multi = geosByKey.size > 1
+    for (const cell of layout.cells) {
+      const geos = geosByKey.get(cell.key)
+      if (!geos) continue
+      const faceMat = multi && cell.row % 2 === 1 ? this.laserFaceMaterialAlt : this.laserFaceMaterial
+      const materials = [faceMat, this.laserEdgeMaterial]
+      const group = new Group()
+      group.position.set(cell.x, cell.y, 0)
+      for (const geo of geos) {
+        const mesh = new Mesh(geo, materials)
+        mesh.castShadow = true
+        mesh.receiveShadow = true
+        group.add(mesh)
+      }
+      this.binsGroup.add(group)
+    }
+
+    this._setEnvironment(layout)
+    if (opts.refit !== false) this.fitView()
+    this.needsRender = true
+  }
+
+  _setEnvironment(layout) {
+    const p = layout.params
     const hw = p.drawerW / 2
     const hd = p.drawerD / 2
     // Ghost of the drawer: a faint floor pan + four deeply-translucent walls so
@@ -350,9 +475,6 @@ export class Viewer {
 
     const planeSize = gridSize * 1.5
     this.shadowPlane.scale.set(planeSize, planeSize, 1)
-
-    if (opts.refit !== false) this.fitView()
-    this.needsRender = true
   }
 
   /** Fit the camera to the current layout. */

@@ -10,7 +10,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-RZCCDVEL.js" as="script">
+  <link rel="preload" href="assets/app-PW67L3F4.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -357,21 +357,21 @@
             </div>
           </div>
           <div id="laserPreview" data-laser hidden></div>
-          <canvas data-print id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
+          <canvas id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
           <div class="preview-badge"><span class="pulse-dot" aria-hidden="true"></span> Live preview</div>
           <div class="view-switch" role="group" aria-label="Camera view">
-            <button type="button" data-print id="viewIso" class="is-active" title="Perspective view">3D</button>
+            <button type="button" id="viewIso" class="is-active" title="Perspective view">3D</button>
             <button type="button" id="viewTop" title="Edit the drawer layout in 2D">Top</button>
             <button type="button" data-laser hidden id="viewLaser" title="Show the flat laser-cut panel plan">Cut sheets</button>
-            <button type="button" data-print id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
+            <button type="button" id="viewReset" class="view-icon" title="Reset view" aria-label="Reset view">
               <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/></svg>
             </button>
           </div>
           <div class="viewer-fallback" id="viewerFallback" hidden>
             <strong>3D preview isn't available in this browser.</strong>
-            <span>No problem — the generator still works. Download your STL below.</span>
+            <span>No problem — the generator still works. Download your files below.</span>
           </div>
-          <div data-print class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
+          <div class="canvas-hint" aria-hidden="true">Drag to orbit · scroll to zoom</div>
         </div>
 
         <div class="stats" aria-live="polite">
@@ -687,6 +687,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-RZCCDVEL.js"></script>
+  <script type="module" src="assets/app-PW67L3F4.js"></script>
 </body>
 </html>
