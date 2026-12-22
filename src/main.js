@@ -297,7 +297,9 @@ function runUpdate(refit, tried) {
     try { current.parts = planParts(L) }
     catch (e) { current.parts = {error:e.message} }
   }
-  if (tried) recordInterest(track, pro, tried, activeFeatures(L.params), activeFeatures(previous))
+  for (const feature of [].concat(tried || [])) {
+    recordInterest(track, pro, feature, activeFeatures(L.params), activeFeatures(previous))
+  }
   const editing = ui.view === 'top'
   const is3d = ui.view === 'iso'
   $('#canvasWrap').classList.toggle('editing', editing)
@@ -1398,7 +1400,10 @@ function bindControls() {
     write: (patch, heightEdit) => {
       Object.assign(state,patch)
       markCustom()
-      runUpdate(ui.view === 'top', heightEdit && 'heights')
+      const tried = []
+      if (heightEdit) tried.push('heights')
+      if (ui.view === 'iso' && patch.binColors) tried.push('color')
+      runUpdate(ui.view === 'top', tried)
     },
   })
   $('#editGrid').onclick = () => {

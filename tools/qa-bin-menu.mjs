@@ -37,6 +37,8 @@ try {
     await ready()
     await open()
     await page.$eval('#binMenu form',form=>{
+      window.trials = []
+      window.__pfTrack = name => window.trials.push(name)
       const f = form.elements
       f.label.value='Pens'
       f.color.value='#3998c6'
@@ -48,6 +50,7 @@ try {
     assert.ok(await page.$eval('#binMenu [role=alert]',el=>el.textContent))
     assert.ok(await page.evaluate(()=>!window.__printfit.state.binNames['1,0']))
     await page.$eval('#binMenu form',form=>{form.elements.z.value='55'; form.requestSubmit()})
+    assert.deepEqual(await page.evaluate(()=>window.trials.sort()),['ev_pro_try_color','ev_pro_try_heights'])
     await page.waitForFunction(()=>location.search.includes('colors='))
     await page.reload()
     await ready()
