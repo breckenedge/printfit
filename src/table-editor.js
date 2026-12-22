@@ -1,3 +1,4 @@
+import { parseInches } from './inches.js'
 import { computeLayout, LIMITS } from './generator.js'
 
 const sum = a => a.reduce((s,n) => s+n,0)
@@ -192,7 +193,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     const field = document.createElement('input')
     input = field
     field.className = 'plan-input'
-    field.inputMode = 'decimal'
+    field.inputMode = unit()==='in' ? 'text' : 'decimal'
     field.value = number.dataset.value
     field.setAttribute('aria-label',number.title.replace('Double-click to edit ','Edit '))
     field.style.left = Math.max(0,Math.min(frame.width-86,box.left-frame.left+box.width/2-43))+'px'
@@ -203,8 +204,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       field.remove()
       if (!save || field.value===number.dataset.value) return
       const text = field.value.trim().replace(',','.')
-      const value = Math.round(toMm(Number(text))*10)
-      if (!/^(?:\d+\.?\d*|\.\d+)$/.test(text) || !Number.isFinite(value)) return notify('Enter a number in '+unit()+'.')
+      const size = unit()==='in' ? parseInches(text)
+        : /^(?:\d+\.?\d*|\.\d+)$/.test(text) ? Number(text) : NaN
+      const value = Math.round(toMm(size)*10)
+      if (!Number.isFinite(value)) return notify('Enter a number in '+unit()+'.')
       if (axis!=='z') return setSize(axis,value)
       const min = p.floor+4, max = Math.max(min,p.drawerH-p.clearance)
       if (value/10<min || value/10>max) return notify('Enter a bin height from '+format(min)+' to '+format(max)+' '+unit()+'.')

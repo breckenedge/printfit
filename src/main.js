@@ -1,6 +1,7 @@
 /*
  * PrintFit / DrawerFit — front-end controller
  */
+import { parseInches } from './inches.js'
 import {
   DEFAULTS,
   PRESETS,
@@ -521,25 +522,53 @@ const NUM_BINDINGS = {
   sheetStock: 'laserStock',
 }
 
+function configureDimension(el) {
+  el.type = isImperial() ? 'text' : 'number'
+  el.inputMode = isImperial() ? 'text' : 'decimal'
+  el.step = isImperial() ? '0.001' : '0.1'
+}
+
+function bindDimension(el, read, write, refit) {
+  let original
+  el.addEventListener('focus', () => {
+    original = { mm: read(), preset: ui.activePreset, printer: state.printer }
+  })
+  el.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && isImperial()) el.blur()
+  })
+  el.addEventListener('input', () => {
+    const mm = uToMm(isImperial() ? parseInches(el.value) : el.valueAsNumber)
+    if (Number.isFinite(mm)) {
+      write(mm)
+      markCustom()
+    } else if (isImperial() && original != null) {
+      write(original.mm)
+      ui.activePreset = original.preset
+      state.printer = original.printer
+      $('#bedPreset').value = state.printer
+    } else return
+    scheduleUpdate(refit)
+  })
+  el.addEventListener('change', () => {
+    if (isImperial() && !Number.isFinite(uToMm(parseInches(el.value)))) {
+      showToast('Enter inches as a decimal or fraction, like 1.5 or 1 1/2.')
+    }
+    el.value = fmtU(read())
+    scheduleUpdate(refit)
+  })
+}
+
 function bindNumber(id, key, { refit = false } = {}) {
   const el = document.getElementById(id)
-  el.addEventListener('input', () => {
-    const v = parseFloat(el.value)
-    if (!Number.isFinite(v)) return
+  bindDimension(el, () => normalizeParams(effectiveRaw()).params[key], mm => {
     if (key.startsWith('bed')) {
       state.printer = 'custom'
       $('#bedPreset').value = 'custom'
     }
-    state[key] = uToMm(v) // typed value is in the displayed unit; state stays mm
-    markCustom()
-    scheduleUpdate(refit)
-  })
+    state[key] = mm
+  }, refit)
   el.addEventListener('change', () => {
-    const p = normalizeParams(effectiveRaw()).params
-    state[key] = p[key]
-    markCustom()
-    el.value = fmtU(p[key])
-    scheduleUpdate(refit)
+    state[key] = normalizeParams(effectiveRaw()).params[key]
   })
 }
 
@@ -576,17 +605,6 @@ function setStepper(key, value, min, max) {
   $(`#${key}Inc`).disabled = value >= max
 }
 
-function onRowHeightInput() {
-  const inputs = $$('#rowHeightsEditor input')
-  const p = normalizeParams(effectiveRaw()).params
-  state.rowHeights = inputs.map((inp) => {
-    const v = parseFloat(inp.value)
-    return Number.isFinite(v) ? uToMm(v) : p.binH
-  })
-  markCustom()
-  scheduleUpdate(false)
-}
-
 function renderRowHeightsEditor(p) {
   const host = $('#rowHeightsEditor')
   if (!ui.rowHeightsOn || p.rows < 2) {
@@ -612,15 +630,21 @@ function renderRowHeightsEditor(p) {
       host.appendChild(field)
     }
     $$('#rowHeightsEditor input').forEach((inp) => {
-      inp.addEventListener('input', onRowHeightInput)
-      inp.addEventListener('change', onRowHeightInput)
+      const i = +inp.dataset.rh
+      bindDimension(inp, () => {
+        const p = normalizeParams(effectiveRaw()).params
+        return p.rowHeights?.[i] ?? p.binH
+      }, mm => {
+        state.rowHeights ??= Array(p.rows).fill(p.binH)
+        state.rowHeights[i] = mm
+      }, false)
     })
   }
   const arr = p.rowHeights
   $$('#rowHeightsEditor input').forEach((inp) => {
     if (inp === document.activeElement) return
     inp.nextElementSibling.textContent = unitSuffix()
-    inp.step = isImperial() ? '0.001' : '0.1'
+    configureDimension(inp)
     const i = +inp.dataset.rh
     const v = arr && arr[i] != null ? arr[i] : p.binH
     inp.value = fmtU(v)
@@ -653,7 +677,7 @@ function applyUnits() {
     if (NUM_MM[id]) {
       el.min = fmtConstraint(NUM_MM[id].min)
       el.max = fmtConstraint(NUM_MM[id].max)
-      el.step = isImperial() ? '0.001' : '0.1'
+      configureDimension(el)
     }
     el.value = fmtU(p[key])
     const unitSpan = el.parentElement && el.parentElement.querySelector('.unit')

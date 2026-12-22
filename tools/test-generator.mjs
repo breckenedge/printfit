@@ -1,4 +1,5 @@
 /* Sanity tests for the DrawerFit geometry engine. Run: npm test */
+import { parseInches } from '../src/inches.js'
 import { strFromU8, unzipSync } from 'fflate'
 import { meshTo3mf, vaseProject } from '../src/three-mf.js'
 import jscad from '@jscad/modeling'
@@ -29,6 +30,15 @@ function check(name, cond, detail = '') {
     failed++
     console.error(`FAIL  ${name} ${detail}`)
   }
+}
+
+for (const [text, inches] of [
+  ['3/8', 0.375], ['12 3/16', 12.1875], ['1 + 1 / 2 in', 1.5], ['7/4"', 1.75],
+  [' 2 1/4″ ', 2.25], ['.25', 0.25], ['1,25', 1.25], ['12', 12],
+]) check('inch measurement ' + text, parseInches(text) === inches)
+
+for (const text of ['', '1/', '1 2', '1/0', '1 3/0', '1//2', '1/2/3', '12mm', '2 1/4abc']) {
+  check('reject invalid inches ' + text, Number.isNaN(parseInches(text)))
 }
 
 function bbox(geom) {

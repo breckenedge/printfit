@@ -88,6 +88,8 @@ try {
   await page.waitForFunction(()=>document.querySelector('.bin-size').textContent.includes(' in'))
   await typeSize('.bin-size [data-dimension=x]','4')
   assert.equal((await layout()).widths[0],101.6)
+  await typeSize('.bin-size [data-dimension=x]','4 1/2')
+  assert.equal((await layout()).widths[0],114.3)
   await click('#unitMetric')
   await edit('reset')
   await edit('add-x')
