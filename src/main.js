@@ -268,12 +268,16 @@ function syncUrl() {
 function scheduleUpdate(refit = false) {
   pendingRefit = pendingRefit || refit
   if (rafId) return
-  rafId = requestAnimationFrame(() => {
-    rafId = 0
-    const refitNow = pendingRefit
-    pendingRefit = false
-    runUpdate(refitNow)
-  })
+  rafId = requestAnimationFrame(flushUpdate)
+}
+
+function flushUpdate() {
+  if (!rafId) return
+  cancelAnimationFrame(rafId)
+  rafId = 0
+  const refit = pendingRefit
+  pendingRefit = false
+  runUpdate(refit)
 }
 
 function runUpdate(refit, tried) {
@@ -1594,6 +1598,8 @@ async function loadViewer() {
       viewer = v
       v.canvas.addEventListener('contextmenu', event => {
         event.preventDefault()
+        if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+        flushUpdate()
         const hit = v.pickBin(event.clientX, event.clientY)
         if (hit?.cell) editor.openMenu(current.L, hit.cell, event, hit.defaultColor)
       })

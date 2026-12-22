@@ -990,6 +990,8 @@ body.is-pro .pro-group .pro-pill svg {
 }
 .bin-label {
   position:absolute;
+  width:max-content;
+  visibility:hidden;
   transform:translate(-50%,-50%);
   pointer-events:none;
   background:#101827e6;
