@@ -429,3 +429,62 @@ table.data td strong {
   .article-body .custom-example {grid-template-columns:1fr;gap:14px}
   .custom-example img {max-width:390px;margin:auto}
 }
+
+@media (prefers-color-scheme: dark) {
+  .article-body p,
+  .article-body li,
+  table.data td {
+    color: var(--ink-2);
+  }
+  .callout {
+    color: #fbd5b5;
+  }
+  .callout strong {
+    color: #ffb37a;
+  }
+  .table-wrap,
+  .figure,
+  .cta-card,
+  .guide-card,
+  .guide-hub-item,
+  .idea-card {
+    background: var(--card);
+  }
+  .cta-card,
+  .idea-card {
+    box-shadow: 0 24px 46px -36px rgba(0, 0, 0, 0.75);
+  }
+  .guide-card:hover,
+  .guide-hub-item:hover {
+    box-shadow: 0 18px 34px -26px rgba(0, 0, 0, 0.8);
+  }
+  .steps-list li::before {
+    color: #0c111b;
+  }
+  .idea-tag {
+    color: var(--accent-strong);
+  }
+  .figure svg rect[fill="#fbfaf7"] {
+    fill: #1a2436;
+  }
+  .figure svg rect[fill="#fff"],
+  .figure svg rect[fill="#ffffff"],
+  .figure svg g[fill="#ffffff"] {
+    fill: #111826;
+  }
+  .figure svg [stroke="#101827"] {
+    stroke: #cbd5e1;
+  }
+  .figure svg [stroke="#94a3b8"] {
+    stroke: #64748b;
+  }
+  .figure svg [stroke="#cbd5e1"] {
+    stroke: #475569;
+  }
+  .figure svg text[fill="#6d7687"] {
+    fill: #9aa7bd;
+  }
+  .figure svg text[fill="#d9570c"] {
+    fill: #ff9452;
+  }
+}
