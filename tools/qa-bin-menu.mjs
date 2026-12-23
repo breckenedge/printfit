@@ -113,6 +113,54 @@ try {
     assert.equal(await page.evaluate(()=>window.__printfit.current.L.cells[1].height),rowHeight)
     await page.click('#viewTop')
     assert.equal(await page.$eval('#binName',el=>el.value),'Pens')
+    await page.$eval('.drawer-board', el => el.scrollIntoView({block: 'center', behavior: 'instant'}))
+    const cellCenter = async (index) => {
+      const box = await (await page.$(`[data-cell="${index}"]`)).boundingBox()
+      return [box.x + box.width / 2, box.y + box.height / 2]
+    }
+    const [tx, ty] = await cellCenter(2)
+    if (width === 1440) {
+      await page.mouse.move(tx, ty)
+      await page.waitForFunction(() => !document.querySelector('#binTooltip').hidden)
+      const topTip = await page.$eval('#binTooltip', el => el.textContent)
+      assert.match(topTip, /Bin R1 C3/)
+      assert.match(topTip, /Click to customize/)
+      await page.mouse.click(tx, ty)
+    } else {
+      await page.touchscreen.tap(tx, ty)
+    }
+    await page.waitForSelector('#binMenu[open]', {timeout: 3000})
+    assert.match(await page.$eval('#binTitle', el => el.textContent), /R1 C3/)
+    assert.ok(await page.$eval('#binTooltip', el => el.hidden))
+    await page.$eval('#binMenu form', form => {
+      form.elements.label.value = 'Clips'
+      form.elements.color.value = '#2a8f5b'
+      form.elements.divX.value = '2'
+      form.elements.divY.value = '3'
+      form.requestSubmit()
+    })
+    assert.equal(await page.$('#binMenu[open]'), null)
+    const editedTop = await page.evaluate(() => window.__printfit.current.L.cells[2])
+    assert.equal(editedTop.color, '#2a8f5b')
+    assert.equal(editedTop.divX, 1)
+    assert.equal(editedTop.divY, 2)
+    assert.equal(await page.$eval('[data-cell="2"] strong', el => el.textContent), 'Clips')
+    const [d0x, d0y] = await cellCenter(0)
+    const [d1x, d1y] = await cellCenter(1)
+    if (width === 1440) {
+      await page.mouse.move(d0x, d0y)
+      await page.mouse.down()
+      await page.mouse.move(d1x, d1y, {steps: 8})
+      await page.mouse.up()
+    } else {
+      await page.touchscreen.touchStart(d0x, d0y)
+      await page.touchscreen.touchMove(d1x, d1y)
+      await page.touchscreen.touchEnd()
+    }
+    assert.equal(await page.$('#binMenu[open]'), null)
+    assert.equal(await page.$eval('[data-cell="0"]', el => el.ariaPressed), 'true')
+    assert.equal(await page.$eval('[data-cell="1"]', el => el.ariaPressed), 'true')
+    assert.equal(await page.$eval('[data-edit="merge"]', el => el.disabled), false)
     await page.click('#modeLaser')
     await page.click('#viewIso')
     await ready()

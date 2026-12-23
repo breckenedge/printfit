@@ -10,7 +10,7 @@ function bounds(cells) {
     ny: Math.max(...cells.map(c => c.row+c.ny))-row}
 }
 
-export function createEditor(host, {read, write, format, unit, toMm, notify}) {
+export function createEditor(host, {read, write, format, unit, toMm, notify, onHover, flush}) {
   const find = s => host.querySelector(s)
   const board = find('.drawer-board')
   const undo = [], redo = []
@@ -25,13 +25,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   function clearHistory() {
     undo.length = redo.length = 0
   }
-  function change(next, heightEdit) {
+  function change(next, heightEdit, colorEdit) {
     undo.push(snapshot(next))
     if (undo.length > 50) undo.shift()
     redo.length = 0
     end = anchor
     button('range').ariaPressed='false'
-    write(next, heightEdit)
+    write(next, heightEdit, colorEdit)
   }
 
   const nameField = find('#binName')
@@ -67,7 +67,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     return {x:L.widths.slice(),y:L.depths.slice(),boxes}
   }
-  function commit(table, heightEdit, extra = {}) {
+  function commit(table, heightEdit, extra = {}, colorEdit = false) {
     const rows = table.y.length
     const rowHeights = read().rowHeights?.slice(0,rows) || null
     if (rowHeights) while (rowHeights.length < rows) rowHeights.push(L.params.binH)
@@ -76,7 +76,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       const [x,y] = key.split(',').map(Number)
       return x < cols && y < rows
     }))
-    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),...extra}, heightEdit)
+    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),...extra}, heightEdit, colorEdit)
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -138,13 +138,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       if (axis!=='x') parent.append(axis==='z' && summary ? ' '+unit()+'  ·  ' : ' × ')
       const heightButton = summary && axis==='z'
       const number = document.createElement(heightButton ? 'button' : 'bdi')
-      number.className = 'plan-number'
       number.dataset.dimension = axis
       number.textContent = heightButton ? 'Height '+format(value)+' '+unit()+' · Pro' : format(value)
-      number.dataset.value = format(value)
-      if (heightButton) number.onclick = () => editDimension(number)
-      number.title = 'Double-click to edit '+({x:'column width',y:'row depth',z:'bin height (Pro)'})[axis]+' in '+unit()
       if (summary) {
+        number.className = 'plan-number'
+        number.dataset.value = format(value)
+        if (heightButton) number.onclick = () => editDimension(number)
+        number.title = 'Double-click to edit '+({x:'column width',y:'row depth',z:'bin height (Pro)'})[axis]+' in '+unit()
         number.tabIndex = 0
         number.onkeydown = e => {
           if (e.key==='Enter') editDimension(number)
@@ -212,20 +212,46 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
   const menu = document.querySelector('#binMenu')
   const form = menu.querySelector('form')
   const fields = form.elements
+  const menuParts = menu.querySelector('[data-bin-parts]')
   const error = menu.querySelector('[role=alert]')
   const closeMenu = () => menu.close()
   menu.querySelector('[data-close]').onclick = closeMenu
-  let resetColor, defaultColor
+  let resetColor, defaultColor, menuFromKeyboard
   menu.querySelector('[data-default]').onclick = () => {
     resetColor = true
     fields.color.value = defaultColor
   }
+  const requestedParts = {X: 1, Y: 1}
+  function syncMenuParts(axis, sizeMm) {
+    const sel = fields['div' + axis]
+    const max = Math.max(0, Math.min(8, Math.floor((sizeMm - 2 * L.params.wall) / LIMITS.minCompartment) - 1))
+    sel.replaceChildren(...Array.from({length: max + 1}, (_, i) => new Option(i + 1, i + 1)))
+    sel.value = String(Math.min(requestedParts[axis], max + 1))
+  }
+  for (const [axis, divAxis] of [['x', 'X'], ['y', 'Y']]) {
+    fields['div' + divAxis].onchange = e => { requestedParts[divAxis] = Number(e.target.value) }
+    fields[axis].oninput = () => {
+      if (menuParts.hidden || !L) return
+      const size = parseSize(fields[axis].value) / 10
+      if (Number.isFinite(size)) syncMenuParts(divAxis, size)
+    }
+  }
   menu.onpointerdown = e => {
+    if (e.target !== menu) return
     const {left,right,top,bottom} = menu.getBoundingClientRect()
     if (e.clientX<left || e.clientX>right || e.clientY<top || e.clientY>bottom) closeMenu()
   }
-  function openMenu(layout,cell,event,baseColor = layout.params.binColor) {
+  function defaultBinColor(layout, cell) {
+    if (layout.params.mode === 'laser') {
+      const multi = (layout.variants?.size ?? layout.variantHeights.length) > 1
+      return multi && cell.row % 2 === 1 ? '#ddb57a' : '#e6c28b'
+    }
+    return layout.params.binColor
+  }
+  function openMenu(layout,cell,event,baseColor = defaultBinColor(layout, cell)) {
     if (layout.params.tablePaused) return notify('Restore the drawer size or choose Uniform grid before editing.')
+    onHover?.(null)
+    menuFromKeyboard = event.pointerType === 'keyboard'
     L = layout
     anchor = end = cell
     const p = L.params
@@ -239,6 +265,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
       fields[axis].value = fields[axis].defaultValue = format(size)
     }
+    const hideParts = p.lightweight || p.mode === 'laser'
+    menuParts.hidden = hideParts
+    requestedParts.X = cell.divX + 1
+    requestedParts.Y = cell.divY + 1
+    syncMenuParts('X', cell.binW)
+    syncMenuParts('Y', cell.binD)
     error.textContent = ''
     menu.showModal()
     if (innerWidth <= 640 || event.pointerType === 'touch') {
@@ -266,6 +298,19 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
         return
       }
     }
+    if (!menuParts.hidden) {
+      const dx = Number(fields.divX.value) - 1
+      const dy = Number(fields.divY.value) - 1
+      const stored = table.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
+      if (dx !== anchor.divX || (changed.includes('x') && stored && stored[4] !== dx)) {
+        changed.push('divX')
+        boxFor(table)[4] = dx
+      }
+      if (dy !== anchor.divY || (changed.includes('y') && stored && stored[5] !== dy)) {
+        changed.push('divY')
+        boxFor(table)[5] = dy
+      }
+    }
     const key = nameKey(anchor)
     const binNames = {...read().binNames}, binColors = {...read().binColors}
     const label = fields.label.value.trim()
@@ -276,14 +321,17 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       if (color !== defaultColor) binColors[key] = color
       else delete binColors[key]
     }
+    const colorChanged = binColors[key] !== read().binColors?.[key]
+    const restoreFocus = menuFromKeyboard
     closeMenu()
-    if (changed.length) commit(table,changed.includes('z'),{binNames,binColors})
+    if (changed.length) commit(table,changed.includes('z'),{binNames,binColors},colorChanged)
     else {
       const patch = {}
       if (label!==nameOf(anchor)) patch.binNames = binNames
-      if (binColors[key]!==read().binColors?.[key]) patch.binColors = binColors
-      if (Object.keys(patch).length) change(patch)
+      if (colorChanged) patch.binColors = binColors
+      if (Object.keys(patch).length) change(patch,false,colorChanged)
     }
+    if (restoreFocus && !host.hidden) find('[data-cell="'+L.cells.indexOf(anchor)+'"]')?.focus()
   }
 
   function editDimension(number) {
@@ -393,15 +441,15 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
         ';background-size:'+pct(1/(1+c.divX))+' '+pct(1/(1+c.divY))
       if (c.color) b.style.setProperty('--bin-border',c.color)
       const label = format(c.binW)+' × '+format(c.binD)
-      b.title = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
+      let ariaLabel = 'Row '+(c.row+1)+', column '+(c.col+1)+' · Outside size '+label+' '+unit()+' · '+(c.divX+1)+' × '+(c.divY+1)+' compartments'
       const name = nameOf(c)
       if (name) {
-        b.title = name+' · '+b.title
+        ariaLabel = name+' · '+ariaLabel
         const title = document.createElement('strong')
         title.textContent = name
         b.append(title)
       }
-      b.setAttribute('aria-label',b.title)
+      b.setAttribute('aria-label',ariaLabel)
       const span = document.createElement('span')
       dimensions(span,c,false)
       b.append(span)
@@ -467,10 +515,15 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     button('range').ariaPressed='false'
     highlight()
   }
+  const TAP_SLOP = 8
+  document.addEventListener('pointerdown', e => {
+    if (drag && !drag.axis && e.pointerId !== drag.id) drag.moved = true
+  }, true)
   board.onpointerdown = e => {
-    if (e.button!==0 || drag) return
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary || drag) return
     nameField.blur()
     input?.blur()
+    onHover?.(null)
     const el = document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
     if (!el || el.disabled) return
     const {axis,index,cell} = el.dataset
@@ -480,36 +533,67 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
       drag = {...startResize(axis,index),x:e.clientX,y:e.clientY,
         scale:axis==='x'?L.params.drawerW/rect.width:L.params.drawerD/rect.height}
     } else {
-      select(L.cells[+cell],e.shiftKey)
-      drag = {}
+      const extend = e.shiftKey || button('range').ariaPressed === 'true'
+      select(L.cells[+cell],extend)
+      drag = {x:e.clientX,y:e.clientY,extend,moved:false}
     }
     drag.id=e.pointerId
   }
   board.onpointermove = e => {
-    if (drag?.id!==e.pointerId) return
+    if (drag?.id!==e.pointerId) {
+      if (drag || e.pointerType === 'touch' || menu.open) {
+        onHover?.(null)
+        return
+      }
+      const el = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell]')
+      if (el && !el.disabled) onHover?.(L.cells[+el.dataset.cell], e.clientX, e.clientY)
+      else onHover?.(null)
+      return
+    }
     if (drag.axis) {
       const {axis,i,t,scale,x,y} = drag
       const delta = (axis==='x'?e.clientX-x:y-e.clientY)*scale
       drag.next = resized(structuredClone(t),axis,i,delta)
       draw(computeLayout({...read(),table:drag.next}))
     } else {
+      if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>TAP_SLOP) drag.moved = true
       const el = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-cell]')
       if (el && end!==L.cells[+el.dataset.cell]) {
         end=L.cells[+el.dataset.cell]
+        drag.moved = true
         highlight()
       }
     }
   }
+  board.onpointerleave = () => {
+    if (!drag) onHover?.(null)
+  }
+  function openFromBoard(e) {
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    flush?.()
+    if (anchor) openMenu(L,anchor,e)
+  }
   board.onlostpointercapture = board.onpointerup = board.onpointercancel = e => {
     if (drag?.id!==e.pointerId) return
-    const next = drag.next
+    const current = drag
     drag = null
-    if (next && e.type==='pointerup') commit(next)
-    else if (next) draw(computeLayout(read()))
+    if (current.axis) {
+      if (current.next && e.type==='pointerup') commit(current.next)
+      else if (current.next) draw(computeLayout(read()))
+    } else if (e.type==='pointerup' && !current.moved && !current.extend && group.length===1 &&
+        Math.hypot(e.clientX-current.x,e.clientY-current.y)<=TAP_SLOP) {
+      openFromBoard(e)
+    }
   }
   board.onclick = e => {
     const el = e.target.closest('[data-cell]')
-    if (e.detail===0 && el) select(L.cells[+el.dataset.cell],e.shiftKey)
+    if (e.detail!==0 || !el) return
+    const extend = e.shiftKey || button('range').ariaPressed === 'true'
+    select(L.cells[+el.dataset.cell],extend)
+    if (!extend && group.length===1) {
+      const box = el.getBoundingClientRect()
+      openFromBoard({clientX:box.left+box.width/2,clientY:box.top+box.height/2,pointerType:'keyboard'})
+    }
   }
   board.onkeydown = e => {
     const {axis,index,cell} = e.target.dataset

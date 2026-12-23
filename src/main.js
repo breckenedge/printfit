@@ -316,7 +316,7 @@ function runUpdate(refit, tried) {
   $('.canvas-hint').hidden = !is3d
   $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
   editor.closeMenu()
-  if (!is3d) hideBinTooltip()
+  hideBinTooltip()
   if (editing) editor.draw(L)
   else if (ui.view === 'sheets') {
     renderLaserPreview()
@@ -1403,13 +1403,14 @@ function bindControls() {
   $('#btnLaserCut')?.addEventListener('click', downloadLaserCut)
   initLaserPicker()
   editor = createEditor($('#tableEditor'), {
-    read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast,
-    write: (patch, heightEdit) => {
+    read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast, flush: flushUpdate,
+    onHover: (cell, x, y) => cell ? showBinTooltip(cell, x, y) : hideBinTooltip(),
+    write: (patch, heightEdit, colorEdit) => {
       Object.assign(state,patch)
       markCustom()
       const tried = []
       if (heightEdit) tried.push('heights')
-      if (ui.view === 'iso' && patch.binColors) tried.push('color')
+      if (colorEdit) tried.push('color')
       runUpdate(ui.view === 'top', tried)
     },
   })
@@ -1621,7 +1622,7 @@ function showBinTooltip(cell, clientX, clientY) {
 
     const hintEl = document.createElement('div')
     hintEl.className = 'bin-tooltip-hint'
-    hintEl.textContent = 'Click to customize'
+    hintEl.textContent = ui.view === 'top' ? 'Click to customize · Drag to select' : 'Click to customize'
 
     tip.replaceChildren(titleEl, dimsEl, hintEl)
     tip.hidden = false
