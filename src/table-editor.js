@@ -216,7 +216,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   const error = menu.querySelector('[role=alert]')
   const closeMenu = () => menu.close()
   menu.querySelector('[data-close]').onclick = closeMenu
-  let resetColor, defaultColor
+  let resetColor, defaultColor, menuFromKeyboard
   menu.querySelector('[data-default]').onclick = () => {
     resetColor = true
     fields.color.value = defaultColor
@@ -236,6 +236,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   function openMenu(layout,cell,event,baseColor = defaultBinColor(layout, cell)) {
     if (layout.params.tablePaused) return notify('Restore the drawer size or choose Uniform grid before editing.')
     onHover?.(null)
+    menuFromKeyboard = event.pointerType === 'keyboard'
     L = layout
     anchor = end = cell
     const p = L.params
@@ -307,6 +308,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       else delete binColors[key]
     }
     const colorChanged = binColors[key] !== read().binColors?.[key]
+    const restoreFocus = menuFromKeyboard
     closeMenu()
     if (changed.length) commit(table,changed.includes('z'),{binNames,binColors},colorChanged)
     else {
@@ -315,6 +317,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (colorChanged) patch.binColors = binColors
       if (Object.keys(patch).length) change(patch,false,colorChanged)
     }
+    if (restoreFocus && !host.hidden) find('[data-cell="'+L.cells.indexOf(anchor)+'"]')?.focus()
   }
 
   function editDimension(number) {
