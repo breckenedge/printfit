@@ -1,7 +1,8 @@
 /* Sanity tests for the DrawerFit geometry engine. Run: npm test */
 import { parseInches } from '../src/inches.js'
 import { strFromU8, unzipSync } from 'fflate'
-import { meshTo3mf, vaseProject } from '../src/three-mf.js'
+import { meshTo3mf, partsTo3mf, vaseProject } from '../src/three-mf.js'
+import { planParts } from '../src/split-bin.js'
 import jscad from '@jscad/modeling'
 import {
   DEFAULTS,
@@ -381,6 +382,38 @@ console.log('\nCustom grid')
   check('custom height respects clearance',computeLayout({...overrides,drawerH:32,clearance:2}).cells[0].height===30)
   check('impossible layout paused',computeLayout({...raw,drawerW:80,margin:10}).params.tablePaused)
   check('overlaps rejected',!computeLayout({table:{...table,boxes:[...table.boxes,[0,1,1,1,1,0]]}}).params.table)
+
+  const splitRaw = {
+    drawerW: 450, drawerD: 120, drawerH: 50.8, bedX: 256, bedY: 256, split: true,
+    table: { x: [1, 1, 1], y: [1], boxes: [[0, 0, 2, 1, 0, 0]] },
+    binColors: { '0,0': '#098abc' },
+  }
+  const splitL = computeLayout(splitRaw)
+  const splitParts = planParts(splitL)
+  const splitGeoms = buildLayoutGeometries(splitL)
+  const split3mf = unzipSync(partsTo3mf(splitParts, splitL, splitGeoms))
+  const splitXml = strFromU8(split3mf['3D/3dmodel.model'])
+  const objIds = [...splitXml.matchAll(/<object id="(\d+)" type="model" name="([^"]+)"/g)]
+  check('split custom 3MF includes every part with names',
+    objIds.length === splitParts.files.length &&
+    objIds.some(([, , n]) => n.includes('part-1-of-2')) &&
+    objIds.some(([, , n]) => n.includes('whole')) &&
+    objIds.some(([, , n]) => n === 'pin x2'),
+    objIds.map(m => m[2]).join(', '))
+  check('split custom 3MF preserves custom bin color', splitXml.includes('displaycolor="#098abcFF"'))
+  const itemBoxes = [...splitXml.matchAll(/<item objectid="(\d+)" transform="1 0 0 0 1 0 0 0 1 ([\d.-]+) ([\d.-]+) 0"\/>/g)].map(([, id, tx, ty]) => {
+    const body = splitXml.split(`<object id="${id}"`)[1].split('</object>')[0]
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+    for (const [, vx, vy] of body.matchAll(/<vertex x="([\d.-]+)" y="([\d.-]+)"/g)) {
+      const x = +vx + +tx, y = +vy + +ty
+      if (x < minX) minX = x; if (x > maxX) maxX = x
+      if (y < minY) minY = y; if (y > maxY) maxY = y
+    }
+    return { minX, maxX, minY, maxY }
+  })
+  const overlaps = itemBoxes.some((a, i) => itemBoxes.slice(i + 1).some(b =>
+    a.minX < b.maxX - 0.01 && a.maxX > b.minX + 0.01 && a.minY < b.maxY - 0.01 && a.maxY > b.minY + 0.01))
+  check('split custom 3MF parts are placed without overlap', itemBoxes.length === splitParts.files.length && !overlaps)
 }
 
 console.log('\nPerformance')

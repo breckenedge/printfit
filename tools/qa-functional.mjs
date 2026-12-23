@@ -282,6 +282,18 @@ console.log('\n1. Fresh load + live inputs')
     check('all sections and quantities match the guide ' + w,
       names.length === expected.length && expected.every(suffix=>names.some(n=>n.endsWith(suffix+'.stl') && guide.includes(n))) &&
       names.every(n=>zip[n].length > 84 && zip[n].length === 84 + 50 * new DataView(zip[n].buffer,zip[n].byteOffset).getUint32(80,true)), names.join(', '))
+    if (w === 450 || w === 355.6) {
+      check('slicer 3MF button stays available for split custom layout ' + w, await page.evaluate(() =>
+        !document.getElementById('slicerDropdown').hidden && !document.getElementById('btnOpenBambu').disabled))
+      await page.click('#btnOpenBambu')
+      const mf = await waitDownload(w === 450 ? '450.0x101.6mm.3mf' : '355.6x450.9mm.3mf')
+      check('split custom layout downloads 3MF ' + w, !!mf && mf.endsWith('.3mf'), mf || '')
+      if (mf) {
+        const mfZip = unzipSync(new Uint8Array(readFileSync(join(DL, mf))))
+        const xml = strFromU8(mfZip['3D/3dmodel.model'])
+        check('split custom 3MF contains every part ' + w, (xml.match(/<object /g) || []).length === expected.length)
+      }
+    }
     if (w === 355.6) {
       check('automatic split switch on', await page.$eval('#splitBins', e=>e.checked))
       await page.waitForFunction(()=>window.__printfit.viewer?.helpersGroup?.getObjectByName('split-seams'))

@@ -18,7 +18,7 @@ import {
 } from './generator.js'
 import { recordInterest } from './pro-interest.js'
 import { planParts } from './split-bin.js'
-import { meshTo3mf, vaseProject } from './three-mf.js'
+import { meshTo3mf, partsTo3mf, vaseProject } from './three-mf.js'
 import { createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
 import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud } from './cloud.js'
@@ -917,14 +917,32 @@ const SLICERS = {
 }
 
 function openInSlicer(slicer) {
-  if (current?.parts) return
   if (!pro) {
     openDownloadOffer()
     return
   }
-  if (current?.L.params.lightweight) return downloadVase()
+  if (!current || ui.mode !== 'print' || current.L.params.tablePaused) return
+  if (current.L.params.lightweight) return downloadVase()
   const meta = SLICERS[slicer]
-  if (!current) return
+  if (current.parts) {
+    if (!current.parts.files) return
+    try {
+      const zip = partsTo3mf(current.parts, current.L, current.variantGeoms)
+      if (!zip.length) {
+        showToast('Slicer export failed to build. Try again.')
+        return
+      }
+      const { drawerW, drawerD } = current.L.params
+      downloadBlob(new Blob([zip], { type: 'model/3mf' }), `printfit-drawerfit-parts-${f1(drawerW)}x${f1(drawerD)}mm.${meta.ext}`)
+      track('ev_drawer_open_' + slicer)
+      showToast(`${meta.label} 3MF ready — all ${current.parts.files.length} parts included.`)
+      closeSlicerMenu()
+    } catch (e) {
+      console.error(e)
+      showToast('Could not build this section. Check bed size or try smaller bins.')
+    }
+    return
+  }
   const { L, buffers } = current
   const heights = [...buffers.keys()].sort((a, b) => L.variants ? 0 : b - a)
   // Every distinct bin size, so a stepped/multi-size drawer opens as the full
@@ -1198,7 +1216,12 @@ function refreshBuyUI() {
 
 function syncSlicerDropdown() {
   const d = $('#slicerDropdown')
-  if (d) d.hidden = !pro || !!current?.parts || ui.mode === 'laser' || state.lightweight || !!current?.L.params.tablePaused
+  if (d) d.hidden = !pro || ui.mode === 'laser' || state.lightweight || !!current?.L.params.tablePaused
+  const disabled = !!current?.parts?.error
+  const openBtn = $('#btnOpenBambu')
+  const caretBtn = $('#btnSlicerCaret')
+  if (openBtn) openBtn.disabled = disabled
+  if (caretBtn) caretBtn.disabled = disabled
   closeSlicerMenu()
 }
 
