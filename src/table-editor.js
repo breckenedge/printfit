@@ -516,12 +516,11 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     highlight()
   }
   const TAP_SLOP = 8
+  document.addEventListener('pointerdown', e => {
+    if (drag && !drag.axis && e.pointerId !== drag.id) drag.moved = true
+  }, true)
   board.onpointerdown = e => {
-    if (drag) {
-      if (!drag.axis) drag.moved = true
-      return
-    }
-    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary) return
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary || drag) return
     nameField.blur()
     input?.blur()
     onHover?.(null)
@@ -581,7 +580,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     if (current.axis) {
       if (current.next && e.type==='pointerup') commit(current.next)
       else if (current.next) draw(computeLayout(read()))
-    } else if (e.type==='pointerup' && !current.moved && !current.extend && group.length===1) {
+    } else if (e.type==='pointerup' && !current.moved && !current.extend && group.length===1 &&
+        Math.hypot(e.clientX-current.x,e.clientY-current.y)<=TAP_SLOP) {
       openFromBoard(e)
     }
   }
