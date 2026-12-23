@@ -241,8 +241,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify}) {
     }
     error.textContent = ''
     menu.showModal()
-    menu.style.left = Math.max(10,Math.min(event.clientX,innerWidth-menu.offsetWidth-10))+'px'
-    menu.style.top = Math.max(10,Math.min(event.clientY,innerHeight-menu.offsetHeight-10))+'px'
+    if (innerWidth <= 640 || event.pointerType === 'touch') {
+      menu.style.left = Math.max(10, Math.round((innerWidth - menu.offsetWidth) / 2)) + 'px'
+      menu.style.top = Math.max(10, Math.min(event.clientY, innerHeight - menu.offsetHeight - 10)) + 'px'
+    } else {
+      menu.style.left = Math.max(10,Math.min(event.clientX,innerWidth-menu.offsetWidth-10))+'px'
+      menu.style.top = Math.max(10,Math.min(event.clientY,innerHeight-menu.offsetHeight-10))+'px'
+    }
   }
   form.onsubmit = e => {
     e.preventDefault()
