@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-ASLH7TZS.js" as="script">
+  <link rel="preload" href="assets/app-HU6EKOD2.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -353,7 +353,7 @@
               <div><button data-edit="undo" aria-label="Undo" title="Undo">↶</button><button data-edit="redo" aria-label="Redo" title="Redo">↷</button></div>
               <button data-edit="reset" title="Clear merges, custom sizes and subdivisions">Uniform grid</button>
             </div>
-            <p>Bins show outside dimensions, including walls. Drag across bins to select. Drag edges or double-click a dimension to resize.</p>
+            <p>Bins show outside dimensions, including walls. Click or tap a bin to customize. Drag across bins to select multiple, or drag edges to resize.</p>
             <div class="plan-area"><div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div></div>
             <div class="plan-front">Drawer front</div>
             <label class="bin-name">Bin name <input id="binName" maxlength="32" autocomplete="off" placeholder="e.g. Pens" title="Shown in 3D, Top view and shared links"></label>
@@ -376,6 +376,10 @@
                 <label>Width<input name="x" required></label>
                 <label>Depth<input name="y" required></label>
                 <label>Height<input name="z" required></label>
+              </div>
+              <div class="bin-fields" data-bin-parts>
+                <label>Compartments across<select name="divX"></select></label>
+                <label>Compartments deep<select name="divY"></select></label>
               </div>
               <p>Width and depth resize shared columns and rows. Height and color are Pro print options.</p>
               <p role="alert"></p>
@@ -708,6 +712,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-ASLH7TZS.js"></script>
+  <script type="module" src="assets/app-HU6EKOD2.js"></script>
 </body>
 </html>
