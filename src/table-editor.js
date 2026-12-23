@@ -138,13 +138,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (axis!=='x') parent.append(axis==='z' && summary ? ' '+unit()+'  ·  ' : ' × ')
       const heightButton = summary && axis==='z'
       const number = document.createElement(heightButton ? 'button' : 'bdi')
-      number.className = 'plan-number'
       number.dataset.dimension = axis
       number.textContent = heightButton ? 'Height '+format(value)+' '+unit()+' · Pro' : format(value)
-      number.dataset.value = format(value)
-      if (heightButton) number.onclick = () => editDimension(number)
-      number.title = 'Double-click to edit '+({x:'column width',y:'row depth',z:'bin height (Pro)'})[axis]+' in '+unit()
       if (summary) {
+        number.className = 'plan-number'
+        number.dataset.value = format(value)
+        if (heightButton) number.onclick = () => editDimension(number)
+        number.title = 'Double-click to edit '+({x:'column width',y:'row depth',z:'bin height (Pro)'})[axis]+' in '+unit()
         number.tabIndex = 0
         number.onkeydown = e => {
           if (e.key==='Enter') editDimension(number)
