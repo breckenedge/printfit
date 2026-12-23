@@ -8,11 +8,12 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
     const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '')
     return s || '0'
   }
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   const colors = [...new Set(items.map(item => item.color || color))]
   let objsXml = ''
   let buildXml = ''
   for (let i = 0; i < items.length; i++) {
-    const { verts, tris } = buildMesh(items[i].geom)
+    const { verts, tris } = items[i].mesh || buildMesh(items[i].geom)
     if (!verts || !verts.length) continue
     const oid = 2 + i // resources start the material at id 1, objects at 2+
     let vertsXml = ''
@@ -24,7 +25,8 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
     for (const [a, b, c] of tris) {
       trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="${material}"/>`
     }
-    objsXml += `<object id="${oid}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
+    const nameAttr = items[i].name ? ` name="${esc(items[i].name)}"` : ''
+    objsXml += `<object id="${oid}" type="model"${nameAttr}><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
     const position = project || (items.length>1 && items[i])
     const placement = position && Number.isFinite(position.x) ? ` transform="1 0 0 0 1 0 0 0 1 ${num(position.x)} ${num(position.y)} 0"` : ''
     buildXml += `<item objectid="${oid}"${placement}/>`
@@ -59,6 +61,50 @@ ${project ? '<Default Extension="config" ContentType="application/octet-stream"/
     },
     { level: 3 },
   )
+}
+
+export function partsTo3mf(parts, layout, variantGeoms) {
+  const built = []
+  for (const { name, group, generate } of parts.files) {
+    const cell = group.cell
+    const geom = generate ? generate(variantGeoms) : variantGeoms.get(cell.key)
+    const mesh = buildMesh(geom)
+    if (!mesh.verts.length) continue
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+    for (const [x, y] of mesh.verts) {
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+    }
+    const dim = v => String(Math.round(v * 10) / 10)
+    const size = cell ? `${dim(cell.binW)}x${dim(cell.binD)}x${dim(cell.height)}mm ` : ''
+    const qty = group.copies > 1 ? ` x${group.copies}` : ''
+    built.push({
+      mesh,
+      color: cell?.color || layout.params.binColor,
+      name: `${size}${name}${qty}`,
+      minX, minY,
+      w: maxX - minX,
+      d: maxY - minY,
+    })
+  }
+  const gap = 8
+  const rowLimit = Math.max(layout.params.bedX, ...built.map(p => p.w))
+  let cursorX = 0, cursorY = 0, rowD = 0
+  const items = built.map(p => {
+    if (cursorX > 0 && cursorX + p.w > rowLimit) {
+      cursorX = 0
+      cursorY += rowD + gap
+      rowD = 0
+    }
+    const x = cursorX - p.minX
+    const y = cursorY - p.minY
+    cursorX += p.w + gap
+    if (p.d > rowD) rowD = p.d
+    return { mesh: p.mesh, x, y, color: p.color, name: p.name }
+  })
+  return meshTo3mf(items, null, layout.params.binColor)
 }
 
 export function vaseProject(layout, height) {
