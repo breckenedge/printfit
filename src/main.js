@@ -1577,7 +1577,12 @@ function setMode(mode, initialView = null) {
   if (ui.view === 'iso') loadViewer()
 }
 
+let tooltipCell = null
+let tooltipW = 0
+let tooltipH = 0
+
 function hideBinTooltip() {
+  tooltipCell = null
   const tip = $('#binTooltip')
   if (tip) tip.hidden = true
   if (viewer) {
@@ -1590,45 +1595,49 @@ function showBinTooltip(cell, clientX, clientY) {
   const tip = $('#binTooltip')
   const wrap = $('#canvasWrap')
   if (!tip || !wrap) return
-  const name = state.binNames?.[cell.col + ',' + cell.row]
-  const pos = `R${cell.row + 1} C${cell.col + 1}`
-  const titleEl = document.createElement('div')
-  titleEl.className = 'bin-tooltip-title'
-  if (name) {
-    const nameSpan = document.createElement('span')
-    nameSpan.textContent = name
-    const posSpan = document.createElement('span')
-    posSpan.className = 'bin-tooltip-pos'
-    posSpan.textContent = pos
-    titleEl.append(nameSpan, posSpan)
-  } else {
-    titleEl.textContent = `Bin ${pos}`
+  if (tooltipCell !== cell || tip.hidden) {
+    tooltipCell = cell
+    const name = state.binNames?.[cell.col + ',' + cell.row]
+    const pos = `R${cell.row + 1} C${cell.col + 1}`
+    const titleEl = document.createElement('div')
+    titleEl.className = 'bin-tooltip-title'
+    if (name) {
+      const nameSpan = document.createElement('span')
+      nameSpan.className = 'bin-tooltip-name'
+      nameSpan.textContent = name
+      const posSpan = document.createElement('span')
+      posSpan.className = 'bin-tooltip-pos'
+      posSpan.textContent = pos
+      titleEl.append(nameSpan, posSpan)
+    } else {
+      titleEl.textContent = `Bin ${pos}`
+    }
+
+    const dimsEl = document.createElement('div')
+    dimsEl.className = 'bin-tooltip-dims'
+    const dims = `${fmtU(cell.binW)} × ${fmtU(cell.binD)} × ${fmtU(cell.height)} ${unitSuffix()}`
+    const compartments = (cell.divX + 1) * (cell.divY + 1)
+    dimsEl.textContent = compartments > 1 ? `${dims} · ${compartments} slots` : dims
+
+    const hintEl = document.createElement('div')
+    hintEl.className = 'bin-tooltip-hint'
+    hintEl.textContent = 'Click to customize'
+
+    tip.replaceChildren(titleEl, dimsEl, hintEl)
+    tip.hidden = false
+    tooltipW = tip.offsetWidth
+    tooltipH = tip.offsetHeight
   }
-
-  const dimsEl = document.createElement('div')
-  dimsEl.className = 'bin-tooltip-dims'
-  const dims = `${fmtU(cell.binW)} × ${fmtU(cell.binD)} × ${fmtU(cell.height)} ${unitSuffix()}`
-  const compartments = (cell.divX + 1) * (cell.divY + 1)
-  dimsEl.textContent = compartments > 1 ? `${dims} · ${compartments} slots` : dims
-
-  const hintEl = document.createElement('div')
-  hintEl.className = 'bin-tooltip-hint'
-  hintEl.textContent = 'Click to customize'
-
-  tip.replaceChildren(titleEl, dimsEl, hintEl)
-  tip.hidden = false
 
   const rect = wrap.getBoundingClientRect()
   const pad = 10
   const offset = 14
-  const tipW = tip.offsetWidth
-  const tipH = tip.offsetHeight
   let left = clientX - rect.left + offset
-  let top = clientY - rect.top - tipH - offset
-  if (left + tipW > rect.width - pad) left = clientX - rect.left - tipW - offset
+  let top = clientY - rect.top - tooltipH - offset
+  if (left + tooltipW > rect.width - pad) left = clientX - rect.left - tooltipW - offset
   if (top < pad) top = clientY - rect.top + offset
-  left = Math.max(pad, Math.min(left, rect.width - tipW - pad))
-  top = Math.max(pad, Math.min(top, rect.height - tipH - pad))
+  left = Math.max(pad, Math.min(left, rect.width - tooltipW - pad))
+  top = Math.max(pad, Math.min(top, rect.height - tooltipH - pad))
   tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
 }
 
