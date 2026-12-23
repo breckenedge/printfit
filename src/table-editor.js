@@ -221,14 +221,15 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     resetColor = true
     fields.color.value = defaultColor
   }
-  function syncMenuParts(axis, sizeMm, value) {
+  const requestedParts = {X: 1, Y: 1}
+  function syncMenuParts(axis, sizeMm) {
     const sel = fields['div' + axis]
-    const prev = value ?? (Number(sel.value) || 1)
     const max = Math.max(0, Math.min(8, Math.floor((sizeMm - 2 * L.params.wall) / LIMITS.minCompartment) - 1))
     sel.replaceChildren(...Array.from({length: max + 1}, (_, i) => new Option(i + 1, i + 1)))
-    sel.value = String(Math.min(prev, max + 1))
+    sel.value = String(Math.min(requestedParts[axis], max + 1))
   }
   for (const [axis, divAxis] of [['x', 'X'], ['y', 'Y']]) {
+    fields['div' + divAxis].onchange = e => { requestedParts[divAxis] = Number(e.target.value) }
     fields[axis].oninput = () => {
       if (menuParts.hidden || !L) return
       const size = parseSize(fields[axis].value) / 10
@@ -266,8 +267,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     }
     const hideParts = p.lightweight || p.mode === 'laser'
     menuParts.hidden = hideParts
-    syncMenuParts('X', cell.binW, cell.divX + 1)
-    syncMenuParts('Y', cell.binD, cell.divY + 1)
+    requestedParts.X = cell.divX + 1
+    requestedParts.Y = cell.divY + 1
+    syncMenuParts('X', cell.binW)
+    syncMenuParts('Y', cell.binD)
     error.textContent = ''
     menu.showModal()
     if (innerWidth <= 640 || event.pointerType === 'touch') {
