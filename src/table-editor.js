@@ -10,7 +10,7 @@ function bounds(cells) {
     ny: Math.max(...cells.map(c => c.row+c.ny))-row}
 }
 
-export function createEditor(host, {read, write, format, unit, toMm, notify, onHover}) {
+export function createEditor(host, {read, write, format, unit, toMm, notify, onHover, flush}) {
   const find = s => host.querySelector(s)
   const board = find('.drawer-board')
   const undo = [], redo = []
@@ -301,11 +301,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     if (!menuParts.hidden) {
       const dx = Number(fields.divX.value) - 1
       const dy = Number(fields.divY.value) - 1
-      if (dx !== anchor.divX) {
+      const stored = table.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
+      if (dx !== anchor.divX || (changed.includes('x') && stored && stored[4] !== dx)) {
         changed.push('divX')
         boxFor(table)[4] = dx
       }
-      if (dy !== anchor.divY) {
+      if (dy !== anchor.divY || (changed.includes('y') && stored && stored[5] !== dy)) {
         changed.push('divY')
         boxFor(table)[5] = dy
       }
@@ -568,6 +569,11 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   board.onpointerleave = () => {
     if (!drag) onHover?.(null)
   }
+  function openFromBoard(e) {
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    flush?.()
+    if (anchor) openMenu(L,anchor,e)
+  }
   board.onlostpointercapture = board.onpointerup = board.onpointercancel = e => {
     if (drag?.id!==e.pointerId) return
     const current = drag
@@ -576,7 +582,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (current.next && e.type==='pointerup') commit(current.next)
       else if (current.next) draw(computeLayout(read()))
     } else if (e.type==='pointerup' && !current.moved && !current.extend && group.length===1) {
-      openMenu(L,anchor,e)
+      openFromBoard(e)
     }
   }
   board.onclick = e => {
@@ -586,7 +592,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     select(L.cells[+el.dataset.cell],extend)
     if (!extend && group.length===1) {
       const box = el.getBoundingClientRect()
-      openMenu(L,anchor,{clientX:box.left+box.width/2,clientY:box.top+box.height/2,pointerType:'keyboard'})
+      openFromBoard({clientX:box.left+box.width/2,clientY:box.top+box.height/2,pointerType:'keyboard'})
     }
   }
   board.onkeydown = e => {

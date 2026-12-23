@@ -1403,7 +1403,7 @@ function bindControls() {
   $('#btnLaserCut')?.addEventListener('click', downloadLaserCut)
   initLaserPicker()
   editor = createEditor($('#tableEditor'), {
-    read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast,
+    read: effectiveRaw, format: fmtU, unit: unitSuffix, toMm: uToMm, notify: showToast, flush: flushUpdate,
     onHover: (cell, x, y) => cell ? showBinTooltip(cell, x, y) : hideBinTooltip(),
     write: (patch, heightEdit, colorEdit) => {
       Object.assign(state,patch)
