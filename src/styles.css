@@ -1287,18 +1287,7 @@ body.is-pro .pro-group .pro-pill svg {
   display: none;
 }
 
-.canvas-wrap:not(.is-3d) .canvas-hint .hint-mobile {
-  display: none;
-}
-@media (hover: none) and (pointer: coarse) {
-  .canvas-hint .hint-desktop {
-    display: none;
-  }
-  .canvas-hint .hint-mobile {
-    display: inline;
-  }
-}
-.viewer-fallback { display: none; }
+.canvas-wrap:not(.is-3d) .viewer-fallback { display: none; }
 
 /* stats */
 .stats {

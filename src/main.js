@@ -1715,6 +1715,7 @@ async function loadViewer() {
       }
       v.canvas.addEventListener('pointercancel', clearPointer)
       v.canvas.addEventListener('pointerleave', hideBinTooltip)
+      v.controls.addEventListener('change', hideBinTooltip)
       window.addEventListener('pointerup', event => {
         if (activePointers.has(event.pointerId)) {
           activePointers.delete(event.pointerId)
