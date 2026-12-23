@@ -1667,9 +1667,22 @@ async function loadViewer() {
       const TAP_SLOP = 8
       const activePointers = new Set()
       let tapCandidate = null
+      let hoverPos = null
+
+      const updateHover = (x, y) => {
+        const hit = v.pickBin(x, y)
+        if (hit?.cell) {
+          v.setHoveredBin(hit.cell)
+          v.canvas.classList.add('is-hovering-bin')
+          showBinTooltip(hit.cell, x, y)
+        } else {
+          hideBinTooltip()
+        }
+      }
 
       v.canvas.addEventListener('pointerdown', event => {
         activePointers.add(event.pointerId)
+        hoverPos = null
         hideBinTooltip()
         if (activePointers.size === 1 && event.isPrimary && (event.pointerType !== 'mouse' || event.button === 0)) {
           tapCandidate = { id: event.pointerId, x: event.clientX, y: event.clientY }
@@ -1691,17 +1704,12 @@ async function loadViewer() {
           return
         }
         if (event.pointerType === 'touch' || $('#binMenu')?.open) {
+          hoverPos = null
           hideBinTooltip()
           return
         }
-        const hit = v.pickBin(event.clientX, event.clientY)
-        if (hit?.cell) {
-          v.setHoveredBin(hit.cell)
-          v.canvas.classList.add('is-hovering-bin')
-          showBinTooltip(hit.cell, event.clientX, event.clientY)
-        } else {
-          hideBinTooltip()
-        }
+        hoverPos = { x: event.clientX, y: event.clientY }
+        updateHover(hoverPos.x, hoverPos.y)
       })
 
       v.canvas.addEventListener('pointerup', event => {
@@ -1710,6 +1718,7 @@ async function loadViewer() {
         if (candidate) tapCandidate = null
         if (!candidate || activePointers.size > 0) return
         if (Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y) > TAP_SLOP) return
+        hoverPos = null
         hideBinTooltip()
         if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
         flushUpdate()
@@ -1720,11 +1729,21 @@ async function loadViewer() {
       const clearPointer = event => {
         activePointers.delete(event.pointerId)
         if (tapCandidate?.id === event.pointerId) tapCandidate = null
+        hoverPos = null
         hideBinTooltip()
       }
       v.canvas.addEventListener('pointercancel', clearPointer)
-      v.canvas.addEventListener('pointerleave', hideBinTooltip)
-      v.controls.addEventListener('change', hideBinTooltip)
+      v.canvas.addEventListener('pointerleave', () => {
+        hoverPos = null
+        hideBinTooltip()
+      })
+      v.controls.addEventListener('change', () => {
+        if (hoverPos && activePointers.size === 0 && !$('#binMenu')?.open && ui.view === 'iso') {
+          updateHover(hoverPos.x, hoverPos.y)
+        } else {
+          hideBinTooltip()
+        }
+      })
       window.addEventListener('pointerup', event => {
         if (activePointers.has(event.pointerId)) {
           activePointers.delete(event.pointerId)
@@ -1734,6 +1753,7 @@ async function loadViewer() {
       window.addEventListener('blur', () => {
         activePointers.clear()
         tapCandidate = null
+        hoverPos = null
         hideBinTooltip()
       })
       if (ui.view === 'iso') renderViewerLayout(v, true)
