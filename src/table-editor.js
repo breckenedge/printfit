@@ -500,7 +500,11 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   }
   const TAP_SLOP = 8
   board.onpointerdown = e => {
-    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary || drag) return
+    if (drag) {
+      if (!drag.axis) drag.moved = true
+      return
+    }
+    if ((e.pointerType === 'mouse' && e.button !== 0) || !e.isPrimary) return
     nameField.blur()
     input?.blur()
     onHover?.(null)
