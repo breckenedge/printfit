@@ -10,7 +10,7 @@ try {
     const page = await browser.newPage()
     const errors = []
     page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
-    await page.setViewport({width,height})
+    await page.setViewport({width,height,hasTouch:width===390})
     const drawer = width===390 ? 'h=79.375&cl=2' : 'h=76.1&cl=0.2'
     const rowHeight = width===390 ? 77.4 : 75.9
     await page.goto((process.env.BASE_URL || 'http://localhost:4173/')+'?mode=print&w=330&d=210&c=3&r=2&'+drawer)
@@ -21,23 +21,46 @@ try {
       await page.$eval('#viewer',el=>el.scrollIntoView({block:'center',behavior:'instant'}))
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
     }
+    const binPoint = async (index = 1) => page.evaluate((idx)=>{
+      const v = window.__printfit.viewer
+      const box = v.canvas.getBoundingClientRect()
+      const mesh = v.binsGroup.children[idx]
+      const point = mesh.position.clone()
+      point.y -= v.layout.cells[idx].binD/2
+      point.z = v.layout.cells[idx].height/2
+      v.root.localToWorld(point).project(v.camera)
+      return [box.x+(point.x+1)*box.width/2,box.y+(1-point.y)*box.height/2]
+    }, index)
     const open = async () => {
-      const [x,y] = await page.evaluate(()=>{
-        const v = window.__printfit.viewer
-        const box = v.canvas.getBoundingClientRect()
-        const mesh = v.binsGroup.children[1]
-        const point = mesh.position.clone()
-        point.y -= v.layout.cells[1].binD/2
-        point.z = v.layout.cells[1].height/2
-        v.root.localToWorld(point).project(v.camera)
-        return [box.x+(point.x+1)*box.width/2,box.y+(1-point.y)*box.height/2]
-      })
-      await page.mouse.click(x,y,{button:'right'})
+      const [x,y] = await binPoint(1)
+      if (width===390) await page.touchscreen.tap(x,y)
+      else await page.mouse.click(x,y)
       await page.waitForSelector('#binMenu[open]',{timeout:3000})
       assert.match(await page.$eval('#binTitle',el=>el.textContent),/R1 C2/)
     }
     await ready()
+    const [hx,hy] = await binPoint(1)
+    if (width===1440) {
+      await page.mouse.move(hx,hy)
+      await page.waitForFunction(()=>!document.querySelector('#binTooltip').hidden)
+      assert.ok(await page.evaluate(()=>window.__printfit.viewer.hoveredCell===window.__printfit.current.L.cells[1]))
+      assert.ok(await page.$eval('#viewer',el=>el.classList.contains('is-hovering-bin')))
+      const tipText = await page.$eval('#binTooltip',el=>el.textContent)
+      assert.match(tipText,/Bin R1 C2/)
+      assert.match(tipText,/Click to customize/)
+      await page.mouse.move(hx,hy)
+      await page.mouse.down()
+      await page.mouse.move(hx+40,hy+20)
+      await page.mouse.up()
+      assert.equal(await page.$('#binMenu[open]'),null)
+      await page.click('#viewReset')
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    } else {
+      assert.ok(await page.$eval('.hint-mobile',el=>getComputedStyle(el).display!=='none'))
+      assert.ok(await page.$eval('#binTooltip',el=>el.hidden))
+    }
     await open()
+    assert.ok(await page.$eval('#binTooltip',el=>el.hidden))
     await page.$eval('#binMenu form',form=>{
       form.elements.x.value += '0'
       form.requestSubmit()

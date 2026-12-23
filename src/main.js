@@ -316,6 +316,7 @@ function runUpdate(refit, tried) {
   $('.canvas-hint').hidden = !is3d
   $('#downloadOneLabel').textContent = editing ? 'Selected bin' : 'Single bin, to test'
   editor.closeMenu()
+  if (!is3d) hideBinTooltip()
   if (editing) editor.draw(L)
   else if (ui.view === 'sheets') {
     renderLaserPreview()
@@ -1576,8 +1577,64 @@ function setMode(mode, initialView = null) {
   if (ui.view === 'iso') loadViewer()
 }
 
+function hideBinTooltip() {
+  const tip = $('#binTooltip')
+  if (tip) tip.hidden = true
+  if (viewer) {
+    viewer.setHoveredBin(null)
+    viewer.canvas.classList.remove('is-hovering-bin')
+  }
+}
+
+function showBinTooltip(cell, clientX, clientY) {
+  const tip = $('#binTooltip')
+  const wrap = $('#canvasWrap')
+  if (!tip || !wrap) return
+  const name = state.binNames?.[cell.col + ',' + cell.row]
+  const pos = `R${cell.row + 1} C${cell.col + 1}`
+  const titleEl = document.createElement('div')
+  titleEl.className = 'bin-tooltip-title'
+  if (name) {
+    const nameSpan = document.createElement('span')
+    nameSpan.textContent = name
+    const posSpan = document.createElement('span')
+    posSpan.className = 'bin-tooltip-pos'
+    posSpan.textContent = pos
+    titleEl.append(nameSpan, posSpan)
+  } else {
+    titleEl.textContent = `Bin ${pos}`
+  }
+
+  const dimsEl = document.createElement('div')
+  dimsEl.className = 'bin-tooltip-dims'
+  const dims = `${fmtU(cell.binW)} × ${fmtU(cell.binD)} × ${fmtU(cell.height)} ${unitSuffix()}`
+  const compartments = (cell.divX + 1) * (cell.divY + 1)
+  dimsEl.textContent = compartments > 1 ? `${dims} · ${compartments} slots` : dims
+
+  const hintEl = document.createElement('div')
+  hintEl.className = 'bin-tooltip-hint'
+  hintEl.textContent = 'Click to customize'
+
+  tip.replaceChildren(titleEl, dimsEl, hintEl)
+  tip.hidden = false
+
+  const rect = wrap.getBoundingClientRect()
+  const pad = 10
+  const offset = 14
+  const tipW = tip.offsetWidth
+  const tipH = tip.offsetHeight
+  let left = clientX - rect.left + offset
+  let top = clientY - rect.top - tipH - offset
+  if (left + tipW > rect.width - pad) left = clientX - rect.left - tipW - offset
+  if (top < pad) top = clientY - rect.top + offset
+  left = Math.max(pad, Math.min(left, rect.width - tipW - pad))
+  top = Math.max(pad, Math.min(top, rect.height - tipH - pad))
+  tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`
+}
+
 function renderViewerLayout(v, refit) {
   if (!current) return
+  hideBinTooltip()
   if (ui.mode === 'laser') {
     let variants = new Map()
     try { variants = laserVariantParts(current.L) } catch {}
@@ -1598,12 +1655,76 @@ async function loadViewer() {
     const v = new Viewer($('#viewer'))
     if (v.available) {
       viewer = v
-      v.canvas.addEventListener('contextmenu', event => {
-        event.preventDefault()
+      const TAP_SLOP = 8
+      const activePointers = new Set()
+      let tapCandidate = null
+
+      v.canvas.addEventListener('pointerdown', event => {
+        activePointers.add(event.pointerId)
+        hideBinTooltip()
+        if (activePointers.size === 1 && event.isPrimary && (event.pointerType !== 'mouse' || event.button === 0)) {
+          tapCandidate = { id: event.pointerId, x: event.clientX, y: event.clientY }
+        } else {
+          tapCandidate = null
+        }
+      })
+
+      v.canvas.addEventListener('pointermove', event => {
+        if (event.pointerType === 'mouse' && event.buttons === 0 && activePointers.size) {
+          activePointers.clear()
+          tapCandidate = null
+        }
+        if (activePointers.size > 0) {
+          if (tapCandidate && tapCandidate.id === event.pointerId &&
+              Math.hypot(event.clientX - tapCandidate.x, event.clientY - tapCandidate.y) > TAP_SLOP) {
+            tapCandidate = null
+          }
+          return
+        }
+        if (event.pointerType === 'touch' || $('#binMenu')?.open) {
+          hideBinTooltip()
+          return
+        }
+        const hit = v.pickBin(event.clientX, event.clientY)
+        if (hit?.cell) {
+          v.setHoveredBin(hit.cell)
+          v.canvas.classList.add('is-hovering-bin')
+          showBinTooltip(hit.cell, event.clientX, event.clientY)
+        } else {
+          hideBinTooltip()
+        }
+      })
+
+      v.canvas.addEventListener('pointerup', event => {
+        activePointers.delete(event.pointerId)
+        const candidate = tapCandidate && tapCandidate.id === event.pointerId ? tapCandidate : null
+        if (candidate) tapCandidate = null
+        if (!candidate || activePointers.size > 0) return
+        if (Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y) > TAP_SLOP) return
+        hideBinTooltip()
         if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
         flushUpdate()
         const hit = v.pickBin(event.clientX, event.clientY)
         if (hit?.cell) editor.openMenu(current.L, hit.cell, event, hit.defaultColor)
+      })
+
+      const clearPointer = event => {
+        activePointers.delete(event.pointerId)
+        if (tapCandidate?.id === event.pointerId) tapCandidate = null
+        hideBinTooltip()
+      }
+      v.canvas.addEventListener('pointercancel', clearPointer)
+      v.canvas.addEventListener('pointerleave', hideBinTooltip)
+      window.addEventListener('pointerup', event => {
+        if (activePointers.has(event.pointerId)) {
+          activePointers.delete(event.pointerId)
+          if (tapCandidate?.id === event.pointerId) tapCandidate = null
+        }
+      })
+      window.addEventListener('blur', () => {
+        activePointers.clear()
+        tapCandidate = null
+        hideBinTooltip()
       })
       if (ui.view === 'iso') renderViewerLayout(v, true)
       return

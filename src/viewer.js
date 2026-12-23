@@ -29,6 +29,7 @@ import {
   LineDashedMaterial,
   GridHelper,
   MathUtils,
+  Color,
 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
@@ -39,6 +40,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 const LASER_FACE_COLOR = 0xe6c28b
 const LASER_FACE_ALT = 0xddb57a
 const LASER_EDGE_COLOR = 0x6e411f
+const HOVER_TINT = new Color(0xf26a1b)
 
 function laserPanelGeometry(part, w, d, height, p) {
   const shape = new Shape()
@@ -175,12 +177,20 @@ export class Viewer {
       roughness: 0.85,
       metalness: 0.0,
     })
+    this.hoverMaterial = new MeshStandardMaterial({
+      roughness: 0.42,
+      metalness: 0.08,
+    })
     this.sharedMaterials = new Set([
       this.binMaterial,
       this.laserFaceMaterial,
       this.laserFaceMaterialAlt,
       this.laserEdgeMaterial,
+      this.hoverMaterial,
     ])
+    this.hoveredCell = null
+    this._hoveredMeshes = []
+    this._raycaster = new Raycaster()
 
     // --- lights (world space) ---
     this.hemi = new HemisphereLight(0xdbe7ff, 0x141c2e, 1.25)
@@ -272,11 +282,53 @@ export class Viewer {
 
   pickBin(x,y) {
     const rect = this.canvas.getBoundingClientRect()
+    if (!rect.width || !rect.height) return undefined
     this.camera.updateMatrixWorld()
     this.root.updateMatrixWorld()
-    const ray = new Raycaster()
-    ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
-    return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData
+    this._raycaster.setFromCamera(
+      {x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height},
+      this.camera,
+    )
+    return this._raycaster.intersectObjects(this.binsGroup.children)[0]?.object.userData
+  }
+
+  setHoveredBin(cell) {
+    const next = cell || null
+    if (next === this.hoveredCell) return
+    for (const { mesh, material } of this._hoveredMeshes) {
+      mesh.material = material
+    }
+    this._hoveredMeshes = []
+    this.hoveredCell = next
+    if (next) {
+      const target = this.binsGroup.children.find(obj => obj.userData.cell === next)
+      if (target) {
+        const meshes = target.isMesh ? [target] : target.children.filter(c => c.isMesh)
+        const firstMat = meshes[0]?.material
+        const base = Array.isArray(firstMat) ? firstMat[0] : firstMat
+        if (base) {
+          this.hoverMaterial.color.copy(base.color)
+          this.hoverMaterial.roughness = Math.max(0.28, base.roughness - 0.08)
+          this.hoverMaterial.metalness = base.metalness
+          const lum = 0.299 * base.color.r + 0.587 * base.color.g + 0.114 * base.color.b
+          if (lum > 0.72) {
+            this.hoverMaterial.color.copy(base.color).lerp(HOVER_TINT, 0.34)
+            this.hoverMaterial.emissive.setHex(0xf26a1b)
+            this.hoverMaterial.emissiveIntensity = 0.16
+          } else {
+            this.hoverMaterial.color.copy(base.color)
+            this.hoverMaterial.emissive.setHex(0xffffff)
+            this.hoverMaterial.emissiveIntensity = 0.24
+          }
+          for (const mesh of meshes) {
+            const orig = mesh.material
+            this._hoveredMeshes.push({ mesh, material: orig })
+            mesh.material = Array.isArray(orig) ? [this.hoverMaterial, orig[1]] : this.hoverMaterial
+          }
+        }
+      }
+    }
+    this.needsRender = true
   }
 
   setLabels(names) {
@@ -303,6 +355,7 @@ export class Viewer {
   }
 
   _clearBins() {
+    this.setHoveredBin(null)
     for (const {label} of this.labels || []) label.remove()
     this.labels = []
     const disposed = new Set()
@@ -416,6 +469,7 @@ export class Viewer {
       if (cell.color) face.color.set(cell.color)
       const materials = [face, this.laserEdgeMaterial]
       const group = new Group()
+      group.userData.cell = cell
       group.position.set(cell.x, cell.y, 0)
       for (const geo of geos) {
         const mesh = new Mesh(geo, materials)
