@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import puppeteer from 'puppeteer-core'
+
+const browser = await puppeteer.launch({
+  executablePath:process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  args:['--enable-unsafe-swiftshader'],
+})
+try {
+  for (const [width,height] of [[1440,900],[390,664]]) {
+    const page = await browser.newPage()
+    const errors = []
+    page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+    await page.setViewport({width,height})
+    const drawer = width===390 ? 'h=79.375&cl=2' : 'h=76.1&cl=0.2'
+    const rowHeight = width===390 ? 77.4 : 75.9
+    await page.goto((process.env.BASE_URL || 'http://localhost:4173/')+'?mode=print&w=330&d=210&c=3&r=2&'+drawer)
+    await page.waitForFunction(()=>window.__printfit)
+    await page.click('#unitMetric')
+    const ready = async () => {
+      await page.waitForFunction(()=>window.__printfit?.viewer?.binsGroup.children.length===6)
+      await page.$eval('#viewer',el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
+    }
+    const open = async () => {
+      const [x,y] = await page.evaluate(()=>{
+        const v = window.__printfit.viewer
+        const box = v.canvas.getBoundingClientRect()
+        const mesh = v.binsGroup.children[1]
+        const point = mesh.position.clone()
+        point.y -= v.layout.cells[1].binD/2
+        point.z = v.layout.cells[1].height/2
+        v.root.localToWorld(point).project(v.camera)
+        return [box.x+(point.x+1)*box.width/2,box.y+(1-point.y)*box.height/2]
+      })
+      await page.mouse.click(x,y,{button:'right'})
+      await page.waitForSelector('#binMenu[open]',{timeout:3000})
+      assert.match(await page.$eval('#binTitle',el=>el.textContent),/R1 C2/)
+    }
+    await ready()
+    await open()
+    await page.$eval('#binMenu form',form=>{
+      form.elements.x.value += '0'
+      form.requestSubmit()
+    })
+    assert.ok(await page.evaluate(()=>!window.__printfit.state.table))
+    await open()
+    await page.$eval('#binMenu form',form=>{
+      window.trials = []
+      window.__pfTrack = name => window.trials.push(name)
+      const f = form.elements
+      f.label.value='Pens'
+      f.color.value='#3998c6'
+      f.x.value='120'
+      f.y.value='90'
+      f.z.value='999'
+      form.requestSubmit()
+    })
+    assert.ok(await page.$eval('#binMenu [role=alert]',el=>el.textContent))
+    assert.ok(await page.evaluate(()=>!window.__printfit.state.binNames['1,0']))
+    await page.$eval('#binMenu form',form=>{form.elements.z.value='55'; form.requestSubmit()})
+    assert.deepEqual(await page.evaluate(()=>window.trials.sort()),['ev_pro_try_color','ev_pro_try_heights'])
+    await page.waitForFunction(()=>location.search.includes('colors='))
+    await page.reload()
+    await ready()
+    const cells = await page.evaluate(()=>window.__printfit.current.L.cells)
+    const {binW,binD,height:h,color} = cells[1]
+    assert.deepEqual([binW,binD,h,color],[120,90,55,'#3998c6'])
+    assert.equal(cells.filter(c=>c.color).length,1)
+    assert.equal(await page.$eval('.bin-label',el=>el.textContent),'Pens')
+    assert.ok(await page.$eval('.bin-label',el=>getComputedStyle(el).visibility==='visible'))
+    await open()
+    const bounds = await (await page.$('#binMenu')).boundingBox()
+    assert.ok(bounds.x>=0 && bounds.y>=0 && bounds.x+bounds.width<=width && bounds.y+bounds.height<=height)
+    if (process.env.SHOTS) await page.screenshot({path:width===390?'../mobile.png':'../desktop.png'})
+    await page.keyboard.press('Escape')
+    assert.equal(await page.$('#binMenu[open]'),null)
+    await open()
+    await page.mouse.click(2,2)
+    assert.equal(await page.$('#binMenu[open]'),null)
+    await page.$eval('#binColor',field=>{
+      field.value = '#3998c6'
+      field.dispatchEvent(new Event('change'))
+    })
+    await open()
+    await page.click('#binMenu [data-default]')
+    await page.click('#binMenu [type=submit]')
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
+    await open()
+    await page.$eval('#binMenu form',(form,h)=>{form.elements.z.value=h; form.requestSubmit()},rowHeight)
+    assert.equal(await page.evaluate(()=>window.__printfit.current.L.cells[1].height),rowHeight)
+    await page.click('#viewTop')
+    assert.equal(await page.$eval('#binName',el=>el.value),'Pens')
+    await page.click('#modeLaser')
+    await page.click('#viewIso')
+    await ready()
+    await open()
+    assert.equal(await page.$eval('#binMenu [name=color]',field=>field.value),'#e6c28b')
+    await page.$eval('#binMenu form',form=>{form.elements.color.value='#ffffff'; form.requestSubmit()})
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),'#ffffff')
+    await open()
+    await page.click('#binMenu [data-default]')
+    await page.click('#binMenu [type=submit]')
+    assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
+    assert.deepEqual(errors,[])
+    await page.close()
+  }
+  console.log('3D bin editing passed')
+} finally {
+  await browser.close()
+}

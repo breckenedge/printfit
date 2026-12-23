@@ -8,6 +8,7 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
     const s = (Math.round(v * 1000) / 1000).toFixed(3).replace(/\.?0+$/, '')
     return s || '0'
   }
+  const colors = [...new Set(items.map(item => item.color || color))]
   let objsXml = ''
   let buildXml = ''
   for (let i = 0; i < items.length; i++) {
@@ -18,9 +19,10 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
     for (const [x, y, z] of verts) {
       vertsXml += `<vertex x="${num(x)}" y="${num(y)}" z="${num(z)}"/>`
     }
+    const material = colors.indexOf(items[i].color || color)
     let trisXml = ''
     for (const [a, b, c] of tris) {
-      trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="0"/>`
+      trisXml += `<triangle v1="${a}" v2="${b}" v3="${c}" pid="1" p1="${material}"/>`
     }
     objsXml += `<object id="${oid}" type="model"><mesh><vertices>${vertsXml}</vertices><triangles>${trisXml}</triangles></mesh></object>\n`
     const position = project || (items.length>1 && items[i])
@@ -34,7 +36,7 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"${project ? ' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"' : ''}>
 ${project ? '<metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DrawerFit</metadata>' : ''}
 <resources>
-<basematerials id="1"><base name="PETG" displaycolor="${color}FF"/></basematerials>
+<basematerials id="1">${colors.map(c => `<base name="PETG" displaycolor="${c}FF"/>`).join('')}</basematerials>
 ${objsXml}</resources>
 <build>${buildXml}</build>
 </model>`

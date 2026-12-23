@@ -21,6 +21,9 @@ import {
   PlaneGeometry,
   ShadowMaterial,
   Vector3,
+  Raycaster,
+  Ray,
+  Box3,
   BufferGeometry,
   LineLoop,
   LineDashedMaterial,
@@ -235,10 +238,73 @@ export class Viewer {
     if (this.needsRender) {
       this.needsRender = false
       this.renderer.render(this.scene, this.camera)
+      if (!this.labels?.length) return
+      const eye = this.root.worldToLocal(this.camera.position.clone())
+      const ray = new Ray(eye)
+      const hit = new Vector3()
+      const placed = []
+      const width = this.canvas.clientWidth, height = this.canvas.clientHeight
+      for (const item of this.labels) {
+        item.w = item.label.offsetWidth
+        item.h = item.label.offsetHeight
+      }
+      for (const {points,label,cell,w,h} of this.labels) {
+        label.style.visibility = 'hidden'
+        for (const point of points) {
+          ray.direction.subVectors(point,eye).normalize()
+          const distance = eye.distanceToSquared(point)
+          if (this.binBounds.some(({bin,box}) => bin!==cell && ray.intersectBox(box,hit) &&
+              eye.distanceToSquared(hit)<distance)) continue
+          const {x,y,z} = this.root.localToWorld(point.clone()).project(this.camera)
+          if (Math.abs(z)>1 || Math.abs(x)>1 || Math.abs(y)>1) continue
+          const cx = (1+x)*width/2, cy = (1-y)*height/2
+          if (cx<w/2 || cy<h/2 || cx>width-w/2 || cy>height-h/2) continue
+          if (placed.some(r => Math.abs(r.cx-cx)<(r.w+w)/2+3 && Math.abs(r.cy-cy)<(r.h+h)/2+3)) continue
+          placed.push({cx,cy,w,h})
+          label.style.left = cx+'px'
+          label.style.top = cy+'px'
+          label.style.visibility = 'visible'
+          break
+        }
+      }
+    }
+  }
+
+  pickBin(x,y) {
+    const rect = this.canvas.getBoundingClientRect()
+    this.camera.updateMatrixWorld()
+    this.root.updateMatrixWorld()
+    const ray = new Raycaster()
+    ray.setFromCamera({x:2*(x-rect.left)/rect.width-1, y:1-2*(y-rect.top)/rect.height}, this.camera)
+    return ray.intersectObjects(this.binsGroup.children)[0]?.object.userData
+  }
+
+  setLabels(names) {
+    this.labels = []
+    this.binBounds = this.layout.cells.map(bin => ({
+      bin,
+      box:new Box3(new Vector3(bin.x-bin.binW/2,bin.y-bin.binD/2,0),
+        new Vector3(bin.x+bin.binW/2,bin.y+bin.binD/2,bin.height))
+    }))
+    for (const cell of this.layout.cells) {
+      const name = names?.[cell.col+','+cell.row]
+      if (!name) continue
+      const label = document.createElement('span')
+      label.className = 'bin-label'
+      label.textContent = name
+      this.canvas.parentElement.append(label)
+      const {x,y,height,binW,binD} = cell
+      const points = [new Vector3(x,y,height)]
+      for (const side of [-0.5,0.5]) {
+        points.push(new Vector3(x,y+side*binD,height/2),new Vector3(x+side*binW,y,height/2))
+      }
+      this.labels.push({cell,points,label})
     }
   }
 
   _clearBins() {
+    for (const {label} of this.labels || []) label.remove()
+    this.labels = []
     const disposed = new Set()
     const clean = (obj) => {
       if (obj.geometry && !disposed.has(obj.geometry)) {
@@ -289,18 +355,24 @@ export class Viewer {
 
     // Parse each unique shape once, then instance it per cell.
     const geometries = new Map()
-    for (const [height, buffer] of buffersByVariant) {
+    for (const buffer of buffersByVariant.values()) {
+      if (geometries.has(buffer)) continue
       const geo = this.stlLoader.parse(buffer)
       geo.computeVertexNormals()
-      geometries.set(height, geo)
+      geometries.set(buffer, geo)
     }
 
     this.binMaterial.color.set(p.binColor)
     const seamPoints = []
     for (const cell of layout.cells) {
-      const geo = geometries.get(cell.key)
+      const geo = geometries.get(buffersByVariant.get(cell.key))
       if (!geo) continue
       const mesh = new Mesh(geo, this.binMaterial)
+      mesh.userData.cell = cell
+      if (cell.color) {
+        mesh.material = this.binMaterial.clone()
+        mesh.material.color.set(cell.color)
+      }
       mesh.position.set(cell.x, cell.y, 0)
       mesh.castShadow = true
       mesh.receiveShadow = true
@@ -340,13 +412,17 @@ export class Viewer {
       const geos = geosByKey.get(cell.key)
       if (!geos) continue
       const faceMat = multi && cell.row % 2 === 1 ? this.laserFaceMaterialAlt : this.laserFaceMaterial
-      const materials = [faceMat, this.laserEdgeMaterial]
+      const face = cell.color ? faceMat.clone() : faceMat
+      if (cell.color) face.color.set(cell.color)
+      const materials = [face, this.laserEdgeMaterial]
       const group = new Group()
       group.position.set(cell.x, cell.y, 0)
       for (const geo of geos) {
         const mesh = new Mesh(geo, materials)
         mesh.castShadow = true
         mesh.receiveShadow = true
+        mesh.userData.cell = cell
+        mesh.userData.defaultColor = '#'+faceMat.color.getHexString()
         group.add(mesh)
       }
       this.binsGroup.add(group)

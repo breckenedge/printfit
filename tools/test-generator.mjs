@@ -87,6 +87,14 @@ console.log('\nGeometry: plain bin')
   // Rough analytic volume: outer shell area * h - inner cavity volume
   const approxVol = (160 * 120 - (160 - 3.2) * (120 - 3.2)) * 75 + (160 - 3.2) * (120 - 3.2) * 1.2
   check('volume is in the expected range', Math.abs(st.volume - approxVol) / approxVol < 0.04, `${st.volume.toFixed(0)} vs ${approxVol.toFixed(0)}`)
+  const colored = computeLayout({cols:3, rows:1, binColors:{'1,0':'#098abc','2,0':'invalid'}})
+  check('only valid colors split otherwise identical bins', colored.variants.size===2 &&
+    colored.cells[0].key===colored.cells[2].key && colored.variants.get(colored.cells[1].key).params.binColor==='#098abc')
+  check('color variants share geometry', new Set(buildLayoutGeometries(colored).values()).size===1)
+  const mixed = unzipSync(meshTo3mf([{geom:g},{geom:g,color:'#098abc'}]))
+  const xml = strFromU8(mixed['3D/3dmodel.model'])
+  check('3MF assigns the second material to the colored bin', xml.includes('displaycolor="#098abcFF"') &&
+    xml.split('<object id="3"')[1].includes('p1="1"'))
   check('invalid colors revert to white', normalizeParams({binColor: 'green'}).params.binColor === '#ffffff')
   for (const color of ['#ffffff', '#098abc']) {
     const stl = geometryToStl(g, color)

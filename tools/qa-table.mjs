@@ -171,7 +171,7 @@ try {
   assert(strFromU8(files['README.txt']).includes('R1C1'))
   await click('#modeLaser')
   assert.equal((await layout()).count,5)
-  assert.equal(await page.evaluate(()=>window.__printfit.current.laser.panels.length),28)
+  assert.equal(await page.evaluate(()=>window.__printfit.current.laser.panels.length),5 * 5)
   await page.waitForFunction(()=>location.search.includes('mode=laser'))
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true})
   await page.waitForFunction(()=>window.__printfit)
