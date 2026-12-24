@@ -13,6 +13,7 @@
  *   --record appends a snapshot row to business/private/metrics-log.csv
  */
 import { features, featureKeys, entries } from '../src/pro-interest.js'
+import { readRetention } from './retention-metrics.mjs'
 import { execSync } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -52,6 +53,25 @@ const EV_KEYS = [
   ['pod: legacy modal opened', 'ev_pod_modal'],
   ['pod: legacy form submitted', 'ev_pod_interest'],
   ['pod: legacy laser interest', 'ev_pod_interest_laser'],
+]
+
+// New export counters are kept separate from the legacy event subtotal so
+// ev_total remains comparable to historical snapshots.
+const ADDITIONAL_EXPORT_KEYS = [
+  ['drawer: Bambu 3MF download', 'ev_drawer_open_bambu'],
+  ['drawer: Prusa 3MF download', 'ev_drawer_open_prusa'],
+  ['drawer: Orca 3MF download', 'ev_drawer_open_orca'],
+  ['drawer: split ZIP download', 'ev_drawer_split'],
+  ['laser: ZIP download', 'ev_laser_zip'],
+  ['skadis: bucket STL download', 'ev_skadisfit_download_bucket'],
+]
+const EXPORT_KEYS = [
+  'ev_drawer_vase',
+  'ev_drawer_zip',
+  'ev_drawer_single',
+  'ev_skadisfit_download_hook',
+  'ev_skadisfit_download_shelf',
+  ...ADDITIONAL_EXPORT_KEYS.map(([, key]) => key),
 ]
 
 // utm_source channel tags. Add new ad variants / keywords to REF_TAGS below as
@@ -106,7 +126,7 @@ for (const [, key] of PV_KEYS) {
   await sleep(150)
 }
 const ev = {}
-for (const [, key] of EV_KEYS) {
+for (const [, key] of [...EV_KEYS, ...ADDITIONAL_EXPORT_KEYS]) {
   ev[key] = await counter(key)
   await sleep(150)
 }
@@ -137,6 +157,12 @@ const interest = {
 }
 for (const [id, keys] of Object.entries(featureKeys)) interest.features[id] = await readInterest(keys)
 
+const retention = await readRetention(async key => {
+  const value = await counter(key)
+  await sleep(150)
+  return value
+})
+
 const orders = listOf(parseJson(cli('polar orders list --json')))
 const checkouts = listOf(parseJson(cli('polar checkouts list --json')))
 const keys = listOf(parseJson(cli('polar license_keys list --json')))
@@ -155,13 +181,22 @@ if (ghViews || ghClones) {
 }
 
 const sum = (obj) => Object.values(obj).reduce((n, v) => n + (typeof v === 'number' ? v : 0), 0)
+const missingExports = EXPORT_KEYS.filter(key => ev[key] == null)
+const knownExports = sum(Object.fromEntries(EXPORT_KEYS.map(key => [key, ev[key]])))
 const row = {
   checked_at: new Date().toISOString(),
   pv_total: sum(pv),
   pv: pv,
   events: ev,
   pro_interest: interest,
-  ev_total: sum(ev),
+  retention,
+  ev_total: sum(Object.fromEntries(EV_KEYS.map(([, key]) => [key, ev[key]]))),
+  export_actions: {
+    total: missingExports.length ? null : knownExports,
+    known_subtotal: knownExports,
+    missing_keys: missingExports,
+    events: Object.fromEntries(EXPORT_KEYS.map(key => [key, ev[key]])),
+  },
   polar: {
     checkouts_total: checkouts.length,
     checkouts_succeeded: succeededCheckouts,
@@ -186,6 +221,15 @@ if (args.has('--record')) {
   const emailLog = resolve(dir, 'pod-email-clicks.csv')
   if (!existsSync(emailLog)) appendFileSync(emailLog, 'checked_at,ev_pod_email_click\n')
   appendFileSync(emailLog, `${row.checked_at},${ev.ev_pod_email_click ?? ''}\n`)
+  const exportLog = resolve(dir, 'export-actions.csv')
+  if (!existsSync(exportLog)) appendFileSync(exportLog, ['checked_at', 'export_actions_total', 'known_subtotal', ...EXPORT_KEYS].join(',') + '\n')
+  appendFileSync(exportLog, [row.checked_at, row.export_actions.total, row.export_actions.known_subtotal, ...EXPORT_KEYS.map(key => ev[key])].join(',') + '\n')
+  const retentionLog = resolve(dir, 'retention-cohorts.csv')
+  const retentionFields = ['week_utc', 'first_export_browsers', 'return_within_7d', 'repeat_export_within_30d', 'return7_mature', 'repeat30_mature', 'return7_rate', 'repeat30_rate']
+  if (!existsSync(retentionLog)) appendFileSync(retentionLog, ['checked_at', ...retentionFields].join(',') + '\n')
+  for (const cohort of retention.cohorts) {
+    appendFileSync(retentionLog, [row.checked_at, ...retentionFields.map(key => cohort[key])].join(',') + '\n')
+  }
   const g = (k) => (typeof ev[k] === 'number' ? ev[k] : 0)
   appendFileSync(
     file,
@@ -224,6 +268,19 @@ if (args.has('--json')) {
   console.log(`  ${'TOTAL'.padEnd(24)} ${fmt(row.pv_total)}`)
   console.log('\nSite actions')
   for (const [label, key] of EV_KEYS) console.log(`  ${label.padEnd(30)} ${fmt(ev[key])}`)
+  console.log('\nExport actions (not unique users; cumulative counters)')
+  for (const [label, key] of ADDITIONAL_EXPORT_KEYS) console.log(`  ${label.padEnd(30)} ${fmt(ev[key])}`)
+  console.log(`  ${'TOTAL'.padEnd(30)} ${fmt(row.export_actions.total)}${missingExports.length ? ` (incomplete; known subtotal ${knownExports}; ${missingExports.length} unavailable)` : ''}`)
+  console.log('\nProject retention (first-export browser cohorts, not unique people)')
+  console.log('  Cohort UTC    First exports   Return ≤7d      Repeat export ≤30d')
+  const retentionCell = (count, mature, rate) => fmt(count) + ' (' +
+    (!mature ? 'pending' : rate == null ? 'rate unavailable' : (rate * 100).toFixed(1) + '%') + ')'
+  for (const cohort of retention.cohorts) {
+    console.log('  ' + cohort.week_utc + '    ' + fmt(cohort.first_export_browsers).padStart(5) + '          ' +
+      retentionCell(cohort.return_within_7d, cohort.return7_mature, cohort.return7_rate).padEnd(19) +
+      retentionCell(cohort.repeat_export_within_30d, cohort.repeat30_mature, cohort.repeat30_rate))
+  }
+  console.log('  Rates appear only after the entire cohort has had its full observation window.')
   console.log('\nDrawerFit Pro interest (free users, overlapping features)')
   for (const [id, label] of Object.entries(entries)) console.log('  ' + label.padEnd(30) + ' ' + fmt(interest.entries[id]))
   console.log('  Feature                    Tried   Gated download   Removed')
