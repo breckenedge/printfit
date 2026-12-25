@@ -31,16 +31,15 @@ Before this change, dialog views included checkout returns and license managemen
 ## What is measured now
 
 All site events go through `window.__pfTrack(name)` → `src/analytics.js` → aggregate counters
-at `abacus.jasoncameron.dev` (namespace `printfit-app`). No cookies, no identifiers, no
-referrer; skipped when `navigator.globalPrivacyControl === true`; failures are silent.
+at `abacus.jasoncameron.dev` (namespace `printfit-app`). Analytics requests use no cookies, stable identifiers or referrer; skipped when `navigator.globalPrivacyControl === true` or the browser reports webdriver; failures are silent. Anonymous project retention stores timestamps and flags locally, not in the counter service.
 
 | Category | Counter keys | Trigger |
 |---|---|---|
 | Page views | `pv_home`, `pv_skadisfit`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
-| DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_copylink` | preset click, ZIP download, single STL, copy link |
+| DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_vase`, `ev_drawer_open_bambu`, `ev_drawer_open_prusa`, `ev_drawer_open_orca`, `ev_drawer_split`, `ev_laser_zip`, `ev_drawer_copylink` | preset click, ZIP/STL/3MF/split/laser download, copy link |
 | Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Offer viewed, checkout button clicked, valid license applied |
 | Checkout return | `ev_pro_return` | Success URL loaded, including reloads and already active browsers |
-| SkådisFit actions | `ev_skadisfit_preset`, `ev_skadisfit_shelf_switch`, `ev_skadisfit_download_hook`, `ev_skadisfit_download_shelf`, `ev_skadisfit_copylink` | preset, type switch, hook/shelf STL downloads, copy link |
+| SkådisFit actions | `ev_skadisfit_preset`, `ev_skadisfit_shelf_switch`, `ev_skadisfit_download_hook`, `ev_skadisfit_download_shelf`, `ev_skadisfit_download_bucket`, `ev_skadisfit_copylink` | preset, type switch, hook/shelf/bucket STL downloads, copy link |
 | Money/funnel truth | checkouts created/succeeded, paid orders, revenue, tax, license keys granted, validations | Polar CLI (`polar checkouts/orders/license_keys list --json`) |
 | Repo discovery | views, clones (14 d) | GitHub traffic API via `gh` |
 
@@ -63,7 +62,7 @@ node tools/metrics.mjs --json     # machine-readable
 buy click → Polar checkout succeeded → paid order → license validated`
 
 Useful ratios (only meaningful once PV is in the dozens+):
-- **Output rate** = (drawer ZIP + single + skådis hook/shelf downloads) ÷ total PV
+- **Output actions per load** = all supported export actions ÷ total PV for comparable time windows. This is not the share of visitors exporting: a single browser can export repeatedly. If any required counter is unavailable, show an incomplete subtotal rather than interpreting it as zero.
 - **Pro interest** = `ev_pro_modal` ÷ PV; **Purchase intent** = `ev_pro_buy_click` ÷ `ev_pro_modal`
 - **Checkout completion** = checkouts succeeded ÷ checkouts created (Polar)
 - **Per-page value** = `pv_<page>` and whether that page drives tool opens/downloads
@@ -161,3 +160,41 @@ with credentials and referrers omitted. GPC, webdriver, blockers, network
 failures and counter rate limits can cause undercounts. Reads retry HTTP 429
 twice and show unavailable values as a dash or JSON null. Individual writes
 can fail independently, so totals need not reconcile exactly.
+
+
+## Export coverage and project retention
+
+The report's `export_actions` section includes all eleven supported export counters (standard
+DrawerFit ZIP and STL, vase 3MF, direct Bambu/Prusa/Orca 3MF, split ZIP, laser ZIP,
+and SkådisFit hook/shelf/bucket STL). It presents a full total only when all counters
+are available, otherwise a known subtotal and missing keys. These count export actions
+initiated by the app, not files, unique browsers, successful physical prints or attributed ad conversions.
+`ev_total` and the existing funnel CSV preserve their prior definitions and columns.
+`--record` now also writes `business/private/export-actions.csv`.
+
+Project retention starts when a measured browser first exports. Only milestone flags and
+timestamps are persisted locally, without creating or sending a stable identifier. The counter
+keys contain only the Monday UTC of first export (e.g. `ret_20261221_first`)
+and one of three milestones:
+
+- `first`: first measured export in this browser/origin.
+- `return7`: one return within 7 elapsed days of that export, after at least
+  30 minutes without a measured page load or tracked action. This is an approximation of a new visit.
+- `repeat30`: one export in a later measured session within 30 elapsed days of the first export.
+  Repeated exports within the first session do not count.
+
+Only aggregate cohort keys are transmitted. With Global Privacy Control, webdriver, or
+unavailable local storage, no retention counters are emitted. The existing page/action analytics
+continue with their existing privacy rules. After expiration, the next eligible activity compacts
+the local timestamps to a non-identifying completion marker. A new browser, cleared storage,
+different device or origin can enroll separately; simultaneous tabs can race and failed counter
+writes/blockers can cause missing or inconsistent counts. This measures browser-local milestones,
+not unique people or distinct saved projects. No historical cohort data is reconstructed.
+
+The human and JSON report include the latest 12 weekly cohorts, beginning with the week of
+December 21, 2026. Rates use first exports from the same cohort as denominator; 7-day and 30-day
+rates remain pending until the entire week has had the corresponding observation window.
+Unavailable or inconsistent counters and zero denominators yield no rate rather than zero.
+`--record` also writes a separate `business/private/retention-cohorts.csv` snapshot log.
+Use fully observed cohorts for decisions and keep actual paid orders (excluding QA/founder tests),
+accepted print quotes, and advertising data separate.

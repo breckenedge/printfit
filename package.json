@@ -9,7 +9,7 @@
     "test:cloud:browser": "node tools/test-cloud.mjs --browser",
     "build:cloud": "node cloud/build.mjs",
     "build": "node build.mjs",
-    "test": "node tools/test-generator.mjs && node tools/test-license.mjs && node tools/test-skadis.mjs && node tools/test-metrics.mjs",
+    "test": "node tools/test-generator.mjs && node tools/test-license.mjs && node tools/test-skadis.mjs && node tools/test-metrics.mjs && node tools/test-retention.mjs && node tools/test-retention-report.mjs",
     "keys": "node tools/generate-keys.mjs",
     "license": "node tools/issue-license.mjs",
     "serve": "node tools/serve.mjs"

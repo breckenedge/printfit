@@ -22,6 +22,7 @@ try {
   })
   await page.evaluateOnNewDocument(() => {
     const flags = new URLSearchParams(location.search)
+    if (flags.has('clock')) Date.now = () => Number(flags.get('clock'))
     Object.defineProperty(navigator, 'webdriver', { value: flags.has('automation') })
     Object.defineProperty(navigator, 'globalPrivacyControl', { value: flags.has('gpc') })
     if (flags.has('paid')) localStorage.setItem('printfit:license:v1', JSON.stringify({ key: 'test', payload: { plan: 'pro', v: 1 } }))
@@ -39,7 +40,7 @@ try {
   async function expect(...keys) {
     const hits = await page.evaluate(() => window.hits.splice(0))
     for (const {url, options} of hits) {
-      assert.match(url, /^https:\/\/abacus\.jasoncameron\.dev\/hit\/printfit-app\/[a-z_]+$/)
+      assert.match(url, /^https:\/\/abacus\.jasoncameron\.dev\/hit\/printfit-app\/(?:[a-z_]+|ret_\d{8}_(?:first|return7|repeat30))$/)
       assert.equal(options.credentials, 'omit')
       assert.equal(options.referrerPolicy, 'no-referrer')
     }
@@ -116,8 +117,40 @@ try {
     await click('clearPreview')
     await expect()
   }
+  // Actual free ZIP export through the shipped UI, with mocked counter requests
+  // and a fixed clock. Reloads inside the first session must not count as a return.
+  await page.evaluate(() => localStorage.clear())
+  const firstAt = Date.parse('2026-12-24T12:00:00Z')
+  async function retentionHits(...keys) {
+    const hits = await page.evaluate(() => window.hits.splice(0))
+    const actual = hits.map(h => h.url.split('/').pop()).filter(k => k.startsWith('ret_'))
+    assert.deepEqual(actual.sort(), keys.map(k => 'ret_20261221_' + k).sort())
+    for (const {url, options} of hits.filter(h => h.url.includes('/ret_'))) {
+      assert.match(url, /^https:\/\/abacus\.jasoncameron\.dev\/hit\/printfit-app\/ret_20261221_(?:first|return7|repeat30)$/)
+      assert.equal(options.credentials, 'omit')
+      assert.equal(options.referrerPolicy, 'no-referrer')
+    }
+    return hits.map(h => h.url.split('/').pop())
+  }
+  await open(base + '&clock=' + firstAt)
+  await retentionHits()
+  await click('btnDownloadAll')
+  assert.ok((await retentionHits('first')).includes('ev_drawer_zip'))
+  await open(base + '&clock=' + (firstAt + 10 * 60000))
+  await retentionHits()
+  await click('btnDownloadAll')
+  assert.ok((await retentionHits()).includes('ev_drawer_zip'))
+  await open(base + '&clock=' + (firstAt + 45 * 60000))
+  await retentionHits('return7')
+  await click('btnDownloadAll')
+  assert.ok((await retentionHits('repeat30')).includes('ev_drawer_zip'))
+  await page.evaluate(() => localStorage.clear())
+  await open(base + '&gpc&clock=' + firstAt)
+  await click('btnDownloadAll')
+  assert.deepEqual(await retentionHits(), [])
+  assert.equal(await page.evaluate(() => localStorage.getItem('printfit-retention-v1')), null)
   assert.deepEqual(errors, [])
-  console.log('DrawerFit Pro interest browser checks passed')
+  console.log('DrawerFit Pro interest and project retention browser checks passed')
 } finally {
   await browser.close()
 }
