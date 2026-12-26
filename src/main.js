@@ -1,6 +1,3 @@
-/*
- * PrintFit / DrawerFit — front-end controller
- */
 import { parseInches } from './inches.js'
 import {
   DEFAULTS,
@@ -698,9 +695,6 @@ function applyUnits() {
   // Row-height editor inputs (values + suffixes).
   renderRowHeightsEditor(p)
 
-  // Header note + bed presets re-render in the chosen unit.
-  const note = $('#unitsNote')
-  if (note) note.textContent = `all units in ${suffix}`
   renderBedPresets()
 
   // Switch button active states.
@@ -849,7 +843,7 @@ function readmeText(L) {
   for (const c of L.cells) quantities.set(c.key, (quantities.get(c.key) || 0) + 1)
   const distinctH = [...quantities.keys()].sort((a, b) => L.variants ? 0 : b - a)
   const lines = [
-    'PrintFit — DrawerFit',
+    'PrintFit',
     '====================',
     `Generated ${new Date().toISOString().slice(0, 10)} · ${CONFIG.siteUrl}`,
     '',
@@ -935,7 +929,7 @@ function openInSlicer(slicer) {
         return
       }
       const { drawerW, drawerD } = current.L.params
-      downloadBlob(new Blob([zip], { type: 'model/3mf' }), `printfit-drawerfit-parts-${f1(drawerW)}x${f1(drawerD)}mm.${meta.ext}`)
+      downloadBlob(new Blob([zip], { type: 'model/3mf' }), `printfit-parts-${f1(drawerW)}x${f1(drawerD)}mm.${meta.ext}`)
       track('ev_drawer_open_' + slicer)
       showToast(`${meta.label} 3MF ready — all ${current.parts.files.length} parts included.`)
       closeSlicerMenu()
@@ -1003,7 +997,7 @@ function downloadVase() {
   const { L } = current
   if (!L.params.lightweight || !L.params.bedFit.ok) return
   const files = {}
-  const stem = `drawerfit-${L.params.scoop ? 'lightweight-scoop' : 'vase'}-${L.params.nozzle}mm`
+  const stem = `printfit-${L.params.scoop ? 'lightweight-scoop' : 'vase'}-${L.params.nozzle}mm`
   for (const key of current.buffers.keys()) {
     const cells = L.cells.filter(c => c.key === key)
     const {binW,binD,height} = cells[0]
@@ -1027,7 +1021,7 @@ function downloadPartsZip() {
   try {
     const files = {}
     const guide = [
-      'DrawerFit print guide', '',
+      'PrintFit print guide', '',
       'Print at 100% scale. Identical bins share files. The x number is the total copies to print.',
       'Rows run front to back and columns run left to right.', ''
     ]
@@ -1049,7 +1043,7 @@ function downloadPartsZip() {
       'Press one tall pin into each rim socket from above, narrow end first. Support the floor when lifting.')
     files['README.txt'] = strToU8(guide.join('\n'))
     const zip = zipSync(files, {level:3})
-    downloadBlob(new Blob([zip], {type:'application/zip'}), `printfit-drawerfit-parts-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm.zip`)
+    downloadBlob(new Blob([zip], {type:'application/zip'}), `printfit-parts-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm.zip`)
     track('ev_drawer_split')
     showToast(`ZIP downloaded with ${parts.files.length} STL files and a print guide.`)
   } catch (e) {
@@ -1091,7 +1085,7 @@ function downloadAll() {
   }
   files['README.txt'] = strToU8(readmeText(L))
   const zipped = zipSync(files, { level: 3 })
-  const zipName = `printfit-drawerfit-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
+  const zipName = `printfit-${f1(L.params.drawerW)}x${f1(L.params.drawerD)}mm-${L.params.cols}x${L.params.rows}.zip`
   downloadBlob(new Blob([zipped], { type: 'application/zip' }), zipName)
   track('ev_drawer_zip')
   showToast(`ZIP downloaded — ${heights.length} distinct STL${heights.length === 1 ? '' : 's'} + print guide.`)
@@ -1129,7 +1123,7 @@ function downloadLaserCut() {
   })
   const dividersOnly = p.laserStyle === 'dividers'
   files['README.txt'] = strToU8([
-    `DrawerFit laser plan | units: ${unitSuffix()}`,
+    `PrintFit laser plan | units: ${unitSuffix()}`,
     `Drawer: ${fmtU(p.drawerW)} x ${fmtU(p.drawerD)} x ${fmtU(p.drawerH)} ${unitSuffix()}. Laser sheet: ${fmtU(p.laserSheetX)} x ${fmtU(p.laserSheetY)} ${unitSuffix()}.`,
     `Assemble ${L.count} ${dividersOnly ? 'open-bottom frames' : 'trays'}, ${p.cols} across by ${p.rows} deep. Row 1 is at the front.`,
     ...(L.variants ? placements(L) : [`Each ${fmtU(L.binW)} x ${fmtU(L.binD)} ${unitSuffix()}. Heights front to back: ${L.rowHeights.map(fmtU).join(', ')} ${unitSuffix()}. Gap ${fmtU(p.gap)} ${unitSuffix()}, margin ${fmtU(p.margin)} ${unitSuffix()}.`]),
@@ -1593,7 +1587,7 @@ function setMode(mode, initialView = null) {
   if (document.body.dataset.mode === mode) return
   const laser = mode === 'laser'
   $('#viewTop').textContent = laser ? 'Drawer' : 'Top'
-  const subject = `PrintFit request - DrawerFit ${laser ? 'laser cutting' : '3D printing'}`
+  const subject = `PrintFit request - ${laser ? 'laser cutting' : '3D printing'}`
   $('#btnPOD').href = 'mailto:support@printfit.app?subject=' + encodeURIComponent(subject)
   ui.mode = mode
   ui.view = initialView === 'top' ? 'top'

@@ -36,7 +36,7 @@ export function meshTo3mf(items, project = null, color = DEFAULTS.binColor) {
   }
   const model = `<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"${project ? ' xmlns:BambuStudio="http://schemas.bambulab.com/package/2021"' : ''}>
-${project ? '<metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">DrawerFit</metadata>' : ''}
+${project ? '<metadata name="Application">BambuStudio-02.09.02.65</metadata><metadata name="BambuStudio:3mfVersion">1</metadata><metadata name="Designer">PrintFit</metadata>' : ''}
 <resources>
 <basematerials id="1">${colors.map(c => `<base name="PETG" displaycolor="${c}FF"/>`).join('')}</basematerials>
 ${objsXml}</resources>
@@ -166,7 +166,7 @@ export function vaseProject(layout, height) {
     different_settings_to_system: [Object.keys(processSettings).join(';'), '', ''],
   }
   const count = layout.cells.filter(c => c.height === height).length
-  const name = `DrawerFit ${p.scoop ? 'lightweight scoop' : 'vase'} - ${height} mm - print ${count} individually`
+  const name = `PrintFit ${p.scoop ? 'lightweight scoop' : 'vase'} - ${height} mm - print ${count} individually`
   const config = `<?xml version="1.0" encoding="UTF-8"?>
 <config>
 <object id="2"><metadata key="name" value="${name}"/><metadata key="extruder" value="1"/></object>

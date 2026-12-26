@@ -260,7 +260,7 @@ async function library(trash = false, offset = 0) {
     const dimensions = Number.isFinite(item.width) && Number.isFinite(item.depth)
       ? ' · ' + item.width + ' × ' + item.depth + ' mm' : ''
     card.append(preview(item), element('strong', name), element('small',
-      'DrawerFit' + dimensions + ' · ' + new Date(item.updated).toLocaleString()))
+      'PrintFit' + dimensions + ' · ' + new Date(item.updated).toLocaleString()))
     async function update(path, extra = {}) {
       const result = await api(path, { ...ref, ...extra })
       if (active?.id === id) {

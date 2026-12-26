@@ -1,4 +1,4 @@
-/* DrawerFit laser parts. All coordinates in mm, SVG origin at top left.
+/* All coordinates in mm, SVG origin at top left.
  * One closed exterior per part, nominal finished size. No baked-in kerf:
  * offset outwards by half the measured cut width in CAM, exactly once.
  */
@@ -195,7 +195,7 @@ function sheetSvg(sheet) {
     .map(loop => `M${loop.map(xy => xy.join(' ')).join(' L')} Z`).join(' ')
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}" fill="none" stroke="#d00" stroke-width="0.1">`,
-    `<title>DrawerFit | ${stock} mm stock | nominal, compensate kerf in CAM</title>`,
+    `<title>PrintFit | ${stock} mm stock | nominal, compensate kerf in CAM</title>`,
     ...panels.map(p => `<path id="${p.name}" d="${pathData(p)}"/>`),
     '</svg>',
   ].join('\n')

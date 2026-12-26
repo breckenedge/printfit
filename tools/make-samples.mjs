@@ -65,7 +65,7 @@ for (const {id,x,y,boxes,h,labels,sample} of examples) {
     <text x="${w/2}" y="${d+19}" font-size="10" letter-spacing="2" fill="#b6c8df">DRAWER FRONT</text>
   </svg>\n`)
   const cell = L.cells[sample]
-  if (!L.params.customHeights) writeFileSync('samples/'+id+'.stl',new Uint8Array(geometryToStl(geoms.get(cell.key))))
+  if (!L.params.customHeights) writeFileSync('samples/'+id+'.stl',new Uint8Array(geometryToStl(geoms.get(cell.key), L.params.binColor)))
   const q = new URLSearchParams({mode:'print',printer:'p2s',view:'top',w,d,h,g:2,cr:10,c:x.length,r:y.length,table:JSON.stringify(table)})
   q.set('names',JSON.stringify(Object.fromEntries(L.cells.map(({col,row},i)=>[col+','+row,labels[i]]))))
   console.log(id, w,d,h,Math.round(L.cells.reduce((s,c)=>s+grams(c),0)),Math.round(grams(cell)),q.toString())

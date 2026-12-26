@@ -1,5 +1,4 @@
 /*
- * DrawerFit 3D preview — three.js scene with orbit controls.
  * Bins arrive as binary STL buffers per shape. The scene root is
  * rotated so the rest of the app can stay in JSCAD coordinates (Z up).
  */

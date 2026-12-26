@@ -45,8 +45,8 @@ function template({ tag, h1, sub, img, size = 51 }) {
 
 const ads = [
   {
-    out: 'media/ads/ad-drawerfit-1200x628.png',
-    data: { tag: 'DrawerFit', h1: 'Drawer organizers that <span class="hl">fit to the millimetre.</span>', sub: 'Measure your drawer, pick a grid, download <b>print-ready STLs</b> — sized to your space, free in your browser.', img: 'og-preview.png' },
+    out: 'media/ads/ad-printfit-1200x628.png',
+    data: { tag: '3D printing', h1: 'Drawer organizers that <span class="hl">fit to the millimetre.</span>', sub: 'Measure your drawer, pick a grid, download <b>print-ready STLs</b> — sized to your space, free in your browser.', img: 'og-preview.png' },
   },
 ]
 for (const ad of ads) {

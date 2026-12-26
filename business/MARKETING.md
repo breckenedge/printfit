@@ -1,4 +1,4 @@
-# Marketing kit — PrintFit / DrawerFit
+# Marketing kit — PrintFit
 
 **Positioning:** *Drawer organizers that fit to the millimetre — free in your browser.*
 A maker tool, not an ad. Lead with the free utility; mention Pro only when relevant.
@@ -75,7 +75,7 @@ community standing. Do them in this order after connecting checkout/domain:
 
 ### Show HN
 
-**Title:** Show HN: DrawerFit – free STL generator for drawer organizers that fit exactly
+**Title:** Show HN: PrintFit – free STL generator for drawer organizers that fit exactly
 
 **Body:**
 > I got tired of downloading drawer organizer STLs that were almost the right size, then
@@ -109,14 +109,14 @@ community standing. Do them in this order after connecting checkout/domain:
 > - Presets for desk / kitchen / bathroom / garage; shareable URL for exact setups
 >
 > Free here: https://printfit.app/ (if links aren't allowed, it's
-> "DrawerFit" — happy to DM it). Print one bin first to check your printer's fit — defaults
+> "PrintFit" — happy to DM it). Print one bin first to check your printer's fit — defaults
 > are 1.5 mm between bins and 2 mm top clearance.
 >
 > Feedback welcome: what tolerance do you use for snug bins?
 
 ### X / Bluesky / Mastodon (single post)
 
-> I built DrawerFit: measure your drawer → pick a grid → download print-ready STLs sized to
+> I built PrintFit: measure your drawer → pick a grid → download print-ready STLs sized to
 > fit to the millimetre.
 >
 > 3D preview, dividers, finger scoops, stepped rows, watertight STLs, ZIP export. All in your
@@ -126,7 +126,7 @@ community standing. Do them in this order after connecting checkout/domain:
 
 ### Short reply hook (for "how do I organize this drawer?" threads)
 
-> If you have a 3D printer: DrawerFit (free, in-browser) sizes a full set of bins to your
+> If you have a 3D printer: PrintFit (free, in-browser) sizes a full set of bins to your
 > drawer's exact inside measurements and exports STLs. Measure inside W×D×H, pick a grid,
 > print one to test-fit. [link]
 
@@ -146,7 +146,7 @@ usage; is it free / commercial use; Gridfinity compatibility; privacy.
 
 **Content backlog (one page per 1–2 weeks; each links to the tool):**
 1. "How to measure a drawer for 3D-printed organizers (with taper checklist)"
-2. "DrawerFit tolerances: choosing the right gap for your printer"
+2. "PrintFit tolerances: choosing the right gap for your printer"
 3. "Best 3D printer settings for drawer organizers (PLA vs PETG)"
 4. "10 drawers you can organize with one roll of filament" (gallery of generated sets)
 6. Compare/alternatives pages only if honest and useful ("Gridfinity vs fitted bins").

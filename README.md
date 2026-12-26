@@ -1,4 +1,4 @@
-# PrintFit · DrawerFit
+# PrintFit
 
 **Custom-fit, 3D-printable drawer organizers, generated in your browser.**
 
@@ -6,9 +6,9 @@
 [![Tests](https://img.shields.io/badge/tests-33%20unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
 [![License](https://img.shields.io/badge/license-MIT-101827)](LICENSE)
 
-![DrawerFit screenshot](media/screenshot.png)
+![PrintFit screenshot](media/screenshot.png)
 
-DrawerFit turns a drawer's inside measurements into a set of print-ready STL bins.
+PrintFit turns a drawer's inside measurements into a set of print-ready STL bins.
 Type in the width, depth, and height, choose a grid, and the generator sizes every bin to
 fill the drawer — with walls, floors, dividers, rounded corners, finger scoops, and stepped
 row heights. The free generator needs no signup or CAD software. Models are built locally.

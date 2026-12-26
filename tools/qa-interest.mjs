@@ -150,7 +150,7 @@ try {
   assert.deepEqual(await retentionHits(), [])
   assert.equal(await page.evaluate(() => localStorage.getItem('printfit-retention-v1')), null)
   assert.deepEqual(errors, [])
-  console.log('DrawerFit Pro interest and project retention browser checks passed')
+  console.log('PrintFit Pro interest and project retention browser checks passed')
 } finally {
   await browser.close()
 }
