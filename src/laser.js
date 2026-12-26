@@ -90,7 +90,7 @@ function cellParts(w, d, height, p, t) {
       w: mm(width),
       h: mm(partH),
       points: outline,
-      holes: holes.map(loop => loop.map(([x, y]) => [mm(x), mm(y)])),
+      holes: holes.map(loop => loop.slice().reverse().map(([x, y]) => [mm(x), mm(y)])),
     })
   }
   const strut = Math.max(4, t * 1.5)

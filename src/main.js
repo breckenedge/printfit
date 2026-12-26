@@ -1140,8 +1140,10 @@ function downloadLaserCut() {
          'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
-    ...(p.diamondHoles ? ['Walls include diamond cutouts to reduce weight and material; inner holes are listed before outer perimeters.'] : []),
-    'No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.',
+    ...(p.diamondHoles
+      ? ['Walls include diamond cutouts to reduce weight and material; inner holes are listed before outer perimeters.',
+         'No kerf offset is baked in. In CAM offset outer perimeters OUTSIDE and inner diamond cutouts INSIDE by half the measured kerf once.']
+      : ['No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.']),
     'Test a mating pair on scrap before cutting all sheets. Sheet edge and part gaps: 2 mm.',
     'Laser profiles, not router toolpaths: routers need inside-corner relief and bit clearance.',
     '',

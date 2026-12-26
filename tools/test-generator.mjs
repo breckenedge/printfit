@@ -466,6 +466,15 @@ console.log('\nDiamond holes (3D print & laser)')
   check('laser diamond holes stay inside their placed panel bounds',
     wallPanels.every(p => p.holes.every(loop => loop.every(([x, y]) =>
       x > p.x + 1 && x < p.x + p.w - 1 && y > p.y + 1 && y < p.y + p.h - 1))))
+  const signedArea = pts => pts.reduce((a, [x1, y1], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length]
+    return a + (x1 * y2 - x2 * y1)
+  }, 0) / 2
+  check('laser diamond holes have opposite winding to outer wall perimeters',
+    wallPanels.every(p => {
+      const outerSign = Math.sign(signedArea(p.points))
+      return outerSign !== 0 && p.holes.every(loop => Math.sign(signedArea(loop)) === -outerSign)
+    }))
   check('laser SVG emits inner diamond subpaths before the outer perimeter',
     laserPlan.sheets.every(s => s.panels.every(p => {
       const mCount = (s.svg.match(new RegExp(`id="${p.name}" d="([^"]+)"`))?.[1].match(/\bM/g) || []).length
