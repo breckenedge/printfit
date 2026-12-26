@@ -1913,7 +1913,6 @@ dialog.modal[open] {
   #proModal .modal-title { font-size: 21px; text-wrap: balance; }
   .pro-compare { margin: 10px 0; }
   .pro-compare figcaption { padding: 6px 8px; }
-  #licenseInput { font-size: 16px; }
 }
 .feat-check {
   flex: none;
@@ -2250,13 +2249,20 @@ dialog.modal[open] {
   .input-wrap input {
     padding-left: 8px;
     padding-right: 28px;
-    font-size: 14px;
   }
   .stat {
     padding: 11px 10px 12px;
   }
   .brand-name {
     font-size: 17px;
+  }
+}
+
+@media (max-width: 720px), (any-pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }
 
