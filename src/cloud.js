@@ -60,7 +60,7 @@ export async function startCloud() {
 
 function label(message) {
   status.textContent = active ? active.name + ' · ' + message : message
-  save.textContent = active ? 'Save a copy' : 'Save design'
+  save.textContent = active ? 'Save a copy' : scope ? 'Save design' : 'Save design · Pro'
   draft.hidden = !active
 }
 function attach(ref, snapshot) {

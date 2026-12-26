@@ -11,8 +11,8 @@
 DrawerFit turns a drawer's inside measurements into a set of print-ready STL bins.
 Type in the width, depth, and height, choose a grid, and the generator sizes every bin to
 fill the drawer — with walls, floors, dividers, rounded corners, finger scoops, and stepped
-row heights. No CAD, no account, no uploads: the geometry is built in the browser and the
-STL files never touch a server.
+row heights. The free generator needs no signup or CAD software. Models are built locally.
+Pro buyers can optionally save named designs across devices.
 
 **Live:** https://printfit.app/
 
@@ -32,10 +32,10 @@ STL files never touch a server.
   bin to test-fit first.
 - **Shareable setups** — every tweak is mirrored into the URL, so a link reopens the exact
   drawer. Settings also persist in `localStorage`.
-- **Private by design** — static site, no backend, no accounts, no cookies or ad trackers, no
-  fonts or JS from third-party CDNs. Anonymous aggregate counters (one cookieless ping per page
-  view / key action, `src/analytics.js`; skipped under Global Privacy Control) are the only
-  third-party request.
+- **Optional [Pro cloud saves](cloud/README.md)** — verify your Polar purchase email via
+  Resend to access named designs stored in Cloudflare D1. A secure session cookie lasts up
+  to 30 days. Deleted projects are recoverable for 30 days. Aggregate analytics skip
+  browsers with Global Privacy Control enabled.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped
   rows showcase.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use

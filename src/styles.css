@@ -333,7 +333,7 @@ body[data-mode="laser"] {
   justify-content: center;
   margin: 12px 0;
 }
-.cloud-bar span, .cloud-dialog small { font-size: 13px; color: #475569; }
+.cloud-bar span, .cloud-dialog small { font-size: 13px; color: var(--ink-2); }
 .cloud-dialog {
   margin: auto;
   width: min(520px, 94vw);
@@ -341,11 +341,12 @@ body[data-mode="laser"] {
   max-height: 85dvh;
   border: 0;
   border-radius: 18px;
-  color: #101827;
+  background: var(--card);
+  color: var(--ink);
 }
 .cloud-dialog::backdrop { background: rgb(16 24 39 / 55%); }
 .cloud-dialog > button { float: right; }
-.cloud-dialog article { border-top: 1px solid #dde3eb; padding: 14px 0; }
+.cloud-dialog article { border-top: 1px solid var(--line); padding: 14px 0; }
 .cloud-preview {
   float: left;
   display: grid;

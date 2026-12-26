@@ -1,0 +1,13 @@
+name = "printfit-api"
+pages_build_output_dir = "../pages"
+compatibility_date = "2026-06-01"
+
+# Keep production data out of local and preview deployments.
+[env.production.vars]
+SITE = "https://printfit.app"
+FROM = "PrintFit <restore@notify.printfit.app>"
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "printfit-designs"
+database_id = "8915ed45-1593-4be4-9395-91535dc69263"

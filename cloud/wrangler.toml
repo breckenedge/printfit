@@ -7,7 +7,7 @@ preview_urls = false
 [[d1_databases]]
 binding = "DB"
 database_name = "printfit-designs"
-database_id = "REPLACE_WITH_FREE_D1_ID"
+database_id = "8915ed45-1593-4be4-9395-91535dc69263"
 
 [triggers]
 crons = ["17 3 * * *"]

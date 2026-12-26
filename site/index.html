@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DrawerFit — Custom 3D-Printable Drawer Organizer Generator | PrintFit</title>
-  <meta name="description" content="Turn your drawer's inside measurements into 3D-printable drawer organizer bins that fit to the millimetre. Free, browser-based STL generator — no CAD, no signup, no uploads.">
+  <meta name="description" content="Turn drawer measurements into custom 3D-printable bins. Generate STLs free in your browser without signing up. Save designs across devices with PrintFit Pro.">
   <link rel="canonical" href="https://printfit.app/">
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-YJY7BMZJ.js" as="script">
+  <link rel="preload" href="assets/app-HAXQNUPL.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -499,7 +499,7 @@
       <div class="trust-item">
         <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3ZM9.5 12l1.8 1.8 3.4-3.6"/></svg></div>
         <h3>Private by design</h3>
-        <p>Models are generated on your device. Measurements stay in your browser unless you share a link or choose to save a design to the cloud. Optional Pro cloud storage uses a session cookie and stores project names and settings. Anonymous page, button and project-retention counters respect Global Privacy Control.</p>
+        <p>Models are generated on your device. The page URL includes design settings, so share it only with people you trust. Pro cloud saves are optional and use a session cookie. <a href="#design-privacy">How we handle your data</a></p>
       </div>
       <div class="trust-item">
         <div class="trust-icon"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 3h12v6H6zM6 15h12v6H6zM9 9v6M15 9v6M3 6h3M18 6h3M3 18h3M18 18h3"/></svg></div>
@@ -592,8 +592,17 @@
             <p>DrawerFit creates bins sized directly to your drawer, not to the Gridfinity 42&nbsp;mm grid — so it isn't a Gridfinity generator.</p>
           </details>
           <details>
-            <summary>Do you store my measurements?</summary>
-            <p>Not when you use the generator locally. Geometry, preview and STL export run in your browser. Optional Pro cloud storage saves designs you choose to save. Your settings, Pro license and project-retention milestone flags and timestamps can also be stored locally in this browser. For traffic statistics we increment aggregate counters (page views, clicks and whether exporting browsers return or export again) through a cookieless counter service. Retention uses an aggregate week-of-first-export label, not a browser identifier; precise timestamps stay local. Analytics requests are skipped when your browser sends Global Privacy Control.</p>
+            <summary>How do I save a design and open it on another device?</summary>
+            <p>With PrintFit Pro ($9 once), choose <strong>My designs</strong> and enter your Polar purchase email. Open the link in the same browser within 15 minutes. A license key alone unlocks local Pro tools. Your email link also unlocks your cloud library.</p>
+            <p>Choose <strong>Save design</strong>, give it a name and select <strong>Save to cloud</strong>. Edits save automatically while the project is open. Wait for <strong>Saved to cloud</strong> before leaving. Choose <strong>Local draft</strong> to stop syncing.</p>
+            <p>On another device, repeat the email step and open your project from <strong>My designs</strong>. Shared links open as independent drafts. You can recover deleted projects from <strong>Recently deleted</strong> for 30 days.</p>
+          </details>
+          <details>
+            <summary>What happens to my measurements and other data?</summary>
+            <p id="design-privacy">Previews and exports run on your device. Your browser can remember your latest settings and license. Design URLs include settings such as measurements and bin labels. Anyone with the link can see them, and loading the URL sends those settings to the site host.</p>
+            <p>For optional Pro cloud saves, Polar verifies your purchase and Resend emails your sign-in link. A secure cookie keeps you signed in for up to 30 days. Cloudflare stores the names and settings of projects you save, including measurements and bin labels, under your Polar customer ID. Model files stay on your device. We use hashed email and IP information to limit sign-in requests.</p>
+            <p>Deleted projects are eligible for permanent removal after 30 days. On a shared device, sign out under <strong>My designs</strong> and clear local site data and browsing history to remove local copies. For help with your data, contact <a href="mailto:support@printfit.app">support@printfit.app</a>.</p>
+            <p>Cookieless counters track page views, clicks and whether browsers return or export again. Your browser stores milestones and timestamps locally. Only aggregate counts grouped by week of first export are used for retention reporting. Global Privacy Control turns off these analytics.</p>
           </details>
         </div>
       </div>
@@ -661,6 +670,7 @@
             </figure>
           </div>
           <ul class="pro-features">
+            <li><strong>Save designs across devices.</strong> Name a project, let edits autosave and reopen it with your Polar purchase email.</li>
             <li><strong>Split oversized bins</strong> to fit your printer bed. Join the pieces with press-fit pins.</li>
             <li><strong>Lightweight 3MF</strong> projects print single-wall bins to save filament.</li>
             <li><strong>Customize bins</strong> with individual heights, finger scoops for easy access and your choice of color.</li>
@@ -687,7 +697,7 @@
       <div id="proActive" hidden>
         <span class="modal-badge is-active">Pro active</span>
         <h2 class="modal-title" id="proTitleActive">This browser is unlocked.</h2>
-        <p class="modal-lede">Thanks for supporting PrintFit. You can now download designs with split bins, stepped rows and finger scoops.</p>
+        <p class="modal-lede">Save projects across devices with your Polar purchase email, or download designs with split bins, stepped rows and finger scoops.</p>
         <div class="pro-active-card">
           <span class="feat-check" aria-hidden="true">✓</span>
           <div>
@@ -705,6 +715,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-YJY7BMZJ.js"></script>
+  <script type="module" src="assets/app-HAXQNUPL.js"></script>
 </body>
 </html>

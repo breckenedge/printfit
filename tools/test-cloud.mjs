@@ -23,6 +23,7 @@ const env = {
   }
 }
 let link
+const revoked = new Set()
 const original = globalThis.fetch
 globalThis.fetch = async (url, opts) => {
   const u = new URL(url)
@@ -33,7 +34,7 @@ globalThis.fetch = async (url, opts) => {
   if (u.hostname !== 'api.polar.sh') return original(url, opts)
   const id = u.searchParams.get('email')?.split('@')[0] || u.pathname.split('/')[3]
   const buyer = { id, email: id + '@test.dev', organization_id: CONFIG.polarOrgId,
-    granted_benefits: id === 'free' ? [] : [{ benefit_id: CONFIG.polarBenefitId }] }
+    granted_benefits: id === 'free' || revoked.has(id) ? [] : [{ benefit_id: CONFIG.polarBenefitId }] }
   return Response.json(u.search ? { items: [buyer] } : buyer)
 }
 const tasks = []
@@ -60,9 +61,20 @@ async function login(user) {
   const { cookie } = await call('verify', { token, challenge })
   await call('verify', { token, challenge }, '', 401)
   const { scope } = await call('session', {}, cookie)
-  return (path, data, status) => call(path, { scope, ...data }, cookie, status)
+  return Object.assign((path, data, status) => call(path, { scope, ...data }, cookie, status), { scope })
 }
 await login('free')
+const challenge = crypto.randomUUID()
+await call('request', { challenge, email: 'expired@test.dev' })
+db.exec("UPDATE access SET expires=1 WHERE kind='link'")
+await call('verify', { challenge, token: link.split('=')[1] }, '', 401)
+const expired = await login('expired')
+db.exec("UPDATE access SET expires=1 WHERE kind='session'")
+await expired('list', { offset: 0 }, 401)
+const former = await login('former')
+revoked.add('former')
+await former('session', {}, 401)
+await former('list', { offset: 0 }, 401)
 const a = await login('one'), b = await login('two')
 const design = { name: 'sample', tool: 'drawer', data: { v: 1, state: { drawerW: 450 } } }
 await a('create', { ...design, tool: 'other' }, 400)
@@ -73,17 +85,25 @@ await a('open', { id, revision: 1 }, 409)
 await a('save', { id, revision: 1, ...design }, 409)
 db.prepare("UPDATE designs SET tool='drawer' WHERE id=?").run(id)
 await b('open', { id, revision: 1 }, 409)
+await b('list', { scope: a.scope, offset: 0 }, 401)
+await b('save', { id, revision: 1, ...design }, 409)
+await b('rename', { id, revision: 1, name: 'other' }, 409)
+await b('delete', { id, revision: 1 }, 409)
 assert.deepEqual((await b('list', { offset: 0 })).items, [])
 await a('save', { id, revision: 1, ...design })
 await a('save', { id, revision: 1, ...design }, 409)
 await a('rename', { id, revision: 2, name: 'new' })
 await a('delete', { id, revision: 3 })
+assert.deepEqual((await b('list', { offset: 0, trash: true })).items, [])
+await b('restore', { id, revision: 4 }, 409)
 await a('open', { id, revision: 4 }, 409)
 assert.equal((await a('list', { offset: 0, trash: true })).items[0].name, 'new')
 await a('restore', { id, revision: 4 })
 assert.deepEqual((await a('open', { id, revision: 5 })).data, design.data)
 await a('delete', { id, revision: 5 })
 db.exec('UPDATE designs SET deleted=1')
+await a('restore', { id, revision: 6 }, 409)
+assert.deepEqual((await a('list', { offset: 0, trash: true })).items, [])
 await worker.scheduled({}, env)
 assert.equal(db.prepare('SELECT COUNT(*) n FROM designs').get().n, 0)
 await a('logout', {})
@@ -126,17 +146,17 @@ const script = (await build({ entryPoints: ['src/main.js'], bundle: true, format
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   args: ['--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage()
+  let page = await browser.newPage()
   await page.emulateTimezone('Europe/Berlin')
   page.setDefaultTimeout(12000)
   page.on('pageerror', console.error)
   const click = async selector => { await page.waitForSelector(selector, { visible: true }); await page.click(selector) }
   const browse = '.cloud-bar button:nth-child(2)'
   const submit = '.cloud-dialog form button'
-  async function restore() {
+  async function restore(user = 'browser') {
     await page.goto(env.SITE + '/?w=402')
     await click(browse)
-    await page.type('.cloud-dialog input','browser@test.dev')
+    await page.type('.cloud-dialog input', user + '@test.dev')
     const sent = page.waitForResponse(r => r.url().endsWith('/request'))
     await click(submit)
     await sent
@@ -165,7 +185,30 @@ try {
   await click('.cloud-dialog article button')
   await saved()
   assert.equal(await page.evaluate(() => window.__printfit.state.drawerW), 471)
-  console.log('Browser recovery, autosave and library passed')
+  const first = page
+  const fresh = await browser.createBrowserContext()
+  page = await fresh.newPage()
+  await restore('second')
+  assert.equal(await page.$('.cloud-dialog article'), null)
+  const signOut = async () => {
+    await Promise.all([page.waitForNavigation(), click('.cloud-dialog > div > button:last-child')])
+    await page.waitForFunction(() => window.__printfit?.pro === false)
+  }
+  await signOut()
+  await restore()
+  await click('.cloud-dialog article button:last-child')
+  await page.waitForFunction(() => !document.querySelector('.cloud-dialog article'))
+  await click('.cloud-dialog > div > button')
+  await click('.cloud-dialog article button')
+  await page.waitForFunction(() => !document.querySelector('.cloud-dialog article'))
+  await click('.cloud-dialog > div > button')
+  await click('.cloud-dialog article button')
+  await saved()
+  assert.equal(await page.evaluate(() => window.__printfit.state.drawerW), 471)
+  await click(browse)
+  await signOut()
+  assert.equal(await first.evaluate(() => window.__printfit.pro), true)
+  console.log('Browser isolation, sign-out, recovery, trash, autosave and library passed')
 } finally {
   await browser.close()
   server.close()
