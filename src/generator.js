@@ -5,6 +5,7 @@
 import jscad from '@jscad/modeling'
 
 import earcut from 'three/src/extras/lib/earcut.js'
+import { diamondHolesForRect } from './diamond.js'
 
 const { measurements } = jscad
 
@@ -70,6 +71,7 @@ export const VASE_PROFILES = [
 export const DEFAULTS = {
   split: null, // Automatic for oversized Pro custom layouts unless explicitly disabled.
   lightweight: false,
+  diamondHoles: false,
   nozzle: 0.4,
   drawerW: 508,
   drawerD: 431.8,
@@ -169,6 +171,7 @@ export function normalizeParams(raw = {}) {
   const profile = VASE_PROFILES.find(v => v.nozzle === raw.nozzle) || VASE_PROFILES[0]
   p.nozzle = profile.nozzle
   p.lightweight = printing && raw.lightweight === true
+  p.diamondHoles = !p.lightweight && (raw.diamondHoles === true || raw.diamondHoles === 'true' || raw.diamondHoles === 1)
   p.split = printing && !p.lightweight && raw.split === true
   if (p.lightweight) {
     p.wall = profile.width
@@ -382,43 +385,50 @@ function maxCornerRadius(w, d, wall, nx, ny, scoop) {
 // fixed so the sloped floor transition has matching vertices along both rims.
 function outline(x0, y0, x1, y1, radii, z, inset = 0) {
   const points = []
+  const edges = []
   for (let i = 0; i < 4; i++) {
     const r = radii[i]
     const cx = i < 2 ? x1 - r : x0 + r
     const cy = i === 1 || i === 2 ? y1 - r : y0 + r
     if (r === 0) {
       points.push([cx, cy, z])
-      continue
+    } else {
+      const segments = Math.max(4, Math.ceil(r / 1.25))
+      for (let k = 0; k <= segments; k++) {
+        const a = (i - 1 + k / segments) * Math.PI / 2
+        points.push([cx + (r - inset) * Math.cos(a), cy + (r - inset) * Math.sin(a), z])
+      }
     }
-    const segments = Math.max(4, Math.ceil(r / 1.25))
-    for (let k = 0; k <= segments; k++) {
-      const a = (i - 1 + k / segments) * Math.PI / 2
-      points.push([cx + (r - inset) * Math.cos(a), cy + (r - inset) * Math.sin(a), z])
-    }
+    edges.push(points.length - 1)
   }
+  points.edges = edges
   return points
 }
 
-function connect(faces, a, b, skipFront = false) {
-  for (let i = 0; i < a.length - Number(skipFront); i++) {
+function connect(faces, a, b, skip = null) {
+  for (let i = 0; i < a.length; i++) {
+    if (skip?.has(i)) continue
     const j = (i + 1) % a.length
     faces.push([a[i], a[j], b[j], b[i]])
   }
 }
 
-// Triangulate a vertical front panel in XZ. Its normal points toward -Y.
-function frontPanel(faces, points, inward = false) {
-  const indices = earcut(points.flatMap(([x, , z]) => [x, z]))
+function wallPanel(faces, boundary, holes, to2d, inward = false) {
+  const pts = boundary.slice()
+  const holeIndices = []
+  for (const hole of holes) {
+    holeIndices.push(pts.length)
+    pts.push(...hole)
+  }
+  const indices = earcut(pts.flatMap(to2d), holeIndices.length ? holeIndices : undefined, 2)
   for (let i = 0; i < indices.length; i += 3) {
-    const tri = indices.slice(i, i + 3).map(k => points[k])
+    const tri = [pts[indices[i]], pts[indices[i + 1]], pts[indices[i + 2]]]
     faces.push(inward ? tri.reverse() : tri)
   }
 }
 
-/**
- * Build one bin as a JSCAD geom3.
- * The front of the bin (where the finger scoop goes) is the -Y side.
- */
+export { diamondHolesForRect }
+
 export function buildBinGeometry(opts) {
   const {
     width,
@@ -432,6 +442,7 @@ export function buildBinGeometry(opts) {
     scoop = false,
     scoopRadius = 14,
     lightweight = false,
+    diamondHoles = false,
   } = opts
 
   const w = width
@@ -443,8 +454,20 @@ export function buildBinGeometry(opts) {
   const outer = outline(-w / 2, -d / 2, w / 2, d / 2, Array(4).fill(radius), 0)
   const rim = outer.map(([x, y]) => [x, y, h])
   const faces = [outer.slice().reverse()]
-  connect(faces, outer, rim, scoop)
   const frontEdge = [rim.at(-1)]
+
+  const walls = [
+    { to2d: ([, y, z]) => [y, z], outerPt: (u, z) => [w / 2, u, z], innerPt: (u, z) => [w / 2 - wall, u, z] },
+    { to2d: ([x, , z]) => [-x, z], outerPt: (u, z) => [-u, d / 2, z], innerPt: (u, z) => [-u, d / 2 - wall, z] },
+    { to2d: ([, y, z]) => [-y, z], outerPt: (u, z) => [-w / 2, -u, z], innerPt: (u, z) => [-w / 2 + wall, -u, z] },
+    { to2d: ([x, , z]) => [x, z], outerPt: (u, z) => [u, -d / 2, z], innerPt: (u, z) => [u, -d / 2 + wall, z] },
+  ]
+  const outerWallHoles = [[], [], [], []]
+  const useDiamonds = diamondHoles && !lightweight
+  const strut = Math.max(3.6, wall * 1.8)
+  const sideMargin = Math.max(4, wall * 1.5)
+  const bottomMargin = Math.max(4, wall * 1.5)
+  const topMargin = Math.max(4.5, wall * 2)
 
   // Adjacent pockets share a straight wall of exactly the selected thickness.
   // Only the four corners against the outside shell need the larger radius.
@@ -467,31 +490,88 @@ export function buildBinGeometry(opts) {
       const opening = shoulder.map(([x, y]) => [x, y, h])
       faces.push(bottom)
       if (bevel) connect(faces, shoulder, bottom)
-      connect(faces, opening, shoulder, front && scoop)
+
+      let scoopExclusion = null
+      let arc = null
+      let lip = null
+      if (front && scoop) {
+        const x0 = opening.at(-1)[0], x1 = opening[0][0]
+        const center = (x0 + x1) / 2
+        const sr = Math.min(scoopRadius, (x1 - x0) / 2 - 0.25, h - floor - bevel - 0.5)
+        scoopExclusion = { u: center, z: h, r: sr + Math.max(4, wall * 1.5) }
+        arc = Array.from({ length: 19 }, (_, k) => {
+          const theta = k * Math.PI / 18
+          return [center - sr * Math.cos(theta), -d / 2, h - sr * Math.sin(theta)]
+        })
+        lip = arc.map(([x, y, z]) => [x, y + wall, z])
+      }
+
+      const pocketSkip = new Set()
+      if (front && scoop) pocketSkip.add(shoulder.edges[3])
+      const touching = [right, back, left, front]
+      let frontInnerHoles = []
+      if (useDiamonds) {
+        const zMin = floor + bevel + bottomMargin
+        const zMax = h - topMargin
+        for (let side = 0; side < 4; side++) {
+          if (!touching[side]) continue
+          const e = shoulder.edges[side]
+          const next = (e + 1) % shoulder.length
+          const u0 = walls[side].to2d(shoulder[e])[0]
+          const u1 = walls[side].to2d(shoulder[next])[0]
+          const holes2d = diamondHolesForRect(u0 + sideMargin, u1 - sideMargin, zMin, zMax, {
+            strut,
+            scoop: side === 3 ? scoopExclusion : null,
+          })
+          if (!holes2d.length) continue
+          const innerLoops = []
+          for (const h2d of holes2d) {
+            const outLoop = h2d.map(([u, z]) => walls[side].outerPt(u, z))
+            const innLoop = h2d.map(([u, z]) => walls[side].innerPt(u, z))
+            outerWallHoles[side].push(outLoop)
+            innerLoops.push(innLoop)
+            for (let k = 0; k < 4; k++) {
+              const n = (k + 1) % 4
+              faces.push([outLoop[k], outLoop[n], innLoop[n], innLoop[k]])
+            }
+          }
+          if (side === 3 && front && scoop) {
+            frontInnerHoles = innerLoops
+          } else {
+            pocketSkip.add(e)
+            wallPanel(faces, [shoulder[e], shoulder[next], opening[next], opening[e]], innerLoops, walls[side].to2d, true)
+          }
+        }
+      }
+
+      connect(faces, opening, shoulder, pocketSkip)
       if (!front || !scoop) {
         pockets.push(opening)
         continue
       }
 
-      // Sweep one notch through the straight section of each front pocket.
-      // The same arc vertices close the two panels and the curved lip.
-      const x0 = opening.at(-1)[0], x1 = opening[0][0]
-      const center = (x0 + x1) / 2
-      const sr = Math.min(scoopRadius, (x1 - x0) / 2 - 0.25, h - floor - bevel - 0.5)
-      const arc = Array.from({ length: 19 }, (_, k) => {
-        const theta = k * Math.PI / 18
-        return [center - sr * Math.cos(theta), -d / 2, h - sr * Math.sin(theta)]
-      })
-      const lip = arc.map(([x, y, z]) => [x, y + wall, z])
-      connect(faces, arc, lip, true)
+      connect(faces, arc, lip, new Set([arc.length - 1]))
       frontEdge.push(...arc)
-      frontPanel(faces, [shoulder.at(-1), shoulder[0], opening[0], ...lip.slice().reverse(), opening.at(-1)], true)
+      wallPanel(faces, [shoulder.at(-1), shoulder[0], opening[0], ...lip.slice().reverse(), opening.at(-1)], frontInnerHoles, walls[3].to2d, true)
       rim.push(arc[0], lip[0], ...opening.reverse(), lip.at(-1), arc.at(-1))
     }
   }
+
+  const outerSkip = new Set()
+  if (scoop) outerSkip.add(outer.edges[3])
+  for (let side = 0; side < 4; side++) {
+    if (side === 3 && scoop) continue
+    if (!outerWallHoles[side].length) continue
+    const e = outer.edges[side]
+    const next = (e + 1) % outer.length
+    outerSkip.add(e)
+    wallPanel(faces, [outer[e], outer[next], rim[next], rim[e]], outerWallHoles[side], walls[side].to2d, false)
+  }
+  connect(faces, outer, rim, outerSkip)
+
   if (scoop) {
     frontEdge.push(rim[0])
-    frontPanel(faces, [outer.at(-1), outer[0], ...frontEdge.reverse()])
+    wallPanel(faces, [outer.at(-1), outer[0], ...frontEdge.reverse()], outerWallHoles[3], walls[3].to2d, false)
   }
   const holes = []
   for (const pocket of pockets) {

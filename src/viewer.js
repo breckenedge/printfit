@@ -16,6 +16,7 @@ import {
   Mesh,
   BoxGeometry,
   ExtrudeGeometry,
+  Path,
   Shape,
   PlaneGeometry,
   ShadowMaterial,
@@ -48,6 +49,15 @@ function laserPanelGeometry(part, w, d, height, p) {
     else shape.lineTo(u, v)
   })
   shape.closePath()
+  for (const hole of part.holes || []) {
+    const path = new Path()
+    hole.forEach(([u, v], i) => {
+      if (i === 0) path.moveTo(u, v)
+      else path.lineTo(u, v)
+    })
+    path.closePath()
+    shape.holes.push(path)
+  }
   const geo = new ExtrudeGeometry(shape, { depth: part.stock, bevelEnabled: false })
   const t = p.wall
   if (part.kind === 'floor') {

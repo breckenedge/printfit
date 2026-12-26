@@ -61,6 +61,13 @@ checkMesh('max dividers', { width: 400, depth: 400, height: 120, wall: 2, floor:
 
 checkMesh('narrow pockets', { width: 40, depth: 40, height: 12, wall: 6, floor: 8, cornerRadius: 18, divX: 1, divY: 1, scoop: true })
 checkMesh('short stepped row', { width: 25, depth: 25, height: 5.2, wall: 1.6, floor: 1.2, cornerRadius: 12, scoop: true })
+checkMesh('diamond plain', { width: 160, depth: 120, height: 75, wall: 1.6, floor: 1.2, cornerRadius: 10, diamondHoles: true })
+checkMesh('diamond dividers', { width: 200, depth: 150, height: 80, wall: 1.8, floor: 1.2, cornerRadius: 10, divX: 2, divY: 1, diamondHoles: true })
+checkMesh('diamond scoop', { width: 200, depth: 150, height: 80, wall: 1.8, floor: 1.2, cornerRadius: 10, scoop: true, scoopRadius: 15, diamondHoles: true })
+checkMesh('diamond scoop+dividers', { width: 188.8, depth: 239.2, height: 86, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 2, divY: 0, scoop: true, scoopRadius: 16, diamondHoles: true })
+checkMesh('diamond sharp corners', { width: 100, depth: 100, height: 40, wall: 1.6, floor: 1.2, cornerRadius: 0, divX: 1, divY: 1, diamondHoles: true })
+checkMesh('diamond tiny', { width: 30, depth: 30, height: 20, wall: 1.6, floor: 1.2, cornerRadius: 4, diamondHoles: true })
+checkMesh('diamond max dividers', { width: 400, depth: 400, height: 120, wall: 2, floor: 1.6, cornerRadius: 20, divX: 8, divY: 8, scoop: true, scoopRadius: 20, diamondHoles: true })
 for (const wall of [0.45, 0.65, 0.85]) {
   checkMesh(`lightweight scoop ${wall}`, { width: 172.3, depth: 209.2, height: 78, wall, floor: 1.2,
     cornerRadius: 10, lightweight: true, scoop: true, scoopRadius: 16 })
@@ -78,6 +85,7 @@ for (let i = 0; i < 250; i++) {
     width: w, depth: d, height: h, wall, floor, cornerRadius: r,
     divX: Math.floor(rnd() * (Math.min(4, maxDx) + 1)), divY: Math.floor(rnd() * (Math.min(4, maxDy) + 1)),
     scoop: rnd() < 0.6, scoopRadius: rr(4, Math.min(20, w * 0.3, h * 0.5)),
+    diamondHoles: rnd() < 0.5,
   }, true)
 }
 console.log(failures ? `\n${failures} mesh check(s) FAILED` : '\nAll mesh checks passed')

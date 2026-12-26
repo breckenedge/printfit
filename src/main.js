@@ -148,7 +148,7 @@ function saveState() {
 /* --------------------------- URL <-> params --------------------------- */
 
 const QUERY_MAP = {
-  split: 'split', vase: 'lightweight', nozzle: 'nozzle',
+  split: 'split', vase: 'lightweight', dh: 'diamondHoles', nozzle: 'nozzle',
   bx: 'bedX', by: 'bedY', bz: 'bedZ',
   sx: 'laserSheetX', sy: 'laserSheetY', stock: 'laserStock', ls: 'laserStyle',
   w: 'drawerW',
@@ -175,7 +175,7 @@ function paramsToQuery(raw) {
   const q = new URLSearchParams({ mode: p.mode, printer: raw.printer })
   for (const [short, key] of Object.entries(QUERY_MAP)) {
     // Retain requested grid and print settings across a mode switch.
-    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'split', 'lightweight', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
+    const v = ['wall', 'floor', 'cornerRadius', 'cols', 'rows', 'split', 'lightweight', 'diamondHoles', 'divX', 'divY', 'scoop'].includes(key) ? raw[key] : p[key]
     if (key === 'binColor') {
       if (v !== DEFAULTS.binColor) q.set(short, v.slice(1))
       continue
@@ -185,7 +185,7 @@ function paramsToQuery(raw) {
       if (Array.isArray(requested)) q.set(short, requested.map(trimNum).join(','))
       continue
     }
-    if (key === 'split' || key === 'scoop' || key === 'lightweight') {
+    if (key === 'split' || key === 'scoop' || key === 'lightweight' || key === 'diamondHoles') {
       if (v) q.set(short, '1')
       else if (key === 'split' && v === false && raw.table) q.set(short, '0')
       continue
@@ -228,7 +228,7 @@ function paramsFromQuery() {
     if (!q.has(short)) continue
     const raw = q.get(short)
     if (key === 'binColor') { s.binColor = '#' + raw; continue }
-    if (key === 'split' || key === 'scoop' || key === 'lightweight') { s[key] = raw === '1' || raw === 'true'; continue }
+    if (key === 'split' || key === 'scoop' || key === 'lightweight' || key === 'diamondHoles') { s[key] = raw === '1' || raw === 'true'; continue }
     if (key === 'laserStyle') { s[key] = raw === 'dividers' ? 'dividers' : 'boxes'; continue }
     if (key === 'rowHeights') {
       const arr = raw.split(',').map((x) => parseFloat(x))
@@ -741,6 +741,8 @@ function syncInputs({ force = false } = {}) {
   $('#splitBins').checked = current?.L.params.split ?? p.split
   $('#splitBins').disabled = p.lightweight
   $('#lightweight').checked = p.lightweight
+  $('#diamondHoles').checked = p.diamondHoles
+  $('#diamondHoles').disabled = p.lightweight
   $('#vaseOptions').hidden = !p.lightweight
   $('#wallSettings').classList.toggle('vase', p.lightweight)
   const editing = ui.view === 'top'
@@ -799,7 +801,7 @@ function applyPreset(pr) {
   if (!detachCloud()) return
   editor.clear()
   const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
-  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle }
+  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, diamondHoles: state.diamondHoles, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle }
   ui.sheet = 0
   // Ordinary presets should still be immediately downloadable for free.
   if (!pro && !pr.pro) next.scoop = false
@@ -852,7 +854,7 @@ function readmeText(L) {
     ...(L.variants ? placements(L) : [
     `Each bin: ${fmtU(L.binW)} × ${fmtU(L.binD)} ${unitSuffix()}, ${heights.length > 1 ? 'row heights ' + L.rowHeights.map(fmtU).join(' / ') + ' ' + unitSuffix() + ' (front to back)' : fmtU(L.binH) + ' ' + unitSuffix() + ' tall'}`,
     `Wall ${fmtU(p.wall)} ${unitSuffix()} · floor ${fmtU(p.floor)} ${unitSuffix()} · corner radius ${fmtU(p.cornerRadius)} ${unitSuffix()}`, 
-    `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'}`,
+    `Dividers: ${p.divX} across, ${p.divY} deep · finger scoop: ${p.scoop ? 'on' : 'off'} · diamond holes: ${p.diamondHoles ? 'on' : 'off'}`,
     ]),
     '',
     `Files (${distinctH.length} distinct STL, ${L.cells.length} total bins)`,
@@ -1132,7 +1134,10 @@ function downloadLaserCut() {
          'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
-    'No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.',
+    ...(p.diamondHoles
+      ? ['Walls include diamond cutouts to reduce weight and material; inner holes are listed before outer perimeters.',
+         'No kerf offset is baked in. In CAM offset outer perimeters OUTSIDE and inner diamond cutouts INSIDE by half the measured kerf once.']
+      : ['No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.']),
     'Test a mating pair on scrap before cutting all sheets. Sheet edge and part gaps: 2 mm.',
     'Laser profiles, not router toolpaths: routers need inside-corner relief and bit clearance.',
     '',
@@ -1357,6 +1362,12 @@ function bindControls() {
     state.lightweight = e.target.checked
     markCustom()
     runUpdate(false, 'lightweight')
+  })
+  $('#diamondHoles').addEventListener('change', e => {
+    state.diamondHoles = e.target.checked
+    ui.sheet = 0
+    markCustom()
+    runUpdate(false)
   })
   $$('input[name="nozzle"]').forEach(input => input.addEventListener('change', () => {
     state.nozzle = Number(input.value)

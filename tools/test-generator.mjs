@@ -6,6 +6,7 @@ import jscad from '@jscad/modeling'
 import {
   DEFAULTS,
   vaseSolid,
+  diamondHolesForRect,
   normalizeParams,
   computeLayout,
   buildBinGeometry,
@@ -413,6 +414,76 @@ console.log('\nCustom grid')
   const overlaps = itemBoxes.some((a, i) => itemBoxes.slice(i + 1).some(b =>
     a.minX < b.maxX - 0.01 && a.maxX > b.minX + 0.01 && a.minY < b.maxY - 0.01 && a.maxY > b.minY + 0.01))
   check('split custom 3MF parts are placed without overlap', itemBoxes.length === splitParts.files.length && !overlaps)
+}
+
+console.log('\nDiamond holes (3D print & laser)')
+{
+  const holes = diamondHolesForRect(10, 140, 6, 70, { strut: 4 })
+  check('diamond lattice emits 45-degree support-free diamonds', holes.length > 6 && holes.every(h => {
+    if (h.length !== 4) return false
+    return h.every((pt, i) => {
+      const next = h[(i + 1) % 4]
+      const du = Math.abs(next[0] - pt[0])
+      const dz = Math.abs(next[1] - pt[1])
+      return du > 3.9 && approx(du, dz, 1e-6)
+    })
+  }))
+  check('tiny wall area emits no diamond holes', diamondHolesForRect(0, 6, 0, 6).length === 0)
+
+  const opts = { width: 160, depth: 120, height: 75, wall: 1.6, floor: 1.2, cornerRadius: 10 }
+  const solid = buildBinGeometry(opts)
+  const holed = buildBinGeometry({ ...opts, diamondHoles: true })
+  const hb = bbox(holed)
+  check('diamond-hole bin preserves outer dimensions', approx(hb.sx, 160) && approx(hb.sy, 120) && approx(hb.sz, 75) && approx(hb.minz, 0))
+  const sStats = geometryStats(solid), hStats = geometryStats(holed)
+  check('diamond holes reduce PETG weight by at least 15%', hStats.gramsPetg < sStats.gramsPetg * 0.85,
+    `${hStats.gramsPetg.toFixed(1)}g vs ${sStats.gramsPetg.toFixed(1)}g`)
+  check('diamond-hole bin mesh is watertight', buildMesh(holed).boundary === 0)
+
+  const divScoop = buildBinGeometry({ ...opts, width: 200, depth: 150, height: 80, divX: 2, divY: 1, scoop: true, scoopRadius: 15, diamondHoles: true })
+  check('diamond-hole bin with dividers and scoop is watertight', buildMesh(divScoop).boundary === 0)
+  check('diamond-hole bin with dividers and scoop saves material',
+    geometryStats(divScoop).volume < geometryStats(buildBinGeometry({ ...opts, width: 200, depth: 150, height: 80, divX: 2, divY: 1, scoop: true, scoopRadius: 15 })).volume)
+
+  check('lightweight mode disables diamond holes', !normalizeParams({ lightweight: true, diamondHoles: true }).params.diamondHoles)
+  check('laser mode preserves diamond holes', normalizeParams({ mode: 'laser', diamondHoles: true }).params.diamondHoles)
+  let splitRejected = false
+  try {
+    planParts(computeLayout({ drawerW: 450, drawerD: 120, drawerH: 60, bedX: 256, bedY: 256, split: true, diamondHoles: true, table: { x: [1, 1], y: [1], boxes: [[0, 0, 2, 1, 0, 0]] } }))
+  } catch (err) {
+    splitRejected = /diamond holes/i.test(err.message)
+  }
+  check('split oversized bins reject diamond holes', splitRejected)
+
+  const laserL = computeLayout({ mode: 'laser', drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 3, rows: 2, laserStock: 3, scoop: true, diamondHoles: true })
+  const laserPlan = generateLaserCutSvg(laserL)
+  const wallPanels = laserPlan.panels.filter(p => !p.name.endsWith('-floor'))
+  const floorPanels = laserPlan.panels.filter(p => p.name.endsWith('-floor'))
+  check('laser wall panels have diamond holes and floors stay solid',
+    wallPanels.length === 24 && wallPanels.every(p => p.holes.length > 0) &&
+    floorPanels.length === 6 && floorPanels.every(p => p.holes.length === 0))
+  check('laser diamond holes stay inside their placed panel bounds',
+    wallPanels.every(p => p.holes.every(loop => loop.every(([x, y]) =>
+      x > p.x + 1 && x < p.x + p.w - 1 && y > p.y + 1 && y < p.y + p.h - 1))))
+  const signedArea = pts => pts.reduce((a, [x1, y1], i) => {
+    const [x2, y2] = pts[(i + 1) % pts.length]
+    return a + (x1 * y2 - x2 * y1)
+  }, 0) / 2
+  check('laser diamond holes have opposite winding to outer wall perimeters',
+    wallPanels.every(p => {
+      const outerSign = Math.sign(signedArea(p.points))
+      return outerSign !== 0 && p.holes.every(loop => Math.sign(signedArea(loop)) === -outerSign)
+    }))
+  check('laser SVG emits inner diamond subpaths before the outer perimeter',
+    laserPlan.sheets.every(s => s.panels.every(p => {
+      const mCount = (s.svg.match(new RegExp(`id="${p.name}" d="([^"]+)"`))?.[1].match(/\bM/g) || []).length
+      return mCount === p.holes.length + 1
+    })))
+  const laserDivPlan = generateLaserCutSvg(computeLayout({ mode: 'laser', laserStyle: 'dividers', diamondHoles: true, cols: 2, rows: 1, drawerH: 70 }))
+  check('dividers-only laser panels also include diamond holes', laserDivPlan.panels.every(p => p.holes.length > 0))
+  const variants = laserVariantParts(laserL)
+  check('laserVariantParts includes diamond holes for 3D preview',
+    [...variants.values()][0].parts.filter(p => p.kind !== 'floor').every(p => p.holes.length > 0))
 }
 
 console.log('\nPerformance')
