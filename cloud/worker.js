@@ -109,12 +109,17 @@ async function route(req, env, ctx, headers) {
     const filter = p.trash ? 'deleted > ?' : 'deleted IS NULL'
     const args = p.trash ? [owner, now - 30 * day] : [owner]
     check(Number.isSafeInteger(p.offset) && p.offset >= 0)
-    const { results } = await db.prepare(`SELECT id,name,tool,revision,updated,deleted,
-      json_extract(data,'$.state.drawerW') AS width, json_extract(data,'$.state.drawerD') AS depth,
-      json_extract(data,'$.state.cols') AS cols, json_extract(data,'$.state.rows') AS rows
-      FROM designs
+    const { results } = await db.prepare(`SELECT id,name,tool,revision,updated,deleted,data FROM designs
       WHERE owner=? AND tool='drawer' AND ${filter} ORDER BY updated DESC,id LIMIT 21 OFFSET ?`).bind(...args, p.offset).all()
-    return { items: results.slice(0, 20), more: results.length > 20 }
+    const items = results.slice(0, 20).map(({ data, ...item }) => {
+      const { state, mode } = JSON.parse(data)
+      const { drawerW: width, drawerD: depth, cols, rows } = state
+      const preview = { mode, drawerW: width, drawerD: depth, cols, rows }
+      for (const key of ['margin', 'gap', 'wall', 'cornerRadius', 'divX', 'divY', 'table',
+        'binColor', 'binColors', 'lightweight', 'split', 'bedX', 'bedY']) preview[key] = state[key]
+      return { ...item, width, depth, cols, rows, preview }
+    })
+    return { items, more: results.length > 20 }
   }
   if (path === '/create' || path === '/rename') {
     check(typeof p.name === 'string' && p.name.trim() && p.name.length <= 80)

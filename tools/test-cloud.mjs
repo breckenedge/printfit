@@ -165,7 +165,11 @@ try {
     assert.ok(!page.url().includes('restore='))
   }
   await restore()
-  await click('.cloud-dialog > button')
+  const table = { x: [1, 2, 1], y: [1, 2], boxes: [[0, 0, 2, 1, 1, 0]] }
+  const colors = { '0,0': '#36a49a', '2,1': '#ffaf64' }
+  await page.goto(env.SITE + '/?' + new URLSearchParams({
+    w: 402, d: 320, table: JSON.stringify(table), colors: JSON.stringify(colors)
+  }))
   await click('.cloud-bar button')
   await page.type('.cloud-dialog input','Kitchen')
   await click(submit)
@@ -182,6 +186,13 @@ try {
   await cdp.send('Storage.clearDataForOrigin', { origin: env.SITE, storageTypes: 'all' })
   await cdp.send('Network.clearBrowserCookies')
   await restore()
+  await page.$eval('.cloud-preview', svg => {
+    const bins = svg.querySelectorAll('rect')
+    if (svg.viewBox.baseVal.width !== 471 || bins.length !== 5 ||
+        bins[0].getAttribute('fill') !== '#36a49a' || bins[0].y.baseVal.value <= bins[2].y.baseVal.value ||
+        bins[0].width.baseVal.value < 2.9 * bins[1].width.baseVal.value ||
+        svg.querySelectorAll('path').length !== 1) throw Error('Saved layout preview mismatch')
+  })
   await click('.cloud-dialog article button')
   await saved()
   assert.equal(await page.evaluate(() => window.__printfit.state.drawerW), 471)

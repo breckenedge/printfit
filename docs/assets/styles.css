@@ -349,22 +349,17 @@ body[data-mode="laser"] {
 .cloud-dialog article { border-top: 1px solid var(--line); padding: 14px 0; }
 .cloud-preview {
   float: left;
-  display: grid;
-  place-content: stretch;
-  width: 62px;
-  height: 46px;
-  padding: 4px;
-  gap: 2px;
-  margin: 0 12px 6px 0;
-  background: #fff1e7;
-  border: 1px solid #edbb98;
+  width: 86px;
+  height: 62px;
+  padding: 5px;
+  margin: 0 12px 8px 0;
+  background: #eef2f6;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  text-align: center;
-  font-size: 12px;
-  line-height: 36px;
 }
-.cloud-preview i { background: #ffb27a; border-radius: 2px; }
-.cloud-dialog article button:first-of-type { clear: both; }
+.cloud-preview > * { vector-effect: non-scaling-stroke; stroke: #475569; stroke-width: 1.2px; }
+.cloud-preview path { stroke-width: .7px; }
+.cloud-dialog article small { min-height: 40px; }
 .cloud-dialog small { display: block; margin: 4px 0 8px; }
 .cloud-dialog p { font-size: 14px; line-height: 1.5; margin: 12px 0; }
 .cloud-bar span, .cloud-dialog strong { overflow-wrap: anywhere; }

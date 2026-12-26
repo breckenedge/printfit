@@ -1,3 +1,4 @@
+import { computeLayout } from './generator.js'
 import { CONFIG } from './config.js'
 
 const tool = 'drawer'
@@ -212,13 +213,34 @@ function create() {
 }
 
 function preview(item) {
-  const tile = element('div', '')
-  tile.className = 'cloud-preview'
-  tile.setAttribute('aria-hidden', 'true')
-  const count = n => Number.isInteger(n) && n >= 1 && n <= 12 ? n : 1
-  const cols = count(item.cols)
-  tile.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)'
-  for (let i = 0; i < cols * count(item.rows); i++) tile.append(element('i', ''))
+  const svg = (tag, attrs) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+    return node
+  }
+  let layout
+  try {
+    layout = computeLayout(item.preview ?? {
+      drawerW: item.width, drawerD: item.depth, cols: item.cols, rows: item.rows, split: true
+    })
+  } catch {
+    return document.createTextNode('')
+  }
+  const { params: p, cells } = layout
+  const tile = svg('svg', {
+    class: 'cloud-preview', 'aria-hidden': 'true', viewBox: '0 0 ' + p.drawerW + ' ' + p.drawerD
+  })
+  for (const cell of cells) {
+    const { binW: w, binD: d, divX, divY } = cell
+    const x = (p.drawerW - w) / 2 + cell.x
+    const y = (p.drawerD - d) / 2 - cell.y
+    tile.append(svg('rect', { x, y, width: w, height: d, rx: p.cornerRadius,
+      fill: cell.color || (p.mode === 'laser' ? '#e6c28b' : p.binColor) }))
+    let path = ''
+    for (let i = 1; i <= divX; i++) path += 'M' + (x + w * i / (divX + 1)) + ' ' + y + 'v' + d
+    for (let i = 1; i <= divY; i++) path += 'M' + x + ' ' + (y + d * i / (divY + 1)) + 'h' + w
+    if (path) tile.append(svg('path', { d: path }))
+  }
   return tile
 }
 
