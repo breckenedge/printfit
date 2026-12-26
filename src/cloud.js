@@ -3,7 +3,8 @@ import { CONFIG } from './config.js'
 const tool = 'drawer'
 const marker = 'printfit:cloud'
 const challenge = marker + ':challenge'
-let scope, active, pending, timer, writing, last, read, status, save, dialog, draft
+let scope, active, pending, timer, writing, last, read, status, save, dialog, draft, proActiveBtn
+let proState = () => ({ pro: false, email: '' })
 let problem = '', restored = false, disconnected = false
 const messages = {
   401: 'Restore Pro again in the browser that requested the link. Links expire after 15 minutes.',
@@ -58,10 +59,20 @@ export async function startCloud() {
   return { pro: !!scope }
 }
 
+function hasPro() { return !!(scope || proState().pro) }
+function prefillEmail() {
+  const email = String(proState().email || '').trim()
+  return /^[^@\s]+@[^@\s]+$/.test(email) ? email : ''
+}
 function label(message) {
-  status.textContent = active ? active.name + ' · ' + message : message
-  save.textContent = active ? 'Save a copy' : scope ? 'Save design' : 'Save design · Pro'
+  if (message !== undefined) status.textContent = active ? active.name + ' · ' + message : message
+  save.textContent = active ? 'Save a copy' : hasPro() ? 'Save design' : 'Save design · Pro'
   draft.hidden = !active
+}
+export function refreshCloud() {
+  if (!save) return
+  label()
+  if (proActiveBtn) proActiveBtn.textContent = scope ? 'My designs' : 'Connect cloud saves'
 }
 function attach(ref, snapshot) {
   active = ref
@@ -167,19 +178,25 @@ function form(title, type, value, submit, fn) {
   field.select()
 }
 function login() {
-  show('Restore Pro')
-  panel.append(element('p', 'Use your Polar purchase email to unlock My designs. Open the link in this browser within 15 minutes.'))
-  form('Purchase email', 'email', '', 'Email me a link', async email => {
+  const localPro = !!proState().pro
+  show(localPro ? 'Connect cloud saves' : 'Restore Pro')
+  panel.append(element('p', localPro
+    ? 'Pro is unlocked on this browser. Verify your Polar purchase email once to connect your cloud library. Open the link in this browser within 15 minutes.'
+    : 'Use your Polar purchase email to unlock My designs. Open the link in this browser within 15 minutes.'))
+  form('Purchase email', 'email', localPro ? prefillEmail() : '', 'Email me a link', async email => {
     const nonce = localStorage.getItem(challenge) || crypto.randomUUID()
     localStorage.setItem(challenge, nonce)
     await api('request', { email, challenge: nonce })
     notice.textContent = 'If this email has Pro, check your inbox and spam folder. If nothing arrives, contact support@printfit.app.'
   })
-  const buy = element('a', 'Get PrintFit Pro · $' + CONFIG.proPrice)
-  buy.href = CONFIG.checkoutUrl
-  buy.target = '_blank'
-  buy.rel = 'noopener'
-  panel.append(element('p', 'Cloud saves are optional. We use Polar to check your purchase, Resend to email you and a session cookie to remember this browser for 30 days. Cloudflare stores your named projects and settings. Models stay on your device.'), buy)
+  panel.append(element('p', 'Cloud saves are optional. We use Polar to check your purchase, Resend to email you and a session cookie to remember this browser for 30 days. Cloudflare stores your named projects and settings. Models stay on your device.'))
+  if (!localPro) {
+    const buy = element('a', 'Get PrintFit Pro · $' + CONFIG.proPrice)
+    buy.href = CONFIG.checkoutUrl
+    buy.target = '_blank'
+    buy.rel = 'noopener'
+    panel.append(buy)
+  }
 }
 function create() {
   if (!scope) return login()
@@ -264,8 +281,9 @@ async function library(trash = false, offset = 0) {
     if (await disconnectCloud()) location.reload()
   }))
 }
-export function mountCloud(snapshot) {
+export function mountCloud(snapshot, getPro) {
   read = snapshot
+  if (typeof getPro === 'function') proState = getPro
   const bar = element('div', '')
   bar.className = 'cloud-bar'
   status = element('span', '')
@@ -290,10 +308,12 @@ export function mountCloud(snapshot) {
   document.body.append(dialog)
   attach(active, JSON.stringify(read()))
   for (const id of ['proInactive','proActive']) {
-    document.getElementById(id)?.append(button(scope ? 'My designs' : 'Restore Pro', () => {
+    const btn = button(scope ? 'My designs' : id === 'proActive' ? 'Connect cloud saves' : 'Restore Pro', () => {
       document.getElementById('proModal').close()
       return browse()
-    }))
+    })
+    if (id === 'proActive') proActiveBtn = btn
+    document.getElementById(id)?.append(btn)
   }
   window.addEventListener('online', () => flush().catch(() => {}))
   window.addEventListener('beforeunload', e => {

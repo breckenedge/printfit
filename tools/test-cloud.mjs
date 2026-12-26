@@ -208,6 +208,17 @@ try {
   await click(browse)
   await signOut()
   assert.equal(await first.evaluate(() => window.__printfit.pro), true)
+  await page.evaluate(() => localStorage.setItem('printfit:license:v1', JSON.stringify({
+    key: 'polar-test-key', payload: { v: 1, plan: 'pro', sub: 'buyer@test.dev' }
+  })))
+  await page.goto(env.SITE + '/')
+  await page.waitForSelector('.cloud-bar button')
+  assert.equal(await page.$eval('.cloud-bar button', el => el.textContent), 'Save design')
+  await click('.cloud-bar button')
+  await page.waitForSelector('.cloud-dialog[open] input[type=email]')
+  assert.equal(await page.$eval('.cloud-dialog h2', el => el.textContent), 'Connect cloud saves')
+  assert.equal(await page.$eval('.cloud-dialog input[type=email]', el => el.value), 'buyer@test.dev')
+  assert.equal(await page.$('.cloud-dialog a'), null)
   console.log('Browser isolation, sign-out, recovery, trash, autosave and library passed')
 } finally {
   await browser.close()

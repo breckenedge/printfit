@@ -21,7 +21,7 @@ import { planParts } from './split-bin.js'
 import { meshTo3mf, partsTo3mf, vaseProject } from './three-mf.js'
 import { createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
-import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud } from './cloud.js'
+import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud, refreshCloud } from './cloud.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
 
@@ -1238,6 +1238,7 @@ function refreshProUI() {
     $('#proMeta').textContent = `License · ${proPayload?.plan === 'pro' ? 'Pro' : 'Pro'} · ${proPayload?.sub || ''}`
   }
   refreshBuyUI()
+  refreshCloud()
 }
 
 function licMsg(text, ok = false) {
@@ -1824,9 +1825,10 @@ async function init() {
   applyUnits()
   syncInputs({ force: true })
   setMode(ui.mode, cloud.data?.top ? 'top' : entry.get('view'))
-  if (CONFIG.cloudApi) mountCloud(() => ({
-    v: 1, mode: ui.mode, state, rowHeightsOn: ui.rowHeightsOn, top: ui.view === 'top'
-  }))
+  if (CONFIG.cloudApi) mountCloud(
+    () => ({ v: 1, mode: ui.mode, state, rowHeightsOn: ui.rowHeightsOn, top: ui.view === 'top' }),
+    () => ({ pro, email: proPayload?.sub || '' })
+  )
 
   if (purchaseSuccess) {
     track('ev_pro_return')
