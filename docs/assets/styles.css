@@ -1194,7 +1194,7 @@ body.is-pro .pro-group .pro-pill svg {
   stroke: #744822;
   stroke-width: 1px;
 }
-#laserPreview .sheet path { vector-effect: non-scaling-stroke; }
+#laserPreview .sheet path { vector-effect: non-scaling-stroke; fill-rule: evenodd; }
 #laserPreview .sheet path:hover { fill: #fff3df; }
 #laserPreview text {
   stroke: none;

@@ -2,6 +2,8 @@
  * One closed exterior per part, nominal finished size. No baked-in kerf:
  * offset outwards by half the measured cut width in CAM, exactly once.
  */
+import { diamondHolesForRect } from './diamond.js'
+
 const mm = n => Math.round(n * 1000) / 1000
 const EDGE = 2
 const GAP = 2
@@ -76,17 +78,36 @@ function cellParts(w, d, height, p, t) {
   const radius = Math.min(t / 2, p.cornerRadius)
   const h = mm(height - f)
   const parts = []
-  const add = (kind, width, partH, points, stock = t) => {
+  const add = (kind, width, partH, points, stock = t, holes = []) => {
     const xy = points.map(([x,y]) => [mm(x), mm(y)])
     const outline = xy.filter(([x,y], i) => {
       const prev = xy[(i + xy.length - 1) % xy.length]
       return x !== prev[0] || y !== prev[1]
     })
-    parts.push({ kind, stock, w: mm(width), h: mm(partH), points: outline })
+    parts.push({
+      kind,
+      stock,
+      w: mm(width),
+      h: mm(partH),
+      points: outline,
+      holes: holes.map(loop => loop.map(([x, y]) => [mm(x), mm(y)])),
+    })
   }
-  add('front', w, height, wallProfile(w, h, t, f, xs, false, p.scoop && p.scoopRadius))
-  add('back', w, height, wallProfile(w, h, t, f, xs, false))
-  for (const side of ['left', 'right']) add(side, d, height, wallProfile(d, h, t, f, ys, true))
+  const strut = Math.max(4, t * 1.5)
+  const sideMargin = Math.max(4.5, t * 1.5)
+  const topMargin = Math.max(5, t * 1.5)
+  const bottomMargin = Math.max(4.5, t * 1.5)
+  const wallHoles = (length, scoopRadius = 0) => {
+    if (!p.diamondHoles) return []
+    const sr = scoopRadius ? Math.min(scoopRadius, h - 2, length / 2 - t - 1) : 0
+    const scoop = sr > 0 ? { u: length / 2, z: 0, r: sr + Math.max(4, t * 1.5) } : null
+    return diamondHolesForRect(t + sideMargin, length - t - sideMargin, topMargin, h - bottomMargin, { strut, scoop })
+  }
+  const frontScoop = p.scoop && p.scoopRadius
+  add('front', w, height, wallProfile(w, h, t, f, xs, false, frontScoop), t, wallHoles(w, frontScoop))
+  add('back', w, height, wallProfile(w, h, t, f, xs, false), t, wallHoles(w))
+  const sideHoles = wallHoles(d)
+  for (const side of ['left', 'right']) add(side, d, height, wallProfile(d, h, t, f, ys, true), t, sideHoles)
   if (!dividersOnly) add('floor', w, d, base(w, d, t, radius, xs, ys), f)
   return parts
 }
@@ -96,7 +117,7 @@ function partsFor(layout, t) {
   for (const cell of layout.cells) {
     const { params: p, binW: w, binD: d } = layout.variants?.get(cell.key) || layout
     for (const part of cellParts(w, d, cell.height, p, t)) {
-      parts.push({ name: `r${cell.row + 1}c${cell.col + 1}-${part.kind}`, stock: part.stock, w: part.w, h: part.h, points: part.points })
+      parts.push({ name: `r${cell.row + 1}c${cell.col + 1}-${part.kind}`, stock: part.stock, w: part.w, h: part.h, points: part.points, holes: part.holes })
     }
   }
   return parts
@@ -160,18 +181,22 @@ function nest(parts, width, height, score) {
     }
     const { sheet, x, y, w, h, rotated } = best
     sheet.free = subtract(sheet.free, x, y, mm(x + w + GAP), mm(y + h + GAP))
-    const points = part.points.map(([u,v]) => rotated ? [mm(x + w - v), mm(y + u)] : [mm(x + u), mm(y + v)])
-    sheet.panels.push({ name: part.name, stock: part.stock, x, y, w, h, rotated, points })
+    const place = ([u, v]) => rotated ? [mm(x + w - v), mm(y + u)] : [mm(x + u), mm(y + v)]
+    const points = part.points.map(place)
+    const holes = (part.holes || []).map(loop => loop.map(place))
+    sheet.panels.push({ name: part.name, stock: part.stock, x, y, w, h, rotated, points, holes })
   }
   return sheets.map(({ free, ...sheet }) => sheet)
 }
 
 function sheetSvg(sheet) {
   const { width, height, panels, stock } = sheet
+  const pathData = p => [...(p.holes || []), p.points]
+    .map(loop => `M${loop.map(xy => xy.join(' ')).join(' L')} Z`).join(' ')
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}" fill="none" stroke="#d00" stroke-width="0.1">`,
     `<title>DrawerFit | ${stock} mm stock | nominal, compensate kerf in CAM</title>`,
-    ...panels.map(p => `<path id="${p.name}" d="M${p.points.map(xy => xy.join(' ')).join(' L')} Z"/>`),
+    ...panels.map(p => `<path id="${p.name}" d="${pathData(p)}"/>`),
     '</svg>',
   ].join('\n')
 }

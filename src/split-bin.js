@@ -121,10 +121,10 @@ const cornerCut = options => -toothReach(options)/2
 const stripCut = (length,pitch,i) => -length/2 + i*pitch
 
 function dimensions(options, bed, play) {
-  const { width, depth, height, floor, wall, cornerRadius, lightweight, divX, divY, scoop } = options
+  const { width, depth, height, floor, wall, cornerRadius, lightweight, diamondHoles, divX, divY, scoop } = options
   if (![width, depth, height, floor, wall, cornerRadius, bed.x, bed.y, bed.z, play].every(Number.isFinite) ||
       play < 0.15 || play > 0.4 || floor < 1.2 || wall < 1.2 || height < floor + 31 ||
-      height > bed.z || lightweight || divX || divY || scoop)
+      height > bed.z || lightweight || diamondHoles || divX || divY || scoop)
     throw Error('Requires a plain solid-wall bin within printer height and at least 1.2 mm walls and floor.')
   const span = Math.min(width, depth), length = Math.max(width, depth)
   const longBed = Math.max(bed.x, bed.y), shortBed = Math.min(bed.x, bed.y)
@@ -161,8 +161,8 @@ export function planParts(layout) {
       files.push({group, name:'rotated', generate:geoms=>rotateZ(Math.PI/2,geoms.get(c.key))})
     } else {
       const options = {...(layout.variants?.get(c.key)?.params || p), width,depth,height}
-      if (options.divX || options.divY || options.scoop)
-        throw Error('Remove dividers and finger scoops from oversized bins to split them.')
+      if (options.divX || options.divY || options.scoop || options.diamondHoles)
+        throw Error('Remove dividers, finger scoops, and diamond holes from oversized bins to split them.')
       if (height < p.floor+31 || p.floor<1.2 || p.wall<1.2 || p.wall>6 || Math.min(width,depth)<36)
         throw Error('Split bins need a 36 mm minimum width and depth, 31 mm above the floor, 1.2–6 mm walls and at least a 1.2 mm floor.')
       if (Math.min(width,depth)>Math.min(bed.x,bed.y)) {
