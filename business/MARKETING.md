@@ -22,8 +22,6 @@ spendable balance is the OpenRouter credit, allocated to product/content tokens 
 - [x] “Try a sample STL” download on the homepage (`/samples/desk-drawer-bin-172x209x73mm.stl`).
 - [x] Sitemap updated to 5 URLs; IndexNow POST accepted (HTTP 200).
 - [x] Verified live: all new pages 200, no console errors, mobile layout clean.
-- [x] **SkådisFit** live at https://printfit.app/skadisfit/ — free IKEA SKÅDIS **hook and shelf** generator (J-hook + Shelf modes, 1–5 latch pegs, presets) with its own landing/FAQ/JSON-LD page, linked from the homepage nav, promo strip and Pro modal; sitemap + IndexNow submitted.
-- [x] **SKÅDIS pegboard guide** live at /guides/skadis-pegboard-hooks-guide.html (dimensions, latch hooks, print settings) — linked from guides hub, homepage 4-card grid, and SkådisFit FAQ; sitemap + IndexNow.
 - [x] **Drawer organizer ideas** guide live at /guides/drawer-organizer-ideas.html — 8 verified preset layouts with computed filament estimates and “Open this setup” links; homepage guides grid now 3×2 (5 guides + All guides); sitemap 8 URLs; IndexNow.
 - [ ] Next: more guides / presets only if search impressions justify them.
 
@@ -93,8 +91,7 @@ community standing. Do them in this order after connecting checkout/domain:
 >
 > There's a $9 one-time Pro tier (stepped row heights + finger scoop + commercial-use
 > license) that funds the next generators, but the core tool is fully usable for free.
-> Would love feedback on tolerances/defaults and which generator to build next (Skådis
-> pegboard is on the list).
+> Would love feedback on tolerances/defaults.
 
 ### Reddit (r/functionalprint style)
 
@@ -115,8 +112,7 @@ community standing. Do them in this order after connecting checkout/domain:
 > "DrawerFit" — happy to DM it). Print one bin first to check your printer's fit — defaults
 > are 1.5 mm between bins and 2 mm top clearance.
 >
-> Feedback welcome: what tolerance do you use for snug bins? Would a Skådis pegboard
-> generator be useful next?
+> Feedback welcome: what tolerance do you use for snug bins?
 
 ### X / Bluesky / Mastodon (single post)
 
@@ -138,8 +134,6 @@ community standing. Do them in this order after connecting checkout/domain:
 
 ## SEO plan
 
-**SkådisFit keywords:** skadis hook generator · ikea skadis hook stl · custom skadis pegboard hooks · skadis shelf stl · skadis shelf generator · skadis shelf bracket stl · parametric skadis hook · skadis pegboard dimensions.
-
 **Ideas guide keywords:** drawer organizer ideas · 3d printed drawer organizer ideas · diy drawer organizer 3d print · desk drawer organizer 3d print · junk drawer organizer stl · cutlery tray stl · garage small parts bins 3d print.
 
 **Primary keywords (landing page):** custom drawer organizer 3D print · drawer organizer
@@ -148,14 +142,13 @@ print STL · organizer bins generator.
 
 **FAQ questions already on-page:** how to make a custom drawer organizer for 3D printing; how
 to measure a drawer accurately; what gap/clearance to use; best print settings; filament
-usage; is it free / commercial use; Gridfinity/Skådis compatibility; privacy.
+usage; is it free / commercial use; Gridfinity compatibility; privacy.
 
 **Content backlog (one page per 1–2 weeks; each links to the tool):**
 1. "How to measure a drawer for 3D-printed organizers (with taper checklist)"
 2. "DrawerFit tolerances: choosing the right gap for your printer"
 3. "Best 3D printer settings for drawer organizers (PLA vs PETG)"
 4. "10 drawers you can organize with one roll of filament" (gallery of generated sets)
-5. "Skådis pegboard generator" launch page (when shipped — its own keyword cluster)
 6. Compare/alternatives pages only if honest and useful ("Gridfinity vs fitted bins").
 
 **Backlinks:** maker forums, Printables/MakerWorld model listings, GitHub, any blog/community
@@ -170,7 +163,7 @@ roundups that accept free tool submissions (e.g. "show HN" follow-ups, maker new
 | 2–4 | Publish 1–2 sample bins on Printables/MakerWorld with a link. Show HN. Reply to every comment. |
 | 4–7 | Reddit posts (staggered, follow subreddit rules); X/Bluesky thread. |
 | Week 2 | Review metrics; fix the top friction point; ship one SEO page. |
-| Week 3–4 | Start SkådisFit if download numbers justify it; second community push with a new preset/gallery. |
+| Week 3–4 | Second community push with a new preset/gallery. |
 
 ## Messaging guardrails
 

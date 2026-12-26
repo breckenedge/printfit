@@ -32,7 +32,7 @@ wired but not activated. Reddit is the lower-friction first channel.
 - Stop at **$30 total spend**.
 - **CTR < 0.3% after 1,000 impressions** → pause and revise creative/headline.
 - **15 clicks with avg CPC > $0.60** → pause.
-- **20+ clicks with zero downloads** (`ev_drawer_zip` + `ev_drawer_single` + `ev_skadisfit_*`) → fix landing page or ad-targeting match before any more spend.
+- **20+ clicks with zero downloads** (`ev_drawer_zip` + `ev_drawer_single`) → fix landing page or ad-targeting match before any more spend.
 - No budget increases mid-test.
 
 ---
@@ -76,7 +76,7 @@ decision based on the numbers below.
 7. **Ad groups + keywords** (use **phrase match**; add exact variants later only if terms
    convert):
 
-   **Ad group 1 — DrawerFit** · Final URL `https://printfit.app/?utm_source=ad_google`
+   **Ad group — DrawerFit** · Final URL `https://printfit.app/?utm_source=ad_google`
    - Keywords: `"custom drawer organizer"`, `"custom drawer organizer 3d print"`,
      `"drawer organizer stl"`, `"drawer organizer 3d print"`, `"3d printed drawer organizer"`,
      `"drawer organizer generator"`, `"parametric drawer organizer"`,
@@ -92,28 +92,12 @@ decision based on the numbers below.
        - `Bins sized to your exact drawer with gap and clearance handled for you.`
        - `No signup, no uploads — everything runs in your browser. Free generator.`
 
-   **Ad group 2 — SkådisFit** · Final URL `https://printfit.app/skadisfit/?utm_source=ad_google`
-   - Keywords: `"skadis hook stl"`, `"skadis shelf stl"`, `"skadis hooks"`, `"skadis shelf"`,
-     `"skadis pegboard hook"`, `"skadis pegboard shelf"`, `"ikea skadis hook"`,
-     `"ikea skadis shelf"`, `"skadis shelf bracket"`, `"parametric skadis hook"`,
-     `"skadis hook generator"`, `"skadis 3d print"`.
-   - **Responsive search ad**:
-     - Headlines: `IKEA SKÅDIS Hook & Shelf STLs` · `Hooks & Shelves for SKÅDIS` ·
-       `Free SKÅDIS STL Generator` · `Fits the Real Slot Pattern` · `Prints Flat, No Supports` ·
-       `Custom SKÅDIS Shelf STLs` · `Sized to 5 × 15 mm Slots`
-     - Descriptions:
-       - `Pick a hook or shelf, set size, download a print-ready STL. Free, no signup.`
-       - `Sized to the real SKÅDIS 5 × 15 mm slot pattern. Prints flat, no supports.`
-       - `Hooks, shelves and brackets in your exact dimensions. Watertight STLs.`
-       - `Free browser generator for IKEA SKÅDIS pegboards. No CAD, no uploads.`
-
 8. **Campaign-level negative keywords:**
    `thingiverse`, `printables`, `cults3d`, `etsy`, `amazon`, `ebay`, `ikea store`, `wood`,
    `cardboard`, `laser`, `cnc`, `svg`, `dxf`, `job`, `jobs`, `hiring`, `salary`, `course`,
    `software`, `app`, `reddit`, `youtube`, `free download`.
 9. **Assets (optional but quick):**
-   - Sitelinks: `SKÅDIS Hooks & Shelves` → `https://printfit.app/skadisfit/?utm_source=ad_google`;
-     `Drawer Organizer Ideas` → `https://printfit.app/guides/drawer-organizer-ideas.html?utm_source=ad_google`;
+   - Sitelinks: `Drawer Organizer Ideas` → `https://printfit.app/guides/drawer-organizer-ideas.html?utm_source=ad_google`;
      `How to Measure a Drawer` → `https://printfit.app/guides/how-to-measure-a-drawer.html?utm_source=ad_google`.
    - Callouts: `Free, no signup` · `Watertight STLs` · `Prints flat, no supports` · `Runs in your browser`.
 10. Publish. Review usually takes a few hours to a day. Don't add any conversion tag — we
@@ -136,9 +120,9 @@ decision based on the numbers below.
 
 - Google clicks → `utm_source=ad_google` → counter **`ref_ad_google`**; Bing →
   `utm_source=ad_bing` → **`ref_ad_bing`**.
-- Landing page views: `pv_home` (DrawerFit) / `pv_skadisfit` (SkådisFit).
+- Landing page views: `pv_home` (DrawerFit).
 - Actions: `ev_drawer_preset`, `ev_drawer_single`, `ev_drawer_zip`, `ev_pro_modal`,
-  `ev_pro_buy_click`, `ev_pro_unlock`, SkådisFit downloads; Polar **checkout sessions → paid
+  `ev_pro_buy_click`, `ev_pro_unlock`; Polar **checkout sessions → paid
   orders → license validations**.
 - Automated browsers (QA/Lighthouse) are excluded; only real visitors count. Counter service
   rate-limits bursts, so treat counts as a lower bound.
@@ -175,8 +159,8 @@ decision based on the numbers below.
 | | Bing | | | | | | | | | |
 
 **Creative files (not needed for Search ads; kept for display/retargeting or if Reddit is ever
-used):** `media/ads/ad-drawerfit-1200x628.png`, `media/ads/ad-skadisfit-1200x628.png`
-(regenerate with `node tools/make-ads.mjs`; local server on :4173). **Reddit Ads:** not set up —
+used):** `media/ads/ad-drawerfit-1200x628.png`
+(regenerate with `node tools/make-ads.mjs`). **Reddit Ads:** not set up —
 brief removed from the active plan.
 
 ---
@@ -217,27 +201,11 @@ first page bid* / *Eligible (limited)*); Campaigns → status tooltip; Ads → p
    "cutlery tray 3d print"
    ```
 
-   *SkådisFit ad group:*
-   ```
-   "skadis"
-   "ikea skadis"
-   "skadis pegboard"
-   "skadis stl"
-   "skadis 3d print"
-   "skadis accessories"
-   "skadis hooks 3d print"
-   "skadis shelf 3d print"
-   "skadis holder"
-   "skadis hanger"
-   ```
 3. **Add negatives** (campaign level) so the broader terms don’t buy retail/DIY shoppers:
    `bamboo`, `plastic`, `metal`, `mesh`, `fabric`, `expandable`, `adjustable`, `buy`, `sale`,
-   `cheap`, `target`, `walmart`, `dollar tree`, `container store`, `skadis desk`, `skadis table`,
-   `skadis chair`, `skadis cabinet`, `skadis trolley`, `skadis cart`, `skadis legs`, `skadis drawer`,
-   `skadis combination`.
+   `cheap`, `target`, `walmart`, `dollar tree`, `container store`.
 4. **Import into Microsoft Advertising now** (it doesn’t need to wait): Import from Google Ads →
-   budget **$2/day** → change final URLs to `utm_source=ad_bing`. Bing often has cheaper clicks and
-   less competition on “skadis”-type terms.
+   budget **$2/day** → change final URLs to `utm_source=ad_bing`.
 5. **Wait 3 days before judging.** Target: **100+ impressions** and **15–25 clicks** across Google +
    Bing. If Google still shows < 20 impressions after these changes: raise the cap to **$1.00**
    (budget still $4/day) or switch bidding to *Maximize clicks* with no cap. Don’t increase budget.

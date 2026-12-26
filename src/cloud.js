@@ -1,8 +1,9 @@
 import { CONFIG } from './config.js'
 
+const tool = 'drawer'
 const marker = 'printfit:cloud'
 const challenge = marker + ':challenge'
-let scope, active, pending, timer, writing, last, read, tool, status, save, dialog, draft
+let scope, active, pending, timer, writing, last, read, status, save, dialog, draft
 let problem = '', restored = false, disconnected = false
 const messages = {
   401: 'Restore Pro again in the browser that requested the link. Links expire after 15 minutes.',
@@ -27,8 +28,7 @@ async function api(path, params = {}) {
 }
 
 // Only a one-use, same-tab handoff can attach autosave. Shared URLs always open as drafts.
-export async function startCloud(kind) {
-  tool = kind
+export async function startCloud() {
   const token = location.hash.match(/^#restore=([a-f0-9-]{72})$/)?.[1]
   const key = location.hash.match(/^#design=([a-f0-9-]{36})$/)?.[1]
   if (token || key) history.replaceState(null, '', location.pathname + location.search)
@@ -198,32 +198,29 @@ function preview(item) {
   const tile = element('div', '')
   tile.className = 'cloud-preview'
   tile.setAttribute('aria-hidden', 'true')
-  if (item.tool === 'drawer') {
-    const count = n => Number.isInteger(n) && n >= 1 && n <= 12 ? n : 1
-    const cols = count(item.cols)
-    tile.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)'
-    for (let i = 0; i < cols * count(item.rows); i++) tile.append(element('i', ''))
-  } else {
-    tile.textContent = ({ hook: 'Hook', shelf: 'Shelf', bucket: 'Bucket' })[item.kind] || 'Skådis'
-  }
+  const count = n => Number.isInteger(n) && n >= 1 && n <= 12 ? n : 1
+  const cols = count(item.cols)
+  tile.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)'
+  for (let i = 0; i < cols * count(item.rows); i++) tile.append(element('i', ''))
   return tile
 }
 
 async function library(trash = false, offset = 0) {
   if (!scope) return login()
-  const { items, more } = await api('list', { trash, offset })
+  const { items: designs, more } = await api('list', { trash, offset })
+  const items = designs.filter(item => item.tool === tool)
   show(trash ? 'Recently deleted' : 'My designs')
   panel.append(button(trash ? 'My designs' : 'Recently deleted', () => library(!trash)))
   if (trash) panel.append(element('p', 'Deleted designs are recoverable for 30 days.'))
-  if (!items.length) panel.append(element('p', trash ? 'Trash is empty.' : 'Save your first project from either editor.'))
+  if (!items.length) panel.append(element('p', trash ? 'Trash is empty.' : 'Save your first project.'))
   for (const item of items) {
-    const { id, revision, name, tool: kind } = item
+    const { id, revision, name } = item
     const ref = { id, revision, name }
     const card = element('article', '')
     const dimensions = Number.isFinite(item.width) && Number.isFinite(item.depth)
       ? ' · ' + item.width + ' × ' + item.depth + ' mm' : ''
     card.append(preview(item), element('strong', name), element('small',
-      (kind === 'drawer' ? 'DrawerFit' : 'SkådisFit') + dimensions + ' · ' + new Date(item.updated).toLocaleString()))
+      'DrawerFit' + dimensions + ' · ' + new Date(item.updated).toLocaleString()))
     async function update(path, extra = {}) {
       const result = await api(path, { ...ref, ...extra })
       if (active?.id === id) {
@@ -240,8 +237,8 @@ async function library(trash = false, offset = 0) {
       button('Open', async () => {
         const { data } = await api('open', ref)
         const key = crypto.randomUUID()
-        sessionStorage.setItem(key, JSON.stringify({ scope, tool: kind, data, ref }))
-        const path = kind === 'drawer' ? '/' : '/skadisfit/'
+        sessionStorage.setItem(key, JSON.stringify({ scope, tool, data, ref }))
+        const path = '/'
         const target = path + '#design=' + key
         if (location.pathname === path) {
           history.replaceState(null, '', target)
@@ -254,7 +251,7 @@ async function library(trash = false, offset = 0) {
       }),
       button('Duplicate', async () => {
         const { data } = await api('open', ref)
-        await api('create', { data, tool: kind, name: name.slice(0, 75) + ' copy' })
+        await api('create', { data, tool, name: name.slice(0, 75) + ' copy' })
         await library()
       }),
       button('Delete', () => update('delete'))

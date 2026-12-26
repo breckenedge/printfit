@@ -10,7 +10,6 @@
  *  - GitHub traffic:  repo views/clones for the last 14 days via "gh"
  *
  * Usage: node tools/metrics.mjs [--json] [--record]
- *   --record appends a snapshot row to business/private/metrics-log.csv
  */
 import { features, featureKeys, entries } from '../src/pro-interest.js'
 import { readRetention } from './retention-metrics.mjs'
@@ -26,12 +25,10 @@ const BASE = 'https://abacus.jasoncameron.dev/get/' + NS + '/'
 
 const PV_KEYS = [
   ['home', 'pv_home'],
-  ['skadisfit', 'pv_skadisfit'],
   ['guides hub', 'pv_guides'],
   ['guide: measure', 'pv_guides-how-to-measure-a-drawer'],
   ['guide: tolerance', 'pv_guides-drawer-organizer-tolerance-guide'],
   ['guide: print settings', 'pv_guides-best-3d-print-settings-drawer-organizers'],
-  ['guide: SKADIS', 'pv_guides-skadis-pegboard-hooks-guide'],
   ['guide: ideas', 'pv_guides-drawer-organizer-ideas'],
 ]
 const EV_KEYS = [
@@ -44,11 +41,6 @@ const EV_KEYS = [
   ['pro: buy button clicked', 'ev_pro_buy_click'],
   ['pro: checkout return', 'ev_pro_return'],
   ['pro: license unlocked', 'ev_pro_unlock'],
-  ['skadis: preset clicked', 'ev_skadisfit_preset'],
-  ['skadis: shelf mode switched', 'ev_skadisfit_shelf_switch'],
-  ['skadis: hook STL download', 'ev_skadisfit_download_hook'],
-  ['skadis: shelf STL download', 'ev_skadisfit_download_shelf'],
-  ['skadis: copy link', 'ev_skadisfit_copylink'],
   ['pod: email link clicked', 'ev_pod_email_click'],
   ['pod: legacy modal opened', 'ev_pod_modal'],
   ['pod: legacy form submitted', 'ev_pod_interest'],
@@ -63,14 +55,11 @@ const ADDITIONAL_EXPORT_KEYS = [
   ['drawer: Orca 3MF download', 'ev_drawer_open_orca'],
   ['drawer: split ZIP download', 'ev_drawer_split'],
   ['laser: ZIP download', 'ev_laser_zip'],
-  ['skadis: bucket STL download', 'ev_skadisfit_download_bucket'],
 ]
 const EXPORT_KEYS = [
   'ev_drawer_vase',
   'ev_drawer_zip',
   'ev_drawer_single',
-  'ev_skadisfit_download_hook',
-  'ev_skadisfit_download_shelf',
   ...ADDITIONAL_EXPORT_KEYS.map(([, key]) => key),
 ]
 
@@ -213,15 +202,14 @@ const row = {
 if (args.has('--record')) {
   const dir = resolve(root, 'business/private')
   mkdirSync(dir, { recursive: true })
-  const file = resolve(dir, 'metrics-log.csv')
+  const file = resolve(dir, 'drawer-metrics-log.csv')
   if (!existsSync(file)) {
-    appendFileSync(file, 'checked_at,pv_total,pv_home,pv_skadisfit,pv_guides,ev_drawer_zip,ev_drawer_single,ev_pro_modal,ev_pro_buy_click,ev_pro_unlock,ev_skadisfit_download_hook,ev_skadisfit_download_shelf,ev_pod_modal,ev_pod_interest,ev_pod_interest_laser,checkouts_total,checkouts_succeeded,orders_paid,revenue_subtotal_usd,license_validations\n')
+    appendFileSync(file, 'checked_at,pv_total,pv_home,pv_guides,ev_drawer_zip,ev_drawer_single,ev_pro_modal,ev_pro_buy_click,ev_pro_unlock,ev_pod_modal,ev_pod_interest,ev_pod_interest_laser,checkouts_total,checkouts_succeeded,orders_paid,revenue_subtotal_usd,license_validations\n')
   }
-  // Keep the existing funnel CSV compatible with past snapshots.
   const emailLog = resolve(dir, 'pod-email-clicks.csv')
   if (!existsSync(emailLog)) appendFileSync(emailLog, 'checked_at,ev_pod_email_click\n')
   appendFileSync(emailLog, `${row.checked_at},${ev.ev_pod_email_click ?? ''}\n`)
-  const exportLog = resolve(dir, 'export-actions.csv')
+  const exportLog = resolve(dir, 'drawer-export-actions.csv')
   if (!existsSync(exportLog)) appendFileSync(exportLog, ['checked_at', 'export_actions_total', 'known_subtotal', ...EXPORT_KEYS].join(',') + '\n')
   appendFileSync(exportLog, [row.checked_at, row.export_actions.total, row.export_actions.known_subtotal, ...EXPORT_KEYS.map(key => ev[key])].join(',') + '\n')
   const retentionLog = resolve(dir, 'retention-cohorts.csv')
@@ -237,15 +225,12 @@ if (args.has('--record')) {
       row.checked_at,
       row.pv_total,
       pv.pv_home ?? 0,
-      pv.pv_skadisfit ?? 0,
       pv.pv_guides ?? 0,
       g('ev_drawer_zip'),
       g('ev_drawer_single'),
       g('ev_pro_modal'),
       g('ev_pro_buy_click'),
       g('ev_pro_unlock'),
-      g('ev_skadisfit_download_hook'),
-      g('ev_skadisfit_download_shelf'),
       g('ev_pod_modal'),
       g('ev_pod_interest'),
       g('ev_pod_interest_laser'),
@@ -304,5 +289,5 @@ if (args.has('--json')) {
   }
   console.log('\nGitHub repo traffic (last 14 days)')
   console.log(gh ? `  views ${fmt(gh.views)} (${fmt(gh.views_unique)} unique) · clones ${fmt(gh.clones)} (${fmt(gh.clones_unique)} unique)` : '  unavailable (gh auth/traffic scope)')
-  if (args.has('--record')) console.log('\nrecorded → business/private/metrics-log.csv')
+  if (args.has('--record')) console.log('\nrecorded → business/private/drawer-metrics-log.csv')
 }

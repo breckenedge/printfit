@@ -65,7 +65,13 @@ async function login(user) {
 await login('free')
 const a = await login('one'), b = await login('two')
 const design = { name: 'sample', tool: 'drawer', data: { v: 1, state: { drawerW: 450 } } }
+await a('create', { ...design, tool: 'other' }, 400)
 const { id } = await a('create', design)
+db.prepare("UPDATE designs SET tool='other' WHERE id=?").run(id)
+assert.deepEqual((await a('list', { offset: 0 })).items, [])
+await a('open', { id, revision: 1 }, 409)
+await a('save', { id, revision: 1, ...design }, 409)
+db.prepare("UPDATE designs SET tool='drawer' WHERE id=?").run(id)
 await b('open', { id, revision: 1 }, 409)
 assert.deepEqual((await b('list', { offset: 0 })).items, [])
 await a('save', { id, revision: 1, ...design })
@@ -94,7 +100,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(result.status, Object.fromEntries(result.headers))
     return res.end(await result.text())
   }
-  if (path === '/' || path === '/skadisfit/') {
+  if (path === '/') {
     res.setHeader('Content-Type', 'text/html')
     return res.end(readFileSync('site' + path + 'index.html', 'utf8').replaceAll(/app-[\w-]+\.js/g, 'app.js'))
   }
@@ -102,7 +108,7 @@ const server = createServer(async (req, res) => {
     res.setHeader('Content-Type','text/javascript')
     return res.end(script)
   }
-  if (['/assets/styles.css','/assets/skadis.css'].includes(path)) {
+  if (path === '/assets/styles.css') {
     res.setHeader('Content-Type','text/css')
     return res.end(readFileSync('src/' + path.split('/').pop()))
   }
@@ -159,16 +165,7 @@ try {
   await click('.cloud-dialog article button')
   await saved()
   assert.equal(await page.evaluate(() => window.__printfit.state.drawerW), 471)
-  await page.goto(env.SITE + '/skadisfit/')
-  await click('.cloud-bar button')
-  await page.type('.cloud-dialog input','Hooks')
-  await click(submit)
-  await page.waitForFunction(() => document.querySelector('.cloud-bar span').textContent.includes('Hooks'))
-  await click(browse)
-  await click('.cloud-dialog article:nth-of-type(2) button')
-  await saved()
-  assert.equal(await page.evaluate(() => window.__printfit.state.drawerW), 471)
-  console.log('Browser recovery, autosave and cross-editor library passed')
+  console.log('Browser recovery, autosave and library passed')
 } finally {
   await browser.close()
   server.close()

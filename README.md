@@ -41,18 +41,6 @@ STL files never touch a server.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use
   license, unlocked with an offline-verifiable license key. The core generator stays free.
 
-### Also in this repo: SkådisFit
-
-A second free generator in the same bundle: **[SkådisFit](https://printfit.app/skadisfit/)** makes
-custom IKEA SKÅDIS pegboard **hooks and shelves**. It latches onto the real board pattern (5 × 15 mm
-slots, 40 mm column pitch, 20 mm staggered rows, 5 mm board). J-hook mode takes width / arm reach /
-arm thickness / tip rise / tip thickness / brace; Shelf mode takes width / depth / shelf height /
-floor / front lip / brace. Latch pegs are added automatically every 40 mm of width (1 peg under
-47 mm, up to 5 pegs at 167 mm+), and every STL is pre-rotated to print flat on its side with **no
-supports**. Same machine as
-DrawerFit: JSCAD geometry, watertight mesh repair, three.js mounted preview, shareable URL,
-localStorage and presets. Tests: `tools/test-skadis.mjs`.
-
 ## How it works
 
 ```
@@ -95,13 +83,12 @@ signed volume, and agreement with the CAD volume across fixed and randomized par
 src/
   generator.js   geometry engine + mesh repair + STL/stat helpers (pure JS, runs in Node)
   viewer.js      three.js preview scene
-  skadis/        SkådisFit engine, viewer and page controller
   main.js        UI controller, URL/localStorage state, ZIP export, Pro modal
   license.js     offline ECDSA P-256 license verification
   analytics.js   anonymous cookieless counters (page views + key actions)
   config.js      site URL, checkout URL, Pro price
   styles.css     site styles (self-hosted fonts)
-site/            static HTML (index, guides/, skadisfit/), favicon, robots.txt, sitemap.xml, OG template
+site/            static HTML (index, guides/), favicon, robots.txt, sitemap.xml, OG template
 docs/            built site — this is what GitHub Pages serves
 samples/         ready-to-print example STLs
 tools/           build/test/QA/media/license/key scripts
@@ -118,7 +105,6 @@ npm run build      # bundle to docs/
 npm run serve      # http://localhost:4173
 npm test           # geometry/layout unit tests
 node tools/check-mesh.mjs       # watertightness + volume/orientation checks
-node tools/test-skadis.mjs      # SkådisFit geometry + STL watertightness checks
 node tools/qa-functional.mjs    # 48 headless-Chrome end-to-end checks (server must be running)
 node tools/make-media.mjs       # regenerate OG image + README screenshot (server running)
 node tools/make-samples.mjs     # regenerate sample STLs
@@ -169,7 +155,6 @@ link as soon as `checkoutUrl` is set in `src/config.js`. See
 ## Roadmap
 
 - Connect checkout (Polar / Gumroad / Lemon Squeezy) and automated key delivery.
-- **SkådisFit Pro controls** — extra hook profiles, batch mode, and shelf/shelf-bracket generators.
 - **DeskFit** — under-desk drawers and mountable holders.
 - Multi-zone drawer layouts (mixed bin sizes in one drawer).
 - Inch units and print-profile presets (nozzle-aware wall/floor suggestions).

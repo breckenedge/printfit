@@ -35,11 +35,10 @@ at `abacus.jasoncameron.dev` (namespace `printfit-app`). Analytics requests use 
 
 | Category | Counter keys | Trigger |
 |---|---|---|
-| Page views | `pv_home`, `pv_skadisfit`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
+| Page views | `pv_home`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
 | DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_vase`, `ev_drawer_open_bambu`, `ev_drawer_open_prusa`, `ev_drawer_open_orca`, `ev_drawer_split`, `ev_laser_zip`, `ev_drawer_copylink` | preset click, ZIP/STL/3MF/split/laser download, copy link |
 | Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Offer viewed, checkout button clicked, valid license applied |
 | Checkout return | `ev_pro_return` | Success URL loaded, including reloads and already active browsers |
-| SkådisFit actions | `ev_skadisfit_preset`, `ev_skadisfit_shelf_switch`, `ev_skadisfit_download_hook`, `ev_skadisfit_download_shelf`, `ev_skadisfit_download_bucket`, `ev_skadisfit_copylink` | preset, type switch, hook/shelf/bucket STL downloads, copy link |
 | Money/funnel truth | checkouts created/succeeded, paid orders, revenue, tax, license keys granted, validations | Polar CLI (`polar checkouts/orders/license_keys list --json`) |
 | Repo discovery | views, clones (14 d) | GitHub traffic API via `gh` |
 
@@ -53,7 +52,7 @@ event hooks (`__pfTrack`) stay the same, only `analytics.js` changes.
 
 ```bash
 node tools/metrics.mjs            # human-readable snapshot (site counters + Polar + GitHub)
-node tools/metrics.mjs --record   # also appends a row to business/private/metrics-log.csv
+node tools/metrics.mjs --record   # also appends a row to business/private/drawer-metrics-log.csv
 node tools/metrics.mjs --json     # machine-readable
 ```
 
@@ -98,7 +97,7 @@ Run after any UI/JS change that touches shared code; save JSONs to `business/pri
 | Ideas guide | baseline | 100 | 95 | 100 | 100 | 0 ms | 0.9 s |
 | Ideas guide | after | 100 | **100** | 100 | 100 | 0 ms | 0.9 s |
 
-**Rule:** a PR that drops Home or SkådisFit Performance below 90 or Accessibility below 100 is
+**Rule:** a PR that drops Home Performance below 90 or Accessibility below 100 is
 not shipped until fixed. Re-run Lighthouse + the 48-check E2E suite after bundle/viewer changes.
 
 ## Highest-value measurement upgrade (needs ~2 min from the operator)
@@ -164,13 +163,12 @@ can fail independently, so totals need not reconcile exactly.
 
 ## Export coverage and project retention
 
-The report's `export_actions` section includes all eleven supported export counters (standard
-DrawerFit ZIP and STL, vase 3MF, direct Bambu/Prusa/Orca 3MF, split ZIP, laser ZIP,
-and SkådisFit hook/shelf/bucket STL). It presents a full total only when all counters
+The report's `export_actions` section includes all eight supported export counters (standard
+DrawerFit ZIP and STL, vase 3MF, direct Bambu/Prusa/Orca 3MF, split ZIP and laser ZIP). It presents a full total only when all counters
 are available, otherwise a known subtotal and missing keys. These count export actions
 initiated by the app, not files, unique browsers, successful physical prints or attributed ad conversions.
 `ev_total` and the existing funnel CSV preserve their prior definitions and columns.
-`--record` now also writes `business/private/export-actions.csv`.
+`--record` now also writes `business/private/drawer-export-actions.csv`.
 
 Project retention starts when a measured browser first exports. Only milestone flags and
 timestamps are persisted locally, without creating or sending a stable identifier. The counter

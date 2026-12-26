@@ -42,20 +42,14 @@ for (const out of Object.keys(result.metafile.outputs)) {
   const base = out.split(/[\\/]/).pop()
   if (/^app-.*\.js$/.test(base)) { entryOut = base; break }
 }
-for (const html of [join(site, 'index.html'), join(site, 'skadisfit', 'index.html')]) {
-  if (!existsSync(html)) continue
-  const text = readFileSync(html, 'utf8')
-  // Match the plain entry (app.js) or a previously-inserted hashed entry
-  // (app-<hash>.js; esbuild hashes are uppercase+digits), so every rebuild
-  // points at the newest bundle instead of leaving a dangling stale hash.
-  const updated = text.replace(/assets\/app(?:-[A-Za-z0-9]*)?\.js/g, 'assets/' + entryOut)
-  if (updated !== text) writeFileSync(html, updated)
-}
+const html = join(site, 'index.html')
+const text = readFileSync(html, 'utf8')
+const updated = text.replace(/assets\/app(?:-[A-Za-z0-9]*)?\.js/g, 'assets/' + entryOut)
+if (updated !== text) writeFileSync(html, updated)
 
 // CSS + fonts
 copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))
 copyFileSync(join(root, 'src/guides.css'), join(docs, 'assets/guides.css'))
-copyFileSync(join(root, 'src/skadis.css'), join(docs, 'assets/skadis.css'))
 copyFileSync(join(root, 'src/analytics.js'), join(docs, 'assets/analytics.js'))
 copyFileSync(
   join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
@@ -73,7 +67,6 @@ for (const f of ['index.html', 'pro-bins.png', 'free-bins.png', 'favicon.svg', '
 }
 // Guides + downloadable sample STLs
 if (existsSync(join(site, 'guides'))) cpSync(join(site, 'guides'), join(docs, 'guides'), { recursive: true })
-if (existsSync(join(site, 'skadisfit'))) cpSync(join(site, 'skadisfit'), join(docs, 'skadisfit'), { recursive: true })
 if (existsSync(join(root, 'samples'))) cpSync(join(root, 'samples'), join(docs, 'samples'), { recursive: true })
 writeFileSync(join(docs, '.nojekyll'), '')
 

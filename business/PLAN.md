@@ -71,12 +71,10 @@ and gives me a complete, printable set in under two minutes.
 - Finger scoop on the front wall.
 - Commercial-use license for generated files (the STL files are yours in either tier for
   personal use).
-- All future Pro features and generators (roadmap: SkådisFit pegboard generator,
+- All future Pro features and generators (roadmap:
   DeskFit under-desk drawers, multi-zone layouts, 3MF export).
 
 ### Future (post-revenue)
-- **SkådisFit** (IKEA Skådis pegboard customizer) — a large, proven Etsy/Printables demand
-  pocket and a second SEO surface.
 - Bundled STL "done-for-you" packs for people who don't want to measure (sold through the
   same storefront).
 - Affiliate revenue on filament/printers inside print-tips content (only after trust is
@@ -136,7 +134,7 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
    drawer, get a full set of STLs in 2 minutes."
 3. **Content/SEO compounding:** publish short guides ("how to measure a drawer for 3D printed
    organizers", "best filament/settings for drawer organizers") on the same domain, linking
-   into the tool. Each new generator (SkådisFit, etc.) targets its own keyword set.
+   into the tool. Each new generator targets its own keyword set.
 4. **Built-in sharing:** presets and URL state make it easy to answer "what settings should I
    use?" with a link.
 5. **Launch asset kit:** screenshot, OG card, sample STLs (`samples/`) for people who want to
@@ -153,15 +151,12 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 - Free infrastructure only; external spend $0. Token spend for the build + launch: **$0.154 of the $75 OpenRouter credit** (0.21%, checked via the key usage endpoint), $74.85 remaining (see [BUDGET.md](BUDGET.md)).
 - Business plan, budget, payments playbook, marketing kit, metrics plan.
 
-**SkådisFit shipped (2026-12-15, free):** second generator live at https://printfit.app/skadisfit/ — custom IKEA SKÅDIS pegboard hooks using real slot geometry (verified against the operator's parametric-skadis-flat-mount), 4 presets, mounted preview, watertight STL, support-free print orientation. Expands the suite and the search surface ("skadis hook generator", "ikea skadis hook stl").
-
 **First live sale (2026-12-15T03:03Z):** order paid ($9.00 + $0.58 tax), Polar license key (`PF-…`) issued and validated once by the live app → Pro unlocked. The product is fully operational end-to-end.
 
 **Next 30 days (needs a human with payment/posting access):**
 - Connect checkout + automated key delivery (10 minutes with [PAYMENTS.md](PAYMENTS.md)).
 - ~~Buy `printfit.app`~~ **Done** — dedicated domain bought by the operator for $8.75 and the site migrated (all URLs/checkout links updated).
 - Post launch threads/posts; respond to feedback.
-- ~~Ship `SkådisFit` generator~~ **Done** — live at https://printfit.app/skadisfit/ (free; Pro controls planned).
 - Add privacy-friendly analytics and set up a weekly metrics review.
 
 **60–90 days:**

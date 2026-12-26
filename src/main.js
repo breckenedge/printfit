@@ -1794,7 +1794,7 @@ async function init() {
   const entry = new URLSearchParams(location.search)
   const purchaseSuccess = entry.get('pro') === 'success'
   await restorePro()
-  const cloud = CONFIG.cloudApi ? await startCloud('drawer') : {}
+  const cloud = CONFIG.cloudApi ? await startCloud() : {}
   if (cloud.pro && !pro) {
     pro = true
     proPayload = { plan: 'pro', sub: 'Cloud session' }
@@ -1848,8 +1848,4 @@ async function init() {
   }
 }
 
-if (document.body.dataset.tool === 'skadis') {
-  import('./skadis/main.js').then((m) => m.init())
-} else {
-  init()
-}
+init()

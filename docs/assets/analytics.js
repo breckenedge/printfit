@@ -37,9 +37,7 @@
   var exports = [
     'ev_drawer_single', 'ev_drawer_zip', 'ev_drawer_vase',
     'ev_drawer_open_bambu', 'ev_drawer_open_prusa', 'ev_drawer_open_orca',
-    'ev_drawer_split', 'ev_laser_zip',
-    'ev_skadisfit_download_hook', 'ev_skadisfit_download_shelf',
-    'ev_skadisfit_download_bucket'
+    'ev_drawer_split', 'ev_laser_zip'
   ]
 
   function weekOf(ts) {

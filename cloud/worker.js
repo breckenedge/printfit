@@ -110,18 +110,17 @@ async function route(req, env, ctx, headers) {
     const args = p.trash ? [owner, now - 30 * day] : [owner]
     check(Number.isSafeInteger(p.offset) && p.offset >= 0)
     const { results } = await db.prepare(`SELECT id,name,tool,revision,updated,deleted,
-      json_extract(data,'$.state.type') AS kind,
       json_extract(data,'$.state.drawerW') AS width, json_extract(data,'$.state.drawerD') AS depth,
       json_extract(data,'$.state.cols') AS cols, json_extract(data,'$.state.rows') AS rows
       FROM designs
-      WHERE owner=? AND ${filter} ORDER BY updated DESC,id LIMIT 21 OFFSET ?`).bind(...args, p.offset).all()
+      WHERE owner=? AND tool='drawer' AND ${filter} ORDER BY updated DESC,id LIMIT 21 OFFSET ?`).bind(...args, p.offset).all()
     return { items: results.slice(0, 20), more: results.length > 20 }
   }
   if (path === '/create' || path === '/rename') {
     check(typeof p.name === 'string' && p.name.trim() && p.name.length <= 80)
   }
   if (path === '/create' || path === '/save') {
-    check(['drawer','skadis'].includes(p.tool) && p.data?.v === 1 && p.data.state &&
+    check(p.tool === 'drawer' && p.data?.v === 1 && p.data.state &&
       typeof p.data.state === 'object' && !Array.isArray(p.data.state))
     check(new TextEncoder().encode(JSON.stringify(p.data)).length <= 65536, 413)
   }
@@ -133,7 +132,7 @@ async function route(req, env, ctx, headers) {
   }
   check(typeof p.id === 'string' && Number.isSafeInteger(p.revision))
   const keys = [owner, p.id, p.revision]
-  const where = 'owner=? AND id=? AND revision=?'
+  const where = "owner=? AND id=? AND revision=? AND tool='drawer'"
   if (path === '/open') {
     const row = await db.prepare('SELECT data,tool FROM designs WHERE ' + where + ' AND deleted IS NULL').bind(...keys).first()
     check(row, 409)
@@ -149,9 +148,8 @@ async function route(req, env, ctx, headers) {
   }
   const condition = path === '/restore' ? 'deleted > ?' : 'deleted IS NULL'
   if (path === '/restore') keys.push(now - 30 * day)
-  if (path === '/save') keys.push(p.tool)
   const saved = await db.prepare(`UPDATE designs SET ${field}=?, updated=?, revision=revision+1
-    WHERE ${where} AND ${condition} ${path === '/save' ? 'AND tool=?' : ''} RETURNING revision`)
+    WHERE ${where} AND ${condition} RETURNING revision`)
     .bind(value, now, ...keys).first()
   check(saved, 409)
   return saved
