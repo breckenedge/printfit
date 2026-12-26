@@ -1,4 +1,3 @@
-/* Sanity tests for the DrawerFit geometry engine. Run: npm test */
 import { parseInches } from '../src/inches.js'
 import { strFromU8, unzipSync } from 'fflate'
 import { meshTo3mf, partsTo3mf, vaseProject } from '../src/three-mf.js'

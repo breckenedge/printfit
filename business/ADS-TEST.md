@@ -76,7 +76,7 @@ decision based on the numbers below.
 7. **Ad groups + keywords** (use **phrase match**; add exact variants later only if terms
    convert):
 
-   **Ad group — DrawerFit** · Final URL `https://printfit.app/?utm_source=ad_google`
+   **Ad group — PrintFit** · Final URL `https://printfit.app/?utm_source=ad_google`
    - Keywords: `"custom drawer organizer"`, `"custom drawer organizer 3d print"`,
      `"drawer organizer stl"`, `"drawer organizer 3d print"`, `"3d printed drawer organizer"`,
      `"drawer organizer generator"`, `"parametric drawer organizer"`,
@@ -120,7 +120,7 @@ decision based on the numbers below.
 
 - Google clicks → `utm_source=ad_google` → counter **`ref_ad_google`**; Bing →
   `utm_source=ad_bing` → **`ref_ad_bing`**.
-- Landing page views: `pv_home` (DrawerFit).
+- Landing page views: `pv_home` (PrintFit).
 - Actions: `ev_drawer_preset`, `ev_drawer_single`, `ev_drawer_zip`, `ev_pro_modal`,
   `ev_pro_buy_click`, `ev_pro_unlock`; Polar **checkout sessions → paid
   orders → license validations**.
@@ -159,7 +159,7 @@ decision based on the numbers below.
 | | Bing | | | | | | | | | |
 
 **Creative files (not needed for Search ads; kept for display/retargeting or if Reddit is ever
-used):** `media/ads/ad-drawerfit-1200x628.png`
+used):** `media/ads/ad-printfit-1200x628.png`
 (regenerate with `node tools/make-ads.mjs`). **Reddit Ads:** not set up —
 brief removed from the active plan.
 
@@ -184,7 +184,7 @@ first page bid* / *Eligible (limited)*); Campaigns → status tooltip; Ads → p
    (budget stays $4/day, so the maximum daily spend does not change).
 2. **Add broader phrase keywords** (keep the existing ones):
 
-   *DrawerFit ad group:*
+   *PrintFit ad group:*
    ```
    "3d print organizer"
    "3d printed organizer"

@@ -87,7 +87,7 @@ try {
   await page.waitForSelector('#curling', { visible: true, timeout: 3000 })
   assert(await page.$eval('#curling', el => el.closest('details').open))
   await page.evaluate(() => window.scrollTo(0, 0))
-  await checkEmail('DrawerFit 3D printing')
+  await checkEmail('3D printing')
   assert.equal(await printer(), 'p2s')
   assert(await page.evaluate(() => {
     const { L, stats } = window.__printfit.current
@@ -134,7 +134,7 @@ try {
   assert.equal(await printer(), 'custom')
   await input('#wall', 2)
   await click('#modeLaser')
-  await checkEmail('DrawerFit laser cutting')
+  await checkEmail('laser cutting')
   assert(await visible('#laserPreview svg'))
   for (const id of ['wall', 'floor', 'cornerRadius', 'dividerSettings', 'printBedGroup', 'btnDownloadAll', 'btnDownloadOne', 'slicerDropdown']) {
     assert(!await visible('#' + id), id)

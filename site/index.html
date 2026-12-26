@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DrawerFit — Custom 3D-Printable Drawer Organizer Generator | PrintFit</title>
+  <title>Custom 3D-Printable Drawer Organizer Generator | PrintFit</title>
   <meta name="description" content="Turn drawer measurements into custom 3D-printable bins. Generate STLs free in your browser without signing up. Save designs across devices with PrintFit Pro.">
   <link rel="canonical" href="https://printfit.app/">
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
@@ -11,23 +11,23 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-S563DHTZ.js" as="script">
+  <link rel="preload" href="assets/app-KRHI2EZ5.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="DrawerFit — drawer organizers that fit like they were made for it">
+  <meta property="og:title" content="PrintFit — drawer organizers that fit like they were made for it">
   <meta property="og:description" content="Measure your drawer, pick a grid, download print-ready STLs. Free browser-based generator by PrintFit.">
   <meta property="og:url" content="https://printfit.app/">
   <meta property="og:image" content="https://printfit.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="DrawerFit — custom 3D-printable drawer organizers">
+  <meta name="twitter:title" content="PrintFit — custom 3D-printable drawer organizers">
   <meta name="twitter:description" content="Measure your drawer, pick a grid, download print-ready STLs. Free, in-browser, no signup.">
   <meta name="twitter:image" content="https://printfit.app/og.png">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "DrawerFit by PrintFit",
+    "name": "PrintFit",
     "url": "https://printfit.app/",
     "applicationCategory": "DesignApplication",
     "operatingSystem": "Any (browser)",
@@ -51,12 +51,11 @@
           <rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/>
         </svg>
         <span class="brand-name">PrintFit</span>
-        <span class="brand-tag">DrawerFit</span>
       </a>
       <nav class="topnav" aria-label="Main">
         <a href="#how" class="toplink">How it works</a>
         <a href="#faq" class="toplink">FAQ</a>
-        <a href="https://github.com/breckenedge/printfit" class="toplink" data-repo-link target="_blank" rel="noopener">GitHub</a>
+        <a href="guides/" class="toplink">Guides</a>
         <div class="units-toggle" role="group" aria-label="Units">
           <button type="button" class="units-btn is-active" id="unitMetric" aria-pressed="true">mm</button>
           <button type="button" class="units-btn" id="unitImperial" aria-pressed="false">in</button>
@@ -77,21 +76,19 @@
   <main>
     <!-- ============================ HERO ============================ -->
     <section class="hero">
-      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> DrawerFit · <span data-print>3D printing</span><span data-laser hidden>Laser cutting</span></p>
-      <h1>Drawer organizers <span class="hl">made to fit.</span></h1>
-      <p class="lede" data-laser hidden>Set your stock thickness and sheet size. Download nested SVGs and an assembly guide.</p>
-      <p class="lede" data-print>Enter your drawer dimensions and printer size. Download ready-to-slice STL files.</p>
+      <div>
+        <h1>Drawer organizer</h1>
+        <p class="lede" data-laser hidden>Size your bins and sheet, then download SVGs and assembly instructions.</p>
+        <p class="lede" data-print>Enter your drawer and printer dimensions to get ready-to-slice STLs.</p>
+      </div>
     </section>
 
     <!-- ============================ APP ============================ -->
-    <noscript><p class="noscript">DrawerFit needs JavaScript to generate models. Enable JavaScript in your browser to use the generator.</p></noscript>
-    <section class="app" id="app" aria-label="DrawerFit generator">
+    <noscript><p class="noscript">PrintFit needs JavaScript to generate models. Enable JavaScript in your browser to use the generator.</p></noscript>
+    <section class="app" id="app" aria-label="Drawer organizer generator">
       <!-- ---------- Controls ---------- -->
       <aside id="settings" class="controls" aria-label="Generator settings">
-        <div class="controls-head">
-          <h2 class="controls-title">Configure your bins</h2>
-          <span class="units-note" id="unitsNote">all units in mm</span>
-        </div>
+        <h2 class="controls-title">Configure your bins</h2>
 
         <div class="presets-block">
           <span class="mini-label">Start from a preset</span>
@@ -475,7 +472,7 @@
                 <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M10 13a5 5 0 0 0 7.1 0l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1 0l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1"/></svg>
                 <span>Copy link</span>
               </button>
-              <a class="btn btn-outline btn-lg" id="btnPOD" href="mailto:support@printfit.app?subject=PrintFit%20request%20-%20DrawerFit%203D%20printing" title="Email support@printfit.app about this design">
+              <a class="btn btn-outline btn-lg" id="btnPOD" href="mailto:support@printfit.app?subject=PrintFit%20request%20-%203D%20printing" title="Email support@printfit.app about this design">
                 <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3 6 9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg>
                 <span>Get it made for you</span>
               </a>
@@ -545,7 +542,7 @@
         <div class="faq-list">
           <details open>
             <summary>How do I make a custom drawer organizer for 3D printing?</summary>
-            <p>Measure the inside of your drawer, enter the width, depth, and height into DrawerFit, and choose how many bins you want. The generator sizes every bin to fit your drawer, lets you preview the set in 3D, and exports binary STL files you can slice right away. Printing one bin first is a smart way to confirm the fit before committing filament to the whole set.</p>
+            <p>Measure the inside of your drawer, enter the width, depth, and height into PrintFit, and choose how many bins you want. The generator sizes every bin to fit your drawer, lets you preview the set in 3D, and exports binary STL files you can slice right away. Printing one bin first is a smart way to confirm the fit before committing filament to the whole set.</p>
           </details>
           <details>
             <summary>How do I measure my drawer accurately?</summary>
@@ -563,7 +560,7 @@
             <summary>How do I stop the edges of my bins from curling up?</summary>
             <p id="curling">Start with one bin, open side up. Watch when the corners lift so you can choose the right fix.</p>
             <p><strong>During the first layer</strong> — Clean the plate as its maker recommends. Select the correct plate and filament profiles, run bed leveling and print the first layer slowly. The lines should meet without gaps or raised ridges.</p>
-            <p><strong>After several layers</strong> — Keep drafts off the bed. Try a 0.197&nbsp;in (5&nbsp;mm) outer brim in your slicer. It adds 0.394&nbsp;in to both print dimensions. If space is tight, add a row or column in DrawerFit to make smaller bins. Keep the rounded corners.</p>
+            <p><strong>After several layers</strong> — Keep drafts off the bed. Try a 0.197&nbsp;in (5&nbsp;mm) outer brim in your slicer. It adds 0.394&nbsp;in to both print dimensions. If space is tight, add a row or column in PrintFit to make smaller bins. Keep the rounded corners.</p>
             <p><strong>When removing the bin</strong> — Let the plate and bin cool together. Trim the brim before testing the fit in your drawer.</p>
             <p><a href="guides/best-3d-print-settings-drawer-organizers.html#warping">See PETG and ABS troubleshooting tips</a></p>
           </details>
@@ -584,12 +581,12 @@
             <p>The estimate uses the model volume and a PETG density of 1.27 g/cm³. Your slicer settings and filament brand can change the actual weight. Check the slicer estimate before printing a full set.</p>
           </details>
           <details>
-            <summary>Is DrawerFit free? Can I sell the organizers I print?</summary>
+            <summary>Is PrintFit free? Can I sell the organizers I print?</summary>
             <p>Yes, the generator is free and the STL files you create are yours for personal use. If you want to sell printed organizers, use them in a business, or export split bins, lightweight bins, stepped rows or finger scoops, PrintFit Pro is a one-time $9 purchase and includes a commercial-use license for the files you generate.</p>
           </details>
           <details>
-            <summary>Does DrawerFit work with Gridfinity?</summary>
-            <p>DrawerFit creates bins sized directly to your drawer, not to the Gridfinity 42&nbsp;mm grid — so it isn't a Gridfinity generator.</p>
+            <summary>Does PrintFit work with Gridfinity?</summary>
+            <p>PrintFit creates bins sized directly to your drawer, not to the Gridfinity 42&nbsp;mm grid — so it isn't a Gridfinity generator.</p>
           </details>
           <details>
             <summary>How do I save a design and open it on another device?</summary>
@@ -619,7 +616,7 @@
           <a class="guide-card" href="guides/drawer-organizer-tolerance-guide.html"><span class="kicker">Guide · Fit &amp; tolerances</span><strong>Gap, clearance &amp; fit</strong><span class="desc">Which numbers to tweak if a bin is too tight or too loose, and how to calibrate with one test print.</span></a>
           <a class="guide-card" href="guides/best-3d-print-settings-drawer-organizers.html"><span class="kicker">Guide · Print settings</span><strong>Best print settings</strong><span class="desc">PLA vs PETG, walls, infill, speed, and a realistic filament estimate for a full set.</span></a>
           <a class="guide-card" href="guides/why-not-gridfinity.html"><span class="kicker">From the maker</span><strong>Why not Gridfinity?</strong><span class="desc">See how much space a 42&nbsp;mm grid leaves unused in a 14-inch drawer.</span></a>
-          <a class="guide-card" href="guides/"><span class="kicker">All guides</span><strong>Every DrawerFit guide</strong><span class="desc">Measuring, ideas, tolerances and print settings in one place.</span></a>
+          <a class="guide-card" href="guides/"><span class="kicker">All guides</span><strong>All drawer organizer guides</strong><span class="desc">Measuring, ideas, tolerances and print settings in one place.</span></a>
         </div>
       </div>
     </section>
@@ -646,7 +643,7 @@
         <a href="https://github.com/breckenedge/printfit/issues" data-issues-link target="_blank" rel="noopener">Feedback &amp; ideas</a>
         <a href="#app">Back to generator</a>
       </div>
-      <p class="footer-small">© <span id="year">2026</span> PrintFit · DrawerFit is free to use. Your files, your printer, your drawers.</p>
+      <p class="footer-small">© <span id="year">2026</span> PrintFit · Free to use. Your files, your printer, your drawers.</p>
     </div>
   </footer>
 
@@ -715,6 +712,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-S563DHTZ.js"></script>
+  <script type="module" src="assets/app-KRHI2EZ5.js"></script>
 </body>
 </html>

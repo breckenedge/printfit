@@ -1,7 +1,3 @@
-/* ==========================================================================
-   PrintFit / DrawerFit — site styles
-   ========================================================================== */
-
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;
@@ -228,17 +224,6 @@ button {
   font-size: 19px;
   letter-spacing: -0.025em;
 }
-.brand-tag {
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.085em;
-  text-transform: uppercase;
-  color: #5f6979;
-  background: #eae5da;
-  border-radius: 999px;
-  padding: 3px 8px;
-  margin-left: 2px;
-}
 .topnav {
   display: flex;
   align-items: center;
@@ -366,65 +351,41 @@ body[data-mode="laser"] {
 .cloud-dialog input { flex: 1; min-width: 0; padding: 10px; border: 1px solid #94a3b8; border-radius: 8px; }
 
 .hero {
-  width: min(880px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 46px 0 30px;
-  text-align: center;
-}
-.eyebrow {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 6px 13px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-line);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-size: 12.5px;
-  font-weight: 600;
-  letter-spacing: 0.005em;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(1240px, calc(100% - 48px));
+  margin: 24px auto 18px;
 }
+.hero h1 {
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.lede {
+  margin: 5px 0 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.cloud-bar {
+  margin: 0;
+  max-width: 100%;
+}
+.cloud-bar span:empty { display: none; }
 .pulse-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
   flex: none;
-  background: var(--accent);
-  animation: pulse-warm 2.4s ease-in-out infinite;
-}
-.preview-badge .pulse-dot {
   background: #4ade80;
-  animation-name: pulse-cool;
-}
-@keyframes pulse-warm {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(242, 106, 27, 0.42); }
-  50% { box-shadow: 0 0 0 5px rgba(242, 106, 27, 0); }
+  animation: pulse-cool 2.4s ease-in-out infinite;
 }
 @keyframes pulse-cool {
   0%, 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.5); }
   50% { box-shadow: 0 0 0 5px rgba(74, 222, 128, 0); }
-}
-.hero h1 {
-  margin: 18px 0 16px;
-  font-size: clamp(34px, 4.7vw, 58px);
-  line-height: 1.04;
-  letter-spacing: -0.038em;
-  text-wrap: balance;
-}
-.hero .hl {
-  background: linear-gradient(180deg, transparent 63%, rgba(242, 106, 27, 0.27) 63%, rgba(242, 106, 27, 0.27) 93%, transparent 93%);
-  padding: 0 0.06em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-.lede {
-  margin: 0 auto;
-  max-width: 640px;
-  font-size: clamp(15.5px, 1.45vw, 18px);
-  line-height: 1.6;
-  color: var(--ink-2);
-  text-wrap: pretty;
 }
 
 .noscript {
@@ -464,24 +425,10 @@ body[data-mode="laser"] {
   border-radius: 22px 0 0 22px;
   min-width: 0;
 }
-.controls-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
 .controls-title {
+  margin-bottom: 14px;
   font-size: 18px;
   letter-spacing: -0.02em;
-}
-.units-note {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #59637a;
-  white-space: nowrap;
 }
 .mini-label {
   display: block;
@@ -495,18 +442,20 @@ body[data-mode="laser"] {
   margin-bottom: 4px;
 }
 .presets {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin-top: 8px;
 }
+.chip:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .chip {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
   gap: 5px;
-  padding: 6px 10px;
+  padding: 8px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 9px;
   background: #fff;
   color: var(--ink-2);
   font-size: 12.5px;
@@ -2080,9 +2029,6 @@ dialog.modal[open] {
     padding: 5px 9px;
     font-size: 12.5px;
   }
-  .brand-tag {
-    display: none;
-  }
   .app {
     width: calc(100% - 24px);
     border-radius: 18px;
@@ -2097,14 +2043,6 @@ dialog.modal[open] {
   .controls {
     border-radius: 0 0 18px 18px;
     padding: 16px 14px 18px;
-  }
-  .hero {
-    padding: 30px 0 22px;
-  }
-  .eyebrow {
-    font-size: 11.5px;
-    padding: 5px 11px;
-    text-align: left;
   }
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2247,20 +2185,10 @@ dialog.modal[open] {
   .units-btn, .mode-toggle-btn { padding: 8px 10px; }
 }
 
-[data-mode] .hero {
-  padding: 22px 0 16px;
-  width: min(980px, calc(100% - 32px));
-}
-[data-mode] .hero h1 {
-  margin: 10px 0 8px;
-  font-size: clamp(28px, 3.6vw, 46px);
-}
-[data-mode] .lede { max-width: 760px; font-size: 15px; }
-[data-mode="laser"] .hl {
-  background: linear-gradient(transparent 65%, #dcd1fa 65% 93%, transparent 93%);
+@media (max-width: 800px) {
+  .hero { flex-direction: column; text-align: center; margin: 16px auto 12px; }
 }
 [data-mode="laser"] .actions-download { background: #faf8ff; }
-[data-mode="laser"] .eyebrow .pulse-dot { animation: none; }
 #laserSheetGroup {
   padding: 14px 12px;
   border: 1px solid var(--accent-line);
@@ -2286,10 +2214,6 @@ dialog.modal[open] {
 .laser-style-options label:focus-within { outline: 2px solid var(--accent); }
 #bedPreset { font-size: 14px; }
 @media (max-width: 640px) {
-  [data-mode] .hero { padding: 16px 0 12px; }
-  [data-mode] .hero h1 { margin: 0 0 6px; }
-  [data-mode] .eyebrow { display: none; }
-  [data-mode] .lede { font-size: 14px; line-height: 1.4; }
   #laserSheetGroup { margin-inline: -6px; padding-inline: 8px; }
   [data-mode] .stat-wide .stat-value { font-size: 14px; }
 }
@@ -2534,10 +2458,6 @@ dialog.modal[open] {
   .brand-mark {
     box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
   }
-  .brand-tag {
-    color: #b5c1d6;
-    background: #1c2638;
-  }
 
   .units-toggle,
   .mode-toggle {
@@ -2558,13 +2478,6 @@ dialog.modal[open] {
     color: #fff;
   }
 
-  .hero .hl {
-    background: linear-gradient(180deg, transparent 63%, rgba(242, 106, 27, 0.34) 63%, rgba(242, 106, 27, 0.34) 93%, transparent 93%);
-  }
-  [data-mode="laser"] .hl {
-    background: linear-gradient(transparent 65%, rgba(139, 108, 232, 0.38) 65% 93%, transparent 93%);
-  }
-
   .noscript,
   .notes {
     border-color: #5c4518;
@@ -2580,7 +2493,6 @@ dialog.modal[open] {
   .controls {
     background: #111826;
   }
-  .units-note,
   .mini-label,
   .group-hint,
   .field-label,

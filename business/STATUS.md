@@ -97,7 +97,7 @@ blocked on a human.
 
 | Item | Status | Where |
 |---|---|---|
-| Business idea + brand ("PrintFit", product "DrawerFit") | done | this folder, `site/` |
+| Business idea + brand ("PrintFit") | done | this folder, `site/` |
 | Working generator (JSCAD) with fit-first sizing | done | `src/generator.js` |
 | Live 3D preview (three.js, orbit/top/reset, shadows) | done | `src/viewer.js` |
 | Full UI: presets, steppers, inputs, stats, notes, toasts, responsive | done | `src/main.js`, `site/index.html`, `src/styles.css` |
@@ -156,14 +156,14 @@ Constraint from the operator: no posting from their social accounts. With no car
 
 ## Paid test prepped for Google Ads + Bing (2026-12-16)
 
-- Operator wired up **Google Ads and Microsoft Advertising (Bing)**; Reddit Ads not set up. `business/ADS-TEST.md` rewritten for search: two ad groups (DrawerFit, SkådisFit), 10–12 phrase keywords each, campaign negatives, char-verified RSA headlines/descriptions, sitelinks, tagged URLs (`utm_source=ad_google` → `ref_ad_google`, `utm_source=ad_bing` → `ref_ad_bing`), budgets ($4/day Google + $2/day Bing, or $3+$5 if Bing's minimum applies; **$20 hard cap combined**), kill rules and results log. Bing setup = import from Google Ads, then switch URLs to `utm_source=ad_bing`.
+- Operator wired up **Google Ads and Microsoft Advertising (Bing)**; Reddit Ads not set up. `business/ADS-TEST.md` rewritten for search: two ad groups (PrintFit, SkådisFit), 10–12 phrase keywords each, campaign negatives, char-verified RSA headlines/descriptions, sitelinks, tagged URLs (`utm_source=ad_google` → `ref_ad_google`, `utm_source=ad_bing` → `ref_ad_bing`), budgets ($4/day Google + $2/day Bing, or $3+$5 if Bing's minimum applies; **$20 hard cap combined**), kill rules and results log. Bing setup = import from Google Ads, then switch URLs to `utm_source=ad_bing`.
 - `tools/metrics.mjs`: counter reads now paced (150 ms) with 429 back-off/retry (Abacus rate-limits bursts); REF_SOURCES includes ad_google, ad_bing, ad_microsoft, ad_reddit. No tagged visits yet; untagged page views since the webdriver filter: home 37, skadisfit 10, ideas 8, measure 5, SKÅDIS 3, print-settings 1 (mix of operator/real and one verification hit).
 - GitHub repo traffic now shows 3 views (1 unique) and 157 clones (58 unique) — clones are almost certainly bots/mirrors; not a meaningful channel signal.
 
 ## Paid-test prep + SkådisFit canvas fix (2026-12-15T15:2xZ)
 
 - Operator: no social/HN posting (r/functionalprint prohibits it); prefers paid ads. Wrote **business/ADS-TEST.md**: Reddit Ads phase 1 ($5/day × 4 days = $20 hard cap, objective Traffic, maker communities), Google Search phase 2 (only if phase 1 shows downloads), exact copy, tagged URLs (`utm_source=ad_reddit` / `ad_google`), kill rules, results log. $20 is planned, **not spent**.
-- Created ad creatives (1200×628): `media/ads/ad-drawerfit-1200x628.png`, `media/ads/ad-skadisfit-1200x628.png` via `tools/make-ads.mjs`; preview capture `site/skadis-ad-preview.png`.
+- Created ad creatives (1200×628): `media/ads/ad-printfit-1200x628.png`, `media/ads/ad-skadisfit-1200x628.png` via `tools/make-ads.mjs`; preview capture `site/skadis-ad-preview.png`.
 - **Bug found while making the ad:** the SkådisFit canvas (`#hookViewer`) had no CSS sizing rule (the drawer canvas uses `#viewer`), so the 3D scene was rendered at buffer size and clipped/shifted inside the frame. Added `#hookViewer { width:100%; height:100%; … }` in `src/skadis.css`; verified the shelf preview is now centred and complete in the ad and on the page.
 - Counters are now automation-free (webdriver excluded) and utm-tagged; real organic PV today ≈ 0.
 
@@ -184,7 +184,7 @@ GSC + Bing sitemaps verified/submitted by the operator; search data needs days�
 - One monolithic 800 KB IIFE bundle → **ESM code-splitting**: entry `app.js` 28 KB + JSCAD chunk 180 KB; three.js/viewer (570 KB) and the SkådisFit controller load as separate lazy chunks via dynamic import after the UI is ready. Script tags switched to `type="module"`.
 - 29 color-contrast failures (light grays, orange link text) → darkened muted text to `#59637a`/`#5f697c` and accent-strong to `#b4470a`; 0 contrast failures now.
 
-**Verified live:** DrawerFit E2E 48/48 on the split build, SkådisFit shelf mode + preview loaded via lazy chunk, zero console/page errors. No user-visible regressions.
+**Verified live:** PrintFit E2E 48/48 on the split build, SkådisFit shelf mode + preview loaded via lazy chunk, zero console/page errors. No user-visible regressions.
 
 ## Measurement gap closed — instrumentation + baseline (2026-12-15T14:54Z)
 
@@ -199,7 +199,7 @@ GSC + Bing sitemaps verified/submitted by the operator; search data needs days�
 ## “Drawer organizer ideas” guide shipped (2026-12-15T14:49Z)
 
 - New SEO guide: **https://printfit.app/guides/drawer-organizer-ideas.html** — 8 room-by-room layouts (Desk, Junk, Bathroom vanity, Nightstand, Kitchen utensils, Garage small parts, Cutlery tray, Charger & cable drawer). Every card shows the drawer size, grid, finished bin dimensions and a PLA filament estimate **computed directly from the generator** (e.g. Desk 520×420×75 3×2 → 172.3×209.2×73 mm bins, ≈1,105 g total; Garage 680×460×70 4×3 → ≈2,462 g).
-- Each card has an **“Open this setup”** link with exact DrawerFit query params (e.g. `/?w=680&d=460&h=70&c=4&r=3&wt=2&fl=1.6&dx=1&dy=1`) — verified: the Kitchen link opens DrawerFit at 188.8×239.2×58.0 mm bins, 8 bins, ≈1,508 g.
+- Each card has an **“Open this setup”** link with exact PrintFit query params (e.g. `/?w=680&d=460&h=70&c=4&r=3&wt=2&fl=1.6&dx=1&dy=1`) — verified: the Kitchen link opens PrintFit at 188.8×239.2×58.0 mm bins, 8 bins, ≈1,508 g.
 - Advice sections: how to use a setup, how to choose a layout (grid, dividers, shorter bins, filament), links to the measuring/tolerance/print-settings guides; Article + BreadcrumbList + ItemList + FAQPage JSON-LD.
 - Internal linking: guides hub now 5 items; homepage guides grid switched to **3 × 2** — 5 guides + an “All guides” card (6 cards, responsive 3/2/1); sitemap now 8 URLs; IndexNow HTTP 200 for ideas + hub + home; live pages 200, 8 idea cards shown.
 - Verification: local headless Chrome — 8 cards, 8 setup links, Kitchen link opens correct preset, homepage 6 cards / 3 columns, hub 5 items, no overflow desktop/mobile, zero console errors.
@@ -228,7 +228,7 @@ GSC + Bing sitemaps verified/submitted by the operator; search data needs days�
 - Real board geometry taken from the operator's proven `parametric-skadis-flat-mount`: 5 × 15 mm slots, 40 mm same-row pitch, 20 mm staggered rows, 5 mm board; latch peg 4.4 mm wide, tab 7.5 mm + lip 5.5 mm through the slot, 0.4 mm clearance. Inputs: hook width, arm reach, arm thickness, tip rise, tip thickness, brace. Widths < 47 mm use one peg; 47 mm+ add a second peg 40 mm apart. STL is pre-rotated to lie flat on its side — support-free printing.
 - UI/UX: live three.js mounted preview (three-quarter side view so the J-profile, brace and latch peg are visible), 4 presets (Keys hook, Cable hook, Headphones, Shelf bracket), stats (mounting, arm, print footprint, PLA estimate), notes, shareable URL, localStorage, copy link, mobile layout, FAQ + JSON-LD (WebApplication, BreadcrumbList, FAQPage), canonical/OG for `https://printfit.app/skadisfit/`.
 - Homepage: topbar SkådisFit link, “SkådisFit is here” strip, FAQ answer updated, Pro-modal copy updated; sitemap + IndexNow (HTTP 200) for the new URL; Polar product description updated (2,506 chars, SkådisFit listed as live & free; old “upcoming” wording removed).
-- Verification: `tools/test-skadis.mjs` 44/44 (spec sanity, clamps, presets, mounted/print bounding boxes, binary STL consistency, **watertight mesh for default + all presets**); live smoke on https://printfit.app/skadisfit/ (stats, preset change, STL download 5,284 bytes, mobile, zero page errors); DrawerFit live regression 48/48.
+- Verification: `tools/test-skadis.mjs` 44/44 (spec sanity, clamps, presets, mounted/print bounding boxes, binary STL consistency, **watertight mesh for default + all presets**); live smoke on https://printfit.app/skadisfit/ (stats, preset change, STL download 5,284 bytes, mobile, zero page errors); PrintFit live regression 48/48.
 - Build note: `assets/app.js` now dispatches on `body[data-tool]` and lazily initialises the SkådisFit controller on /skadisfit/; bundle grew ~13 KB raw (785 → 798 KB).
 - Token cost of this phase: ~$0.09 (cumulative $0.5674, 0.76% of $75).
 
@@ -277,6 +277,6 @@ GSC + Bing sitemaps verified/submitted by the operator; search data needs days�
   Accepted trade-off for a $9 static product; see risks in [PLAN.md](PLAN.md).
 - Filament estimate assumes solid walls/floor (accurate for 1.6 mm walls printed with
   perimeters); it doesn't model infill percentage.
-- Gridfinity baseplates are not supported; DrawerFit bins are sized directly to the drawer.
+- Gridfinity baseplates are not supported; PrintFit bins are sized directly to the drawer.
 - The "SkådisFit" generator is a roadmap item, not built yet.
 - Pro private signing key lives only in `business/private/` (gitignored) — back it up.

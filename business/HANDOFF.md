@@ -7,7 +7,7 @@ Repo/cwd: `C:\Users\aaron\code\codex-idea-pad` (remote: `breckenedge/printfit`, 
 
 - **Live:** https://printfit.app/ (dedicated domain at Porkbun, HTTPS enforced; apex/www redirects; `github.io/printfit` and `www.breckenridge.dev/printfit/` 301 to it).
 - **Products (static, browser-only, JSCAD + three.js, no backend):**
-  - **DrawerFit** — free custom-fit 3D-printable drawer organizer generator; **Pro $9 one-time** (stepped row heights, finger scoop, commercial-use license) via **Polar** checkout `https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV` (success URL `https://printfit.app/?pro=success`; Polar license keys validated client-side against Polar's public validate endpoint; org `fe16d2ce-750f-4522-b941-a66db4d74e9a`, benefit `ef8a43f0-baf1-42eb-a02c-bb34557c2c4a`).
+  - **PrintFit** — free custom-fit 3D-printable drawer organizer generator; **Pro $9 one-time** (stepped row heights, finger scoop, commercial-use license) via **Polar** checkout `https://buy.polar.sh/polar_cl_GbwnjChPybjZzQyXayzUPyz7j9bj7aopC24Fk3OXiRV` (success URL `https://printfit.app/?pro=success`; Polar license keys validated client-side against Polar's public validate endpoint; org `fe16d2ce-750f-4522-b941-a66db4d74e9a`, benefit `ef8a43f0-baf1-42eb-a02c-bb34557c2c4a`).
   - **5 guides** at `/guides/` (measure, ideas, tolerances, print settings, Gridfinity); 7 URLs in sitemap.
 - **Email:** `support@printfit.app` → Porkbun forwarding → `aaronbreckenridge@gmail.com`. Polar org website/support email set.
 - **Sales so far:** 1 paid order (operator's own test purchase, $9.00 + $0.58 tax; 1 license key, 2 validations). No organic sales yet.
