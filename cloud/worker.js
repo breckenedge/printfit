@@ -115,7 +115,7 @@ async function route(req, env, ctx, headers) {
       const { state, mode } = JSON.parse(data)
       const { drawerW: width, drawerD: depth, cols, rows } = state
       const preview = { mode, drawerW: width, drawerD: depth, cols, rows }
-      for (const key of ['margin', 'gap', 'wall', 'cornerRadius', 'divX', 'divY', 'table',
+      for (const key of ['margin', 'gap', 'wall', 'cornerRadius', 'scoop', 'divX', 'divY', 'table',
         'binColor', 'binColors', 'lightweight', 'split', 'bedX', 'bedY']) preview[key] = state[key]
       return { ...item, width, depth, cols, rows, preview }
     })

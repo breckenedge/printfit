@@ -234,7 +234,8 @@ function preview(item) {
     const { binW: w, binD: d, divX, divY } = cell
     const x = (p.drawerW - w) / 2 + cell.x
     const y = (p.drawerD - d) / 2 - cell.y
-    tile.append(svg('rect', { x, y, width: w, height: d, rx: p.cornerRadius,
+    const rx = layout.variants?.get(cell.key)?.params.cornerRadius ?? p.cornerRadius
+    tile.append(svg('rect', { x, y, width: w, height: d, rx,
       fill: cell.color || (p.mode === 'laser' ? '#e6c28b' : p.binColor) }))
     let path = ''
     for (let i = 1; i <= divX; i++) path += 'M' + (x + w * i / (divX + 1)) + ' ' + y + 'v' + d
