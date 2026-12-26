@@ -36,7 +36,7 @@ at `abacus.jasoncameron.dev` (namespace `printfit-app`). Analytics requests use 
 | Category | Counter keys | Trigger |
 |---|---|---|
 | Page views | `pv_home`, `pv_guides`, `pv_guides-<slug>` | one per page load (`analytics.js`, every page incl. guides) |
-| DrawerFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_vase`, `ev_drawer_open_bambu`, `ev_drawer_open_prusa`, `ev_drawer_open_orca`, `ev_drawer_split`, `ev_laser_zip`, `ev_drawer_copylink` | preset click, ZIP/STL/3MF/split/laser download, copy link |
+| PrintFit actions | `ev_drawer_preset`, `ev_drawer_zip`, `ev_drawer_single`, `ev_drawer_vase`, `ev_drawer_open_bambu`, `ev_drawer_open_prusa`, `ev_drawer_open_orca`, `ev_drawer_split`, `ev_laser_zip`, `ev_drawer_copylink` | preset click, ZIP/STL/3MF/split/laser download, copy link |
 | Pro funnel (client) | `ev_pro_modal`, `ev_pro_buy_click`, `ev_pro_unlock` | Offer viewed, checkout button clicked, valid license applied |
 | Checkout return | `ev_pro_return` | Success URL loaded, including reloads and already active browsers |
 | Money/funnel truth | checkouts created/succeeded, paid orders, revenue, tax, license keys granted, validations | Polar CLI (`polar checkouts/orders/license_keys list --json`) |
@@ -113,7 +113,7 @@ the file if given the verification token). No code changes otherwise.
   Pro interest → paid orders.
 - Cite conversion rates from < ~100 visits or from counters that include QA hits.
 
-## DrawerFit Pro interest
+## PrintFit Pro interest
 
 Run `node tools/metrics.mjs` for the table or add `--json` for `pro_interest`.
 These are cumulative actions by free browsers. They cannot identify people, link
@@ -164,7 +164,7 @@ can fail independently, so totals need not reconcile exactly.
 ## Export coverage and project retention
 
 The report's `export_actions` section includes all eight supported export counters (standard
-DrawerFit ZIP and STL, vase 3MF, direct Bambu/Prusa/Orca 3MF, split ZIP and laser ZIP). It presents a full total only when all counters
+PrintFit ZIP and STL, vase 3MF, direct Bambu/Prusa/Orca 3MF, split ZIP and laser ZIP). It presents a full total only when all counters
 are available, otherwise a known subtotal and missing keys. These count export actions
 initiated by the app, not files, unique browsers, successful physical prints or attributed ad conversions.
 `ev_total` and the existing funnel CSV preserve their prior definitions and columns.

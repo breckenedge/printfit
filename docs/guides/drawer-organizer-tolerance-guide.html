@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Drawer Organizer Tolerances: Gap, Clearance &amp; Fit Guide | DrawerFit</title>
+  <title>Drawer Organizer Tolerances: Gap, Clearance &amp; Fit Guide | PrintFit</title>
   <meta name="description" content="What gap between 3D-printed bins and how much top clearance should you use? Practical tolerance guidance, defaults that work on most printers, and how to calibrate with one test print.">
   <link rel="canonical" href="https://printfit.app/guides/drawer-organizer-tolerance-guide.html">
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
@@ -34,7 +34,7 @@
       {
         "@type": "BreadcrumbList",
         "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "DrawerFit", "item": "https://printfit.app/" },
+          { "@type": "ListItem", "position": 1, "name": "PrintFit", "item": "https://printfit.app/" },
           { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://printfit.app/guides/" },
           { "@type": "ListItem", "position": 3, "name": "Tolerances and fit", "item": "https://printfit.app/guides/drawer-organizer-tolerance-guide.html" }
         ]
@@ -46,24 +46,22 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="../" aria-label="DrawerFit home">
+      <a class="brand" href="../" aria-label="PrintFit home">
         <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101827"/><rect x="6" y="6" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/><rect x="17.5" y="6" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="6" y="17.5" width="8.5" height="8.5" rx="2" fill="#ffb27a"/><rect x="17.5" y="17.5" width="8.5" height="8.5" rx="2" fill="#ff7a1f"/></svg>
         <span class="brand-name">PrintFit</span>
-        <span class="brand-tag">DrawerFit Guides</span>
       </a>
       <nav class="topnav" aria-label="Main">
-        <a href="../" class="toplink">Generator</a>
         <a href="./" class="toplink">Guides</a>
         <a href="../#faq" class="toplink">FAQ</a>
         <a href="https://github.com/breckenedge/printfit" class="toplink" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn btn-dark btn-sm" href="../">Open DrawerFit</a>
+        <a class="btn btn-dark btn-sm" href="../">Open generator</a>
       </nav>
     </div>
   </header>
 
   <main class="article-wrap">
     <nav class="breadcrumbs" aria-label="Breadcrumb">
-      <a href="../">DrawerFit</a><span aria-hidden="true">/</span><a href="./">Guides</a><span aria-hidden="true">/</span><span>Tolerances and fit</span>
+      <a href="../">PrintFit</a><span aria-hidden="true">/</span><a href="./">Guides</a><span aria-hidden="true">/</span><span>Tolerances and fit</span>
     </nav>
 
     <p class="article-kicker">Guide · Fit &amp; tolerances · 5 min read</p>
@@ -82,16 +80,16 @@
           </tbody>
         </table>
       </div>
-      <p>Everything else is arithmetic. For each axis, DrawerFit fits the bins into the usable space and floors the result to 0.1&nbsp;mm (about 0.004&nbsp;in), so the worst case is a hair of extra room — never an oversized bin.</p>
+      <p>Everything else is arithmetic. For each axis, PrintFit fits the bins into the usable space and floors the result to 0.1&nbsp;mm (about 0.004&nbsp;in), so the worst case is a hair of extra room — never an oversized bin.</p>
 
-      <h2>How DrawerFit sizes each bin</h2>
+      <h2>How PrintFit sizes each bin</h2>
       <p>For a uniform grid with inside drawer width <strong>W</strong>, outer margin <strong>m</strong>, <strong>C</strong> columns and gap <strong>g</strong>, each bin's width is:</p>
       <div class="callout"><strong>bin width = floor₀.₁( (W − 2m − (C − 1)·g) ÷ C )</strong><br>The same formula runs for depth with the row count. Height is simply the drawer height minus the top clearance, unless you customize a row or an individual bin.</div>
       <p>Because each bin is rounded <em>down</em> to the next 0.1&nbsp;mm (about 0.004&nbsp;in), the whole set always fits inside the drawer's real dimensions. The preview shows the drawer fill percentage and how much space remains, so you can see the trade-off before you print.</p>
 
       <h2>What happens to the gap when you merge bins?</h2>
       <p>In the <a href="./drawer-organizer-ideas.html#hardware">fastener tray example</a>, merging two 4 in bins turns the gap between them into usable space. The tray ends up just over 8 in wide. The gap to the next bin stays the same.</p>
-      <p>Double-click the width in Top to enter a new value. DrawerFit resizes adjacent columns to keep the drawer width fixed. If a bin spans the entire drawer, change the outer margin to adjust its fit. Height changes apply only to the selected bin and stay within the available clearance.</p>
+      <p>Double-click the width in Top to enter a new value. PrintFit resizes adjacent columns to keep the drawer width fixed. If a bin spans the entire drawer, change the outer margin to adjust its fit. Height changes apply only to the selected bin and stay within the available clearance.</p>
 
       <h2>Calibrate with one test bin</h2>
       <p>You don't need to recalibrate your printer to get a good fit — one quick print tells you everything:</p>
@@ -132,7 +130,7 @@
       <div class="cta-card">
         <div>
           <h2>Try it with your own tolerance settings</h2>
-          <p>DrawerFit's live preview shows each bin's size and the remaining slack as you change the gap and clearance. Free, in your browser.</p>
+          <p>PrintFit's live preview shows each bin's size and the remaining slack as you change the gap and clearance. Free, in your browser.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="../">Tune your set <span aria-hidden="true">→</span></a>
       </div>
@@ -140,7 +138,7 @@
       <nav class="guide-nav" aria-label="More guides">
         <a class="guide-card" href="./how-to-measure-a-drawer.html"><span class="kicker">Guide</span><strong>How to measure a drawer</strong><span class="desc">Get the inside width, depth and height right in two minutes.</span></a>
         <a class="guide-card" href="./best-3d-print-settings-drawer-organizers.html"><span class="kicker">Guide</span><strong>Best print settings</strong><span class="desc">PLA vs PETG, walls, infill, speed and filament estimates.</span></a>
-        <a class="guide-card" href="./"><span class="kicker">All guides</span><strong>DrawerFit guides</strong><span class="desc">Measuring, tolerances and print settings in one place.</span></a>
+        <a class="guide-card" href="./"><span class="kicker">All guides</span><strong>PrintFit guides</strong><span class="desc">Measuring, tolerances and print settings in one place.</span></a>
       </nav>
     </div>
   </main>
@@ -152,12 +150,12 @@
         <div><strong>PrintFit</strong><span>Tools that make things fit.</span></div>
       </div>
       <div class="footer-links">
-        <a href="../">DrawerFit generator</a>
+        <a href="../">PrintFit generator</a>
         <a href="./">Guides</a>
         <a href="https://github.com/breckenedge/printfit" target="_blank" rel="noopener">Source on GitHub</a>
         <a href="https://github.com/breckenedge/printfit/issues" target="_blank" rel="noopener">Feedback</a>
       </div>
-      <p class="footer-small">© 2026 PrintFit · DrawerFit is free to use. Your files, your printer, your drawers.</p>
+      <p class="footer-small">© 2026 PrintFit · Free to use. Your files, your printer, your drawers.</p>
     </div>
   </footer>
   <script src="../assets/analytics.js" defer></script>

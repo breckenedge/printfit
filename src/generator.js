@@ -1,6 +1,4 @@
 /*
- * PrintFit / DrawerFit — geometry engine
- *
  * JSCAD with Earcut for the top rim. Runs identically in Node (tests, sample generation) and in the
  * browser bundle. All dimensions are millimetres.
  */
@@ -787,7 +785,7 @@ export function buildMesh(geom) {
 function meshToStl(verts, tris, color) {
   const buf = new ArrayBuffer(84 + 50 * tris.length)
   const dv = new DataView(buf)
-  const header = 'PrintFit DrawerFit binary STL - millimeters'
+  const header = 'PrintFit binary STL - millimeters'
   for (let i = 0; i < header.length && i < 80; i++) dv.setUint8(i, header.charCodeAt(i))
   if (color) {
     const rgb = parseInt(color.slice(1), 16)

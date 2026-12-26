@@ -1,9 +1,9 @@
 # PrintFit print-quality research notes
 
-FDM best practices so **DrawerFit** bins print cleanly, with no corner warping,
+FDM best practices so **PrintFit** bins print cleanly, with no corner warping,
 weak thin walls, broken overhangs, stringing on stepped rows, or lifting on big footprints.
 
-Applies to the models DrawerFit produces today (from `src/generator.js`):
+Applies to the models PrintFit produces today (from `src/generator.js`):
 
 | Feature | Current generator default |
 |---|---|

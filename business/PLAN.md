@@ -6,7 +6,7 @@
 
 ## 1. One-liner
 
-**PrintFit** makes small, precise browser tools for makers. The first product, **DrawerFit**,
+**PrintFit** makes small, precise browser tools for makers. The drawer organizer generator
 turns a drawer's inside measurements into a set of print-ready 3D-printable organizer bins
 that fit to the millimetre — free, with no signup. A one-time **$9 Pro** license adds
 advanced controls (stepped row heights, finger scoop) and a commercial-use license.
@@ -56,7 +56,7 @@ and gives me a complete, printable set in under two minutes.
 
 ## 5. Product
 
-### Free (DrawerFit)
+### Free (PrintFit)
 - Drawer inside width/depth/height, columns × rows, gap slider, presets.
 - Bin style: wall, floor, corner radius, dividers across/deep.
 - Live 3D preview (orbit, top view, reset), camera auto-fit.
@@ -82,7 +82,7 @@ and gives me a complete, printable set in under two minutes.
 
 ## 6. Differentiation / moat
 
-| Alternative | Weakness vs. DrawerFit |
+| Alternative | Weakness vs. PrintFit |
 |---|---|
 | Etsy / Cults3D STL files | Fixed sizes; per-file pricing; can't match my drawer |
 | OpenSCAD scripts / parametric generators | Install toolchain or run desktop app; rougher UX; no shareable link |
@@ -144,7 +144,7 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 
 **Done in this session (2026-12-15):**
 - Idea, positioning, brand, and full product design.
-- Built and verified the complete DrawerFit product (33 unit tests, 48 E2E browser checks,
+- Built and verified the complete PrintFit product (33 unit tests, 48 E2E browser checks,
   mesh integrity across fixed + 40 random configs).
 - Pro gating + offline ECDSA license system + key issuance tool.
 - Deployed live on GitHub Pages at **https://printfit.app/** (dedicated domain at Porkbun, WHOIS privacy, support@printfit.app forwarding; the github.io URL 301-redirects there); SEO/meta/OG/sitemap/robots/guides in place; IndexNow submitted.

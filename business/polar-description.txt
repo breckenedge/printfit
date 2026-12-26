@@ -1,6 +1,6 @@
 Print bigger. Use less filament. Sell your prints.
 
-PrintFit Pro adds these DrawerFit exports for $9 USD once, with no subscription.
+PrintFit Pro adds these exports for $9 USD once, with no subscription.
 
 • Split oversized bins into bed-sized pieces that join with press-fit pins.
 • Print lightweight, single-wall bins with 3MF projects.

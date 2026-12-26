@@ -266,7 +266,7 @@ if (args.has('--json')) {
       retentionCell(cohort.repeat_export_within_30d, cohort.repeat30_mature, cohort.repeat30_rate))
   }
   console.log('  Rates appear only after the entire cohort has had its full observation window.')
-  console.log('\nDrawerFit Pro interest (free users, overlapping features)')
+  console.log('\nPrintFit Pro interest (free users, overlapping features)')
   for (const [id, label] of Object.entries(entries)) console.log('  ' + label.padEnd(30) + ' ' + fmt(interest.entries[id]))
   console.log('  Feature                    Tried   Gated download   Removed')
   for (const [id, label] of Object.entries(features)) {
