@@ -78,6 +78,7 @@ try {
       f.z.value='999'
       form.requestSubmit()
     })
+    assert.equal(await page.$eval('#binMenu [data-panel]:not([hidden])', el=>el.dataset.panel), 'size')
     assert.ok(await page.$eval('#binMenu [role=alert]',el=>el.textContent))
     assert.ok(await page.evaluate(()=>!window.__printfit.state.binNames['1,0']))
     await page.$eval('#binMenu form',form=>{form.elements.z.value='55'; form.requestSubmit()})
@@ -105,6 +106,7 @@ try {
       field.dispatchEvent(new Event('change'))
     })
     await open()
+    await page.click('#binMenu [data-tool=color]')
     await page.click('#binMenu [data-default]')
     await page.click('#binMenu [type=submit]')
     assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
@@ -132,13 +134,19 @@ try {
     await page.waitForSelector('#binMenu[open]', {timeout: 3000})
     assert.match(await page.$eval('#binTitle', el => el.textContent), /R1 C3/)
     assert.ok(await page.$eval('#binTooltip', el => el.hidden))
-    await page.$eval('#binMenu form', form => {
-      form.elements.label.value = 'Clips'
-      form.elements.color.value = '#2a8f5b'
-      form.elements.divX.value = '2'
-      form.elements.divY.value = '3'
-      form.requestSubmit()
-    })
+    await page.type('#binMenu [name=label]', 'Clips')
+    for (const tool of ['size', 'parts', 'split', 'color']) {
+      await page.click('#binMenu [data-tool='+tool+']')
+      assert.deepEqual(await page.$$eval('#binMenu [data-panel]:not([hidden])', panels => panels.map(p => p.dataset.panel)), [tool])
+      const box = await (await page.$('#binMenu')).boundingBox()
+      assert.ok(box.y + box.height <= height && box.height < 320)
+      if (tool === 'parts') {
+        await page.select('#binMenu [name=divX]', '2')
+        await page.select('#binMenu [name=divY]', '3')
+      }
+    }
+    await page.$eval('#binMenu [name=color]', field => { field.value = '#2a8f5b' })
+    await page.click('#binMenu [type=submit]')
     assert.equal(await page.$('#binMenu[open]'), null)
     const editedTop = await page.evaluate(() => window.__printfit.current.L.cells[2])
     assert.equal(editedTop.color, '#2a8f5b')
@@ -169,6 +177,7 @@ try {
     await page.$eval('#binMenu form',form=>{form.elements.color.value='#ffffff'; form.requestSubmit()})
     assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),'#ffffff')
     await open()
+    await page.click('#binMenu [data-tool=color]')
     await page.click('#binMenu [data-default]')
     await page.click('#binMenu [type=submit]')
     assert.equal(await page.evaluate(()=>window.__printfit.state.binColors['1,0']),undefined)
