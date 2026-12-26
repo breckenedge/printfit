@@ -235,6 +235,11 @@ try {
   await click('#modePrint')
   await page.setViewport({width: 360, height: 800})
   await click('#modeLaser')
+  const smallFields = await page.$$eval('input, textarea, select', fields => fields
+    .filter(field => ['text', 'number', 'email', 'textarea', 'select-one'].includes(field.type))
+    .filter(field => parseFloat(getComputedStyle(field).fontSize) < 16)
+    .map(field => field.id || field.name))
+  assert.deepEqual(smallFields, [])
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   if (process.env.SHOTS) await page.screenshot({path: 'mobile-qa.png'})
   await page.evaluateOnNewDocument(() => {
