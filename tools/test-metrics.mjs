@@ -45,31 +45,31 @@ for (const [id, row] of Object.entries(features)) {
 }
 const newExportKeys = [
   'ev_drawer_open_bambu', 'ev_drawer_open_prusa', 'ev_drawer_open_orca',
-  'ev_drawer_split', 'ev_laser_zip', 'ev_skadisfit_download_bucket',
+  'ev_drawer_split', 'ev_laser_zip',
 ]
 const exportKeys = [
   'ev_drawer_vase', 'ev_drawer_zip', 'ev_drawer_single',
-  'ev_skadisfit_download_hook', 'ev_skadisfit_download_shelf', ...newExportKeys,
+  ...newExportKeys,
 ]
 for (const key of newExportKeys) {
   assert.ok(reads.has(key))
   assert.equal(report.events[key], key === 'ev_laser_zip' ? null : 2)
 }
 assert.deepEqual(report.export_actions, {
-  total: null, known_subtotal: 20, missing_keys: ['ev_laser_zip'],
+  total: null, known_subtotal: 14, missing_keys: ['ev_laser_zip'],
   events: Object.fromEntries(exportKeys.map(key => [key, key === 'ev_laser_zip' ? null : 2])),
 })
 assert.equal(report.ev_total, 2 * (Object.keys(report.events).length - newExportKeys.length))
 assert.deepEqual(exportCsv[0], ['checked_at', 'export_actions_total', 'known_subtotal', ...exportKeys])
-assert.deepEqual(exportCsv[1].slice(1), ['', '20', ...exportKeys.map(key => key === 'ev_laser_zip' ? '' : '2')])
+assert.deepEqual(exportCsv[1].slice(1), ['', '14', ...exportKeys.map(key => key === 'ev_laser_zip' ? '' : '2')])
 assert.ok(Array.isArray(report.retention.cohorts))
 assert.equal(retentionCsv[0][1], 'week_utc')
 assert.equal(retentionCsv.length, report.retention.cohorts.length + 1)
 assert.equal(csv.length, 2)
-assert.equal(csv[0].length, 20)
-assert.equal(csv[1].length, 20)
-assert.equal(csv[0][7], 'ev_pro_modal')
-assert.equal(csv[1][7], '2')
+assert.equal(csv[0].length, 17)
+assert.equal(csv[1].length, 17)
+assert.equal(csv[0][6], 'ev_pro_modal')
+assert.equal(csv[1][6], '2')
 process.argv.splice(-2)
 await import('./metrics.mjs?human')
 assert.ok(output.some(line => /Gated download attempts\s+7/.test(line)))
@@ -78,13 +78,13 @@ assert.ok(output.some(line => /Stepped row heights\s+2\s+2\s+\u2014/.test(line))
 assert.ok(output.some(line => /Project retention \(first-export browser cohorts, not unique people\)/.test(line)))
 assert.ok(output.some(line => /Export actions \(not unique users; cumulative counters\)/.test(line)))
 assert.ok(output.some(line => /laser: ZIP download\s+—/.test(line)))
-assert.ok(output.some(line => /TOTAL\s+— \(incomplete; known subtotal 20; 1 unavailable\)/.test(line)))
+assert.ok(output.some(line => /TOTAL\s+— \(incomplete; known subtotal 14; 1 unavailable\)/.test(line)))
 exportUnavailable = false
 process.argv.push('--json')
 await import('./metrics.mjs?complete')
 const complete = JSON.parse(output.pop())
-assert.equal(complete.export_actions.total, 22)
-assert.equal(complete.export_actions.known_subtotal, 22)
+assert.equal(complete.export_actions.total, 16)
+assert.equal(complete.export_actions.known_subtotal, 16)
 assert.deepEqual(complete.export_actions.missing_keys, [])
 process.argv.pop()
 mock.restoreAll()

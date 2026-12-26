@@ -57,8 +57,7 @@ function browser({ start = t0, gpc = false, webdriver = false, blocked = false, 
 const exportEvents = [
   'ev_drawer_single', 'ev_drawer_zip', 'ev_drawer_vase',
   'ev_drawer_open_bambu', 'ev_drawer_open_prusa', 'ev_drawer_open_orca',
-  'ev_drawer_split', 'ev_laser_zip', 'ev_skadisfit_download_hook',
-  'ev_skadisfit_download_shelf', 'ev_skadisfit_download_bucket'
+  'ev_drawer_split', 'ev_laser_zip'
 ]
 for (const event of exportEvents) test('first export counts exactly once: ' + event, () => {
   const b = browser()
@@ -73,14 +72,14 @@ for (const event of exportEvents) test('first export counts exactly once: ' + ev
 test('same-session reload and other export do not count as return or repeat', () => {
   const b = browser()
   b.open()('ev_drawer_zip')
-  b.open(t0 + 15 * 60000)('ev_skadisfit_download_bucket')
+  b.open(t0 + 15 * 60000)('ev_drawer_single')
   assert.deepEqual(b.retention(), [prefix + 'first'])
 })
 test('later session and repeat export count once and use original UTC week', () => {
   const b = browser()
   b.open()('ev_drawer_zip')
-  const later = b.open(t0 + halfHour, '/skadisfit/')
-  later('ev_skadisfit_download_hook')
+  const later = b.open(t0 + halfHour)
+  later('ev_drawer_vase')
   b.open(t0 + day)('ev_laser_zip')
   assert.deepEqual(b.retention(), [prefix + 'first', prefix + 'return7', prefix + 'repeat30'])
   const saved = JSON.parse(b.backing.get(key))

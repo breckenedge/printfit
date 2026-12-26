@@ -258,9 +258,6 @@ try {
   assert(!await visible('#viewerFallback'))
   assert(await visible('#viewLaser'))
   assert(await visible('#laserPreview svg'))
-  await page.goto(new URL('skadisfit/', process.env.BASE_URL || 'http://localhost:4173/').href)
-  await page.waitForFunction(() => document.querySelector('#stFilSub')?.textContent.includes('PETG'))
-  await checkEmail('SkådisFit 3D printing')
   assert.deepEqual(errors, [])
   console.log('Mode switching, fit, units, SVG ZIP, reload and mobile checks passed')
 } finally {

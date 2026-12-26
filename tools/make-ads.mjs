@@ -1,9 +1,8 @@
 /*
  * Generates 1200x628 ad creatives for the paid test into media/ads/.
- * Needs the local server on :4173 (for the SkådisFit preview capture).
  */
 import puppeteer from 'puppeteer-core'
-import { existsSync, writeFileSync, unlinkSync } from 'node:fs'
+import { writeFileSync, unlinkSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -12,19 +11,6 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--hide-scrollbars'] })
 
-// 1. Skadisfit preview crop (wide shelf preset)
-{
-  const page = await browser.newPage()
-  await page.setViewport({ width: 1440, height: 1000, deviceScaleFactor: 2 })
-  await page.goto('http://localhost:4173/skadisfit/?type=shelf&w=152&d=100&h=60&f=5&l=14&lt=5&b=16', { waitUntil: 'networkidle0' })
-  await sleep(1400)
-  await page.addStyleTag({ content: '.preview-badge,.view-switch,.canvas-hint{display:none!important}' })
-  const el = await page.$('#canvasWrap')
-  await el.screenshot({ path: resolve(root, 'site/skadis-ad-preview.png') })
-  await page.close()
-}
-
-// 2. Ad cards
 function template({ tag, h1, sub, img, size = 51 }) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../docs/fonts/inter-latin-wght-normal.woff2') format('woff2-variations'); }
@@ -61,10 +47,6 @@ const ads = [
   {
     out: 'media/ads/ad-drawerfit-1200x628.png',
     data: { tag: 'DrawerFit', h1: 'Drawer organizers that <span class="hl">fit to the millimetre.</span>', sub: 'Measure your drawer, pick a grid, download <b>print-ready STLs</b> — sized to your space, free in your browser.', img: 'og-preview.png' },
-  },
-  {
-    out: 'media/ads/ad-skadisfit-1200x628.png',
-    data: { tag: 'SkådisFit', size: 46, h1: 'Hooks &amp; shelves for <span class="hl">your SKÅDIS board.</span>', sub: 'Sized to the real slot pattern. Pick a shape, download a <b>print-ready STL</b> — prints flat, no supports, free.', img: 'skadis-ad-preview.png' },
   },
 ]
 for (const ad of ads) {
