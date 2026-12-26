@@ -1,4 +1,5 @@
 import { parseInches } from './inches.js'
+import { laserPartsFit } from './laser.js'
 import {
   DEFAULTS,
   PRESETS,
@@ -16,7 +17,7 @@ import {
 import { recordInterest } from './pro-interest.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, partsTo3mf, vaseProject } from './three-mf.js'
-import { createEditor } from './table-editor.js'
+import { copyTable, createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
 import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud, refreshCloud, topDownPreview } from './cloud.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
@@ -808,10 +809,11 @@ function resolvePresetParams(pr) {
     laserStyle,
   }
   if (next.table) {
-    next.table = structuredClone(next.table)
-    if (ui.mode === 'print' && !computeLayout(next).params.bedFit?.ok) {
-      delete next.table
-    }
+    next.table = copyTable(next.table)
+    const layout = computeLayout(next)
+    if (ui.mode === 'laser') {
+      if (!laserPartsFit(layout) && laserPartsFit(computeLayout({ ...next, table: null }))) delete next.table
+    } else if (!layout.params.bedFit?.ok) delete next.table
   }
   return next
 }

@@ -190,6 +190,7 @@ try {
   await page.waitForSelector('#binMenu[open]')
   await page.tap('#binMenu [data-close]')
   await page.tap('[data-edit="range"]')
+  await page.$eval('[data-cell="4"]', el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
   await page.tap('[data-cell="4"]')
   assert.equal(await page.$('#binMenu[open]'),null)
   await page.tap('[data-edit="merge"]')
