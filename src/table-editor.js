@@ -58,6 +58,7 @@ function splitBin(layout, cell, table, axis, plan, extra) {
   }))
   extra.binNames = remap(extra.binNames)
   extra.binColors = remap(extra.binColors)
+  extra.binDiamondHoles = remap(extra.binDiamondHoles)
   if (k && extra.rowHeights) {
     extra.rowHeights = layout.depths.length === 1 ? null : layout.depths.flatMap((_, i) =>
       Array(offsets[i+1] - offsets[i]).fill(extra.rowHeights[i] ?? layout.params.binH))
@@ -81,6 +82,7 @@ function splitBin(layout, cell, table, axis, plan, extra) {
       child[k] = cuts[i-1]
       child[k+2] = cuts[i] - child[k]
       if (extra.binColors[key]) extra.binColors[child[0]+','+child[1]] = extra.binColors[key]
+      if (Object.hasOwn(extra.binDiamondHoles, key)) extra.binDiamondHoles[child[0]+','+child[1]] = extra.binDiamondHoles[key]
       add(child)
     }
   }
@@ -152,7 +154,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const [x,y] = key.split(',').map(Number)
       return x < cols && y < rows
     }))
-    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),...extra}, heightEdit, colorEdit)
+    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),binDiamondHoles:trim(read().binDiamondHoles),...extra}, heightEdit, colorEdit)
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -381,6 +383,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     defaultColor = baseColor
     resetColor = false
     fields.color.value = cell.color || defaultColor
+    fields.diamondHoles.checked = !!cell.diamondHoles
+    fields.diamondHoles.disabled = p.lightweight
     fields.x.disabled = cell.nx===p.cols
     fields.y.disabled = cell.ny===p.rows
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
@@ -437,7 +441,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       }
     }
     const key = nameKey(anchor)
-    const binNames = {...read().binNames}, binColors = {...read().binColors}
+    const binNames = {...read().binNames}, binColors = {...read().binColors}, binDiamondHoles = {...read().binDiamondHoles}
     const label = fields.label.value.trim()
     const color = fields.color.value
     if (label) binNames[key] = label
@@ -446,8 +450,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (color !== defaultColor) binColors[key] = color
       else delete binColors[key]
     }
+    if (!L.params.lightweight) {
+      if (fields.diamondHoles.checked !== L.params.diamondHoles) binDiamondHoles[key] = fields.diamondHoles.checked
+      else delete binDiamondHoles[key]
+    }
     const colorChanged = binColors[key] !== read().binColors?.[key]
-    const extra = {binNames,binColors}
+    const holesChanged = binDiamondHoles[key] !== read().binDiamondHoles?.[key]
+    const extra = {binNames,binColors,binDiamondHoles}
     const split = fields.splitBin.value
     if (split) {
       const axis = split[0]
@@ -471,6 +480,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const patch = {}
       if (label!==nameOf(anchor)) patch.binNames = binNames
       if (colorChanged) patch.binColors = binColors
+      if (holesChanged) patch.binDiamondHoles = binDiamondHoles
       if (Object.keys(patch).length) change(patch,false,colorChanged)
     }
     if (restoreFocus && !host.hidden) find('[data-cell="'+L.cells.indexOf(anchor)+'"]')?.focus()

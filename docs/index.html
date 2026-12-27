@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-HMYPDREZ.js" as="script">
+  <link rel="preload" href="assets/app-3B5BBZZ3.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -376,7 +376,7 @@
                 <button type="button" data-tool="size">Size</button>
                 <button type="button" data-tool="parts">Compartments</button>
                 <button type="button" data-tool="split">Split</button>
-                <button type="button" data-tool="color">Color</button>
+                <button type="button" data-tool="style">Style</button>
               </div>
               <label data-panel="label">Bin label<input name="label" maxlength="32" autocomplete="off" placeholder="e.g. Pens"></label>
               <div data-panel="size" hidden>
@@ -392,11 +392,15 @@
                 <label>Compartments deep<select name="divY"></select></label>
               </div>
               <label data-panel="split" hidden>Split this bin<select name="splitBin"></select></label>
-              <div data-panel="color" hidden>
+              <div data-panel="style" hidden>
                 <div class="bin-fields">
                   <label>Color<input name="color" type="color"></label>
                   <button type="button" data-default>Default color</button>
                 </div>
+                <label class="bin-toggle">
+                  <span>Diamond holes</span>
+                  <input class="switch" name="diamondHoles" type="checkbox">
+                </label>
                 <p>Custom color requires Pro to print.</p>
               </div>
               <p role="alert"></p>
@@ -733,6 +737,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-HMYPDREZ.js"></script>
+  <script type="module" src="assets/app-3B5BBZZ3.js"></script>
 </body>
 </html>

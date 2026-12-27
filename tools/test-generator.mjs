@@ -484,6 +484,31 @@ console.log('\nDiamond holes (3D print & laser)')
   const variants = laserVariantParts(laserL)
   check('laserVariantParts includes diamond holes for 3D preview',
     [...variants.values()][0].parts.filter(p => p.kind !== 'floor').every(p => p.holes.length > 0))
+
+  const singleHolesL = computeLayout({ drawerW: 330, drawerD: 210, drawerH: 76, cols: 3, rows: 2, binDiamondHoles: { '1,0': true } })
+  const singleGeoms = buildLayoutGeometries(singleHolesL)
+  check('per-bin diamond holes only enable the chosen bin',
+    singleHolesL.cells.filter(c => c.diamondHoles).map(c => `${c.col},${c.row}`).join('|') === '1,0' &&
+    singleGeoms.size === 2 &&
+    geometryStats(singleGeoms.get(singleHolesL.cells[1].key)).gramsPetg < geometryStats(singleGeoms.get(singleHolesL.cells[0].key)).gramsPetg)
+
+  const exceptOneL = computeLayout({ drawerW: 330, drawerD: 210, drawerH: 76, cols: 3, rows: 2, diamondHoles: true, binDiamondHoles: { '0,0': false } })
+  const exceptGeoms = buildLayoutGeometries(exceptOneL)
+  check('per-bin override can disable diamond holes when enabled globally',
+    exceptOneL.cells.filter(c => !c.diamondHoles).map(c => `${c.col},${c.row}`).join('|') === '0,0' &&
+    exceptGeoms.size === 2 &&
+    geometryStats(exceptGeoms.get(exceptOneL.cells[0].key)).gramsPetg > geometryStats(exceptGeoms.get(exceptOneL.cells[1].key)).gramsPetg)
+
+  const laserSingleL = computeLayout({ mode: 'laser', drawerW: 330, drawerD: 210, drawerH: 76, cols: 2, rows: 1, laserStock: 3, binDiamondHoles: { '1,0': true } })
+  const laserSinglePlan = generateLaserCutSvg(laserSingleL)
+  const r1c1Walls = laserSinglePlan.panels.filter(p => p.name.startsWith('r1c1-') && !p.name.endsWith('-floor'))
+  const r1c2Walls = laserSinglePlan.panels.filter(p => p.name.startsWith('r1c2-') && !p.name.endsWith('-floor'))
+  check('per-bin diamond holes work in laser mode without affecting other bins',
+    r1c1Walls.length === 4 && r1c1Walls.every(p => p.holes.length === 0) &&
+    r1c2Walls.length === 4 && r1c2Walls.every(p => p.holes.length > 0))
+
+  const lwHolesL = computeLayout({ drawerW: 330, drawerD: 210, drawerH: 76, cols: 2, rows: 1, lightweight: true, binDiamondHoles: { '1,0': true } })
+  check('lightweight mode suppresses per-bin diamond holes', lwHolesL.cells.every(c => !c.diamondHoles))
 }
 
 console.log('\nPerformance')

@@ -822,6 +822,12 @@ body.is-pro .mini-lock {
 .switch:checked::after {
   transform: translateX(17px);
 }
+.switch:indeterminate {
+  background: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+}
+.switch:indeterminate::after {
+  transform: translateX(8.5px);
+}
 .switch:disabled {
   opacity: 0.42;
   cursor: not-allowed;
@@ -1000,7 +1006,7 @@ body.is-pro .pro-group .pro-pill svg {
 #binMenu :is(header,footer) {position:static;background:none;padding:0;border:0;margin:0}
 #binMenu label {flex:1;min-width:0;font-size:12px;font-weight:600}
 #binMenu label:has([type=color]) {flex:0 0 54px}
-#binMenu :is(input, select) {
+#binMenu :is(input:not(.switch), select) {
   display:block;
   margin-top:5px;
   width:100%;
@@ -1014,6 +1020,16 @@ body.is-pro .pro-group .pro-pill svg {
 }
 #binMenu [hidden] {display:none}
 #binMenu :is(input, select):disabled {opacity:.6}
+#binMenu .bin-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-top:8px;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+  cursor:pointer;
+}
 #binMenu p {font-size:12px;line-height:1.5;color:var(--muted);margin:0}
 #binMenu [role=alert]:empty {display:none}
 #binMenu [role=alert] {color:var(--accent-strong)}
