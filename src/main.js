@@ -208,6 +208,7 @@ function paramsToQuery(raw) {
   if (raw.table) q.set('table', JSON.stringify(raw.table))
   if (raw.binNames && Object.keys(raw.binNames).length) q.set('names', JSON.stringify(raw.binNames))
   if (raw.binColors && Object.keys(raw.binColors).length) q.set('colors', JSON.stringify(raw.binColors))
+  if (raw.binDiamondHoles && Object.keys(raw.binDiamondHoles).length) q.set('holes', JSON.stringify(raw.binDiamondHoles))
   if (ui.view === 'top') q.set('view', 'top')
   else if (ui.mode === 'laser' && ui.view === 'iso') q.set('view', '3d')
   return q.toString()
@@ -216,7 +217,7 @@ function paramsToQuery(raw) {
 function paramsFromQuery() {
   const q = new URLSearchParams(location.search)
   const hasAny = Object.keys(QUERY_MAP).some((k) => q.has(k))
-  if (!hasAny && !q.has('mode') && !q.has('printer') && !q.has('names') && !q.has('colors')) return null
+  if (!hasAny && !q.has('mode') && !q.has('printer') && !q.has('names') && !q.has('colors') && !q.has('holes')) return null
   const printer = BED_PRESETS.find(b => b.id === q.get('printer'))
   // Older links omitted axes matching the previous 220 × 220 × 250 default.
   const s = printer ? { printer: printer.id, bedX: printer.x, bedY: printer.y, bedZ: printer.z }
@@ -243,6 +244,7 @@ function paramsFromQuery() {
     try { s.table = JSON.parse(q.get('table')) } catch { /* incomplete link */ }
   }
   try { s.binColors = JSON.parse(q.get('colors')) } catch {}
+  try { s.binDiamondHoles = JSON.parse(q.get('holes')) } catch {}
   try { s.binNames = JSON.parse(q.get('names')) } catch { /* incomplete link */ }
   return { state: s, mode: q.get('mode') }
 }
@@ -742,7 +744,10 @@ function syncInputs({ force = false } = {}) {
   $('#splitBins').checked = current?.L.params.split ?? p.split
   $('#splitBins').disabled = p.lightweight
   $('#lightweight').checked = p.lightweight
-  $('#diamondHoles').checked = p.diamondHoles
+  const holesOn = current?.L.cells.filter(c => c.diamondHoles).length ?? 0
+  const totalBins = current?.L.cells.length ?? 0
+  $('#diamondHoles').checked = totalBins ? holesOn === totalBins : p.diamondHoles
+  $('#diamondHoles').indeterminate = holesOn > 0 && holesOn < totalBins
   $('#diamondHoles').disabled = p.lightweight
   $('#vaseOptions').hidden = !p.lightweight
   $('#wallSettings').classList.toggle('vase', p.lightweight)
@@ -942,7 +947,7 @@ function readmeText(L) {
 
 function placements(L) {
   return ['Bins by front-left corner (row 1 at front, column 1 at left)', ...L.cells.map(c =>
-    `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments${L.params.customColors ? " · "+(c.color || L.params.binColor) : ""}`)]
+    `R${c.row+1}C${c.col+1} · ${c.binW} x ${c.binD} x ${c.height} mm · ${c.divX+1} x ${c.divY+1} compartments${c.diamondHoles ? ' · diamond holes' : ''}${L.params.customColors ? " · "+(c.color || L.params.binColor) : ""}`)]
 }
 
 function exportStl(key) {
@@ -957,7 +962,7 @@ function colorSuffix(L,key) {
 
 function binFilename(L, height, row, col) {
   const v = L.variants?.get(height)
-  if (v) return `printfit-bin-${f1(v.binW)}x${f1(v.binD)}x${f1(v.height)}mm-${v.params.divX+1}x${v.params.divY+1}-pockets${colorSuffix(L,height)}.stl`
+  if (v) return `printfit-bin-${f1(v.binW)}x${f1(v.binD)}x${f1(v.height)}mm-${v.params.divX+1}x${v.params.divY+1}-pockets${v.params.diamondHoles ? '-holes' : ''}${colorSuffix(L,height)}.stl`
   const stem = `printfit-bin-${f1(L.binW)}x${f1(L.binD)}x${f1(height)}mm`
   return row == null ? `${stem}.stl` : `${stem}-r${row + 1}c${col + 1}.stl`
 }
@@ -1190,7 +1195,7 @@ function downloadLaserCut() {
          'Square wall joints; floor corner relief limited to half the wall thickness.']),
     '',
     'Cut each numbered sheet once at 100%. All paths are closed part outlines.',
-    ...(p.diamondHoles
+    ...(L.cells.some(c => c.diamondHoles)
       ? ['Walls include diamond cutouts to reduce weight and material; inner holes are listed before outer perimeters.',
          'No kerf offset is baked in. In CAM offset outer perimeters OUTSIDE and inner diamond cutouts INSIDE by half the measured kerf once.']
       : ['No kerf offset is baked in. In CAM offset OUTSIDE by half the measured kerf once.']),
@@ -1420,7 +1425,9 @@ function bindControls() {
     runUpdate(false, 'lightweight')
   })
   $('#diamondHoles').addEventListener('change', e => {
+    editor.clearHistory()
     state.diamondHoles = e.target.checked
+    state.binDiamondHoles = {}
     ui.sheet = 0
     markCustom()
     runUpdate(false)
@@ -1868,6 +1875,8 @@ async function init() {
     state = { ...DEFAULTS, ...saved.state }
     state.binColors = Object.fromEntries(Object.entries(state.binColors || {}).filter(([key,value]) =>
       /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)))
+    state.binDiamondHoles = Object.fromEntries(Object.entries(state.binDiamondHoles || {}).filter(([key,value]) =>
+      /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'boolean'))
     state.binNames = Object.fromEntries(Object.entries(state.binNames || {}).filter(([key,value]) =>
       /^(?:[0-9]|1[01]),(?:[0-9]|1[01])$/.test(key) && typeof value === 'string' && value.length <= 32))
     const matches = BED_PRESETS.filter(b => b.x === state.bedX && b.y === state.bedY && b.z === state.bedZ)

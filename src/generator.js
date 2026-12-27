@@ -353,22 +353,35 @@ export function normalizeParams(raw = {}) {
 export function computeLayout(raw = {}) {
   const layout = gridLayout(raw)
   const p = layout.params
-  if (!raw.binColors) return layout
+  const hasColors = !!raw.binColors
+  const hasHoles = !p.lightweight && !!raw.binDiamondHoles
+  for (const cell of layout.cells) {
+    const pos = cell.col + ',' + cell.row
+    const override = hasHoles ? raw.binDiamondHoles[pos] : undefined
+    cell.diamondHoles = !p.lightweight && (typeof override === 'boolean' ? override : p.diamondHoles)
+    if (hasColors) {
+      const color = raw.binColors[pos]
+      if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) cell.color = color.toLowerCase()
+    }
+  }
+  if (!hasColors && !hasHoles) return layout
   const variants = new Map()
   for (const cell of layout.cells) {
-    const color = raw.binColors[cell.col+','+cell.row]
-    if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) cell.color = color.toLowerCase()
-    if (p.mode !== 'print') continue
-    const binColor = cell.color || p.binColor
-    const shapeKey = cell.key
     const shape = layout.variants?.get(cell.key) || {binW:cell.binW, binD:cell.binD, height:cell.height, params:p}
-    if (binColor !== p.binColor) {
+    let shapeKey = cell.key
+    if (cell.diamondHoles !== p.diamondHoles) {
+      p.customDiamondHoles = true
+      shapeKey = String(shapeKey) + (cell.diamondHoles ? '-dh1' : '-dh0')
+      cell.key = shapeKey
+    }
+    const binColor = p.mode === 'print' ? (cell.color || p.binColor) : p.binColor
+    if (p.mode === 'print' && binColor !== p.binColor) {
       p.customColors = true
       cell.key += binColor
     }
-    variants.set(cell.key, {...shape, shapeKey, params:{...shape.params, binColor}})
+    variants.set(cell.key, {...shape, shapeKey, params:{...shape.params, binColor, diamondHoles:cell.diamondHoles}})
   }
-  if (p.customColors) layout.variants = variants
+  if (p.customColors || p.customDiamondHoles) layout.variants = variants
   return layout
 }
 
