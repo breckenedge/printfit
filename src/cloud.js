@@ -4,7 +4,7 @@ import { CONFIG } from './config.js'
 const tool = 'drawer'
 const marker = 'printfit:cloud'
 const challenge = marker + ':challenge'
-let scope, active, pending, timer, writing, last, read, status, save, dialog, draft, proActiveBtn
+let scope, active, detached, detachedSnapshot, pending, timer, writing, last, read, status, save, dialog, draft, proActiveBtn
 let proState = () => ({ pro: false, email: '' })
 let problem = '', restored = false, disconnected = false
 const messages = {
@@ -24,7 +24,12 @@ async function api(path, params = {}) {
     if (!res.ok) throw Object.assign(new Error(), { status: res.status })
     return await res.json()
   } catch (err) {
-    if (err.status === 401) scope = null
+    if (err.status === 401) {
+      scope = null
+      detached = null
+      detachedSnapshot = null
+      if (save) label()
+    }
     throw new Error(messages[err.status] || 'Cloud unavailable. Check your connection and try again.')
   } finally { clearTimeout(timeout) }
 }
@@ -68,7 +73,10 @@ function prefillEmail() {
 function label(message) {
   if (message !== undefined) status.textContent = active ? active.name + ' · ' + message : message
   save.textContent = active ? 'Save a copy' : hasPro() ? 'Save design' : 'Save design · Pro'
-  draft.hidden = !active
+  const canReturn = !active && !!(detached && scope)
+  draft.textContent = canReturn ? 'Exit local draft' : 'Local draft'
+  draft.title = canReturn ? 'Reopen ' + detached.name + ' without saving' : ''
+  draft.hidden = !active && !canReturn
 }
 export function refreshCloud() {
   if (!save) return
@@ -77,14 +85,22 @@ export function refreshCloud() {
 }
 function attach(ref, snapshot) {
   active = ref
+  detached = null
+  detachedSnapshot = null
   last = snapshot
   pending = null
+  clearTimeout(timer)
   label(ref ? 'Saved to cloud' : 'Local draft')
 }
 export function detachCloud() {
   if (!active) return true
   if ((pending || writing) && !confirm('Leave this design before cloud saving finishes? Unsaved changes may be lost.')) return false
+  const prev = active
+  const saved = !pending && !writing ? last : null
   attach(null)
+  detached = prev
+  detachedSnapshot = saved
+  label()
   return true
 }
 export async function disconnectCloud() {
@@ -95,7 +111,10 @@ export async function disconnectCloud() {
     localStorage.removeItem(marker)
     localStorage.removeItem(challenge)
     scope = null
+    detached = null
+    detachedSnapshot = null
     if (active) attach(null)
+    else label()
     return true
   } catch (err) {
     alert(err.message)
@@ -249,6 +268,39 @@ function preview(item) {
   })
 }
 
+async function openDesign(ref, data) {
+  if (data === undefined) ({ data } = await api('open', ref))
+  const key = crypto.randomUUID()
+  sessionStorage.setItem(key, JSON.stringify({ scope, tool, data, ref }))
+  const path = '/'
+  const target = path + '#design=' + key
+  if (location.pathname === path) {
+    history.replaceState(null, '', target)
+    location.reload()
+  } else location.assign(target)
+}
+
+async function exitDraft() {
+  if (!detached || !scope) return
+  const ref = detached
+  const snapshot = read ? JSON.stringify(read()) : null
+  const dirty = detachedSnapshot === null || snapshot !== detachedSnapshot
+  if (dirty && !confirm(`Discard local draft changes and reopen "${ref.name}"?`)) return
+  let data
+  try {
+    if (writing) await writing.catch(() => {})
+    if (detached !== ref || !scope) return
+    ({ data } = await api('open', ref))
+  } catch (err) {
+    show('Exit local draft')
+    if (scope) panel.append(button('My designs', library))
+    throw err
+  }
+  if (detached !== ref || !scope) return
+  if (read && JSON.stringify(read()) !== snapshot && !confirm(`Discard local draft changes and reopen "${ref.name}"?`)) return
+  await openDesign(ref, data)
+}
+
 async function library(trash = false, offset = 0) {
   if (!scope) return login()
   const { items: designs, more } = await api('list', { trash, offset })
@@ -273,22 +325,21 @@ async function library(trash = false, offset = 0) {
           Object.assign(active, result, extra)
           label('Saved to cloud')
         }
+      } else if (detached?.id === id) {
+        if (path === 'delete') {
+          detached = null
+          detachedSnapshot = null
+          label()
+        } else {
+          Object.assign(detached, result, extra)
+          label()
+        }
       }
       await library(trash)
     }
     if (trash) card.append(button('Restore', () => update('restore')))
     else card.append(
-      button('Open', async () => {
-        const { data } = await api('open', ref)
-        const key = crypto.randomUUID()
-        sessionStorage.setItem(key, JSON.stringify({ scope, tool, data, ref }))
-        const path = '/'
-        const target = path + '#design=' + key
-        if (location.pathname === path) {
-          history.replaceState(null, '', target)
-          location.reload()
-        } else location.assign(target)
-      }, true),
+      button('Open', () => openDesign(ref), true),
       button('Rename', () => {
         show('Rename design')
         form('Name', 'text', name, 'Rename', next => update('rename', { name: next }))
@@ -322,7 +373,7 @@ export function mountCloud(snapshot, getPro) {
   }
   const designs = button('My designs', browse)
   bar.append(save, designs, status)
-  draft = button('Local draft', detachCloud)
+  draft = button('Local draft', () => (active ? detachCloud() : exitDraft()))
   bar.append(draft)
   document.querySelector('.hero').append(bar)
   dialog = element('dialog', '')
@@ -349,6 +400,8 @@ export function mountCloud(snapshot, getPro) {
   window.addEventListener('storage', e => {
     if (e.key === marker || e.key === null) {
       scope = null
+      detached = null
+      detachedSnapshot = null
       if (active) attach(null)
       dialog.close()
       label('Cloud session changed · reload to reconnect')
