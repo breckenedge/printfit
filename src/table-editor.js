@@ -10,6 +10,10 @@ function bounds(cells) {
     ny: Math.max(...cells.map(c => c.row+c.ny))-row}
 }
 
+export function copyTable({ x, y, boxes }) {
+  return { x: x.slice(), y: y.slice(), boxes: boxes.map(box => box.slice()) }
+}
+
 export function createEditor(host, {read, write, format, unit, toMm, notify, onHover, flush}) {
   const find = s => host.querySelector(s)
   const board = find('.drawer-board')
@@ -56,7 +60,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   }
 
   function spec() {
-    if (L.params.table) return structuredClone(L.params.table)
+    if (L.params.table) return copyTable(L.params.table)
     const boxes = []
     const raw = read()
     for (const c of L.cells) {
@@ -553,7 +557,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     if (drag.axis) {
       const {axis,i,t,scale,x,y} = drag
       const delta = (axis==='x'?e.clientX-x:y-e.clientY)*scale
-      drag.next = resized(structuredClone(t),axis,i,delta)
+      drag.next = resized(copyTable(t),axis,i,delta)
       draw(computeLayout({...read(),table:drag.next}))
     } else {
       if (Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>TAP_SLOP) drag.moved = true

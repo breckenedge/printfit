@@ -152,6 +152,23 @@ function subtract(free, x, y, right, bottom) {
     (j < i || b.x < a.x || b.y < a.y || b.right > a.right || b.bottom > a.bottom)))
 }
 
+function fitsSheet(w, h, width, height) {
+  return w <= mm(width - 2 * EDGE) && h <= mm(height - 2 * EDGE)
+}
+
+export function laserPartsFit(layout) {
+  const { laserSheetX: width, laserSheetY: height } = layout.params
+  try {
+    for (const { parts } of laserVariantParts(layout).values()) {
+      if (parts.some(({ w, h }) => !fitsSheet(w, h, width, height) && !fitsSheet(h, w, width, height))) return false
+    }
+    return true
+  } catch (error) {
+    if (error instanceof RangeError) return false
+    throw error
+  }
+}
+
 function nest(parts, width, height, score) {
   const sheets = []
   for (const part of [...parts].sort((a,b) => score(b) - score(a))) {
@@ -168,10 +185,9 @@ function nest(parts, width, height, score) {
       }
     }
     if (!best) {
-      const fits = (w, h) => w <= mm(width - 2 * EDGE) && h <= mm(height - 2 * EDGE)
-      const rotated = !fits(part.w, part.h)
+      const rotated = !fitsSheet(part.w, part.h, width, height)
       const w = rotated ? part.h : part.w, h = rotated ? part.w : part.h
-      if (!fits(w, h)) {
+      if (!fitsSheet(w, h, width, height)) {
         throw new RangeError(`${part.name} needs at least ${mm(part.w + 2 * EDGE)} × ${mm(part.h + 2 * EDGE)} mm including margins. Use a larger sheet or smaller bins.`)
       }
       const sheet = { stock: part.stock, width, height, panels: [], free: [{ x: EDGE, y: EDGE,

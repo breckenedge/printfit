@@ -1,4 +1,5 @@
 import { parseInches } from './inches.js'
+import { laserPartsFit } from './laser.js'
 import {
   DEFAULTS,
   PRESETS,
@@ -16,9 +17,9 @@ import {
 import { recordInterest } from './pro-interest.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, partsTo3mf, vaseProject } from './three-mf.js'
-import { createEditor } from './table-editor.js'
+import { copyTable, createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
-import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud, refreshCloud } from './cloud.js'
+import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud, refreshCloud, topDownPreview } from './cloud.js'
 import { verifyLicense, getStoredLicense, storeLicense, clearStoredLicense } from './license.js'
 import { zipSync, strToU8 } from 'fflate'
 
@@ -776,22 +777,77 @@ function syncInputs({ force = false } = {}) {
 
   renderRowHeightsEditor(p)
 
+  refreshPresetPreviews()
   $$('.chip').forEach((c) => c.classList.toggle('is-active', c.dataset.preset === ui.activePreset))
   document.body.classList.toggle('is-pro', pro)
 }
 
 /* ------------------------------ presets ------------------------------ */
 
+let presetPreviewKey = ''
+
+function presetSettingsKey() {
+  return `${ui.mode}:${state.lightweight}:${state.nozzle}:${state.printer}:${state.bedX}:${state.bedY}:${state.bedZ}:${state.laserSheetX}:${state.laserSheetY}:${state.laserStock}:${state.laserStyle}`
+}
+
+function resolvePresetParams(pr) {
+  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
+  const next = {
+    ...DEFAULTS,
+    ...pr.values,
+    mode: ui.mode,
+    lightweight: state.lightweight,
+    diamondHoles: state.diamondHoles,
+    nozzle: state.nozzle,
+    printer,
+    bedX,
+    bedY,
+    bedZ,
+    laserSheetX,
+    laserSheetY,
+    laserStock,
+    laserStyle,
+  }
+  if (next.table) {
+    next.table = copyTable(next.table)
+    const layout = computeLayout(next)
+    if (ui.mode === 'laser') {
+      if (!laserPartsFit(layout) && laserPartsFit(computeLayout({ ...next, table: null }))) delete next.table
+    } else if (!layout.params.bedFit?.ok) delete next.table
+  }
+  return next
+}
+
+function refreshPresetPreviews() {
+  const key = presetSettingsKey()
+  if (key === presetPreviewKey) return
+  presetPreviewKey = key
+  for (const pr of PRESETS) {
+    const btn = $(`#presets .chip[data-preset="${pr.id}"]`)
+    if (!btn) continue
+    const resolved = resolvePresetParams(pr)
+    if (ui.activePreset === pr.id && !!resolved.table !== !!state.table) ui.activePreset = null
+    const next = topDownPreview(resolved, 'preset-preview')
+    const cur = btn.querySelector('.preset-preview')
+    if (cur) cur.replaceWith(next)
+    else btn.prepend(next)
+  }
+}
+
 function renderPresets() {
   const wrap = $('#presets')
   wrap.innerHTML = ''
+  presetPreviewKey = presetSettingsKey()
   for (const pr of PRESETS) {
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'chip'
     btn.dataset.preset = pr.id
     btn.title = pr.hint
-    btn.innerHTML = `<span>${pr.name}</span>${pr.pro ? '<span class="preview-hint">Preview</span>' : ''}`
+    const label = document.createElement('span')
+    label.className = 'chip-label'
+    label.innerHTML = `<span>${pr.name}</span>${pr.pro ? '<span class="preview-hint">Preview</span>' : ''}`
+    btn.append(topDownPreview(resolvePresetParams(pr), 'preset-preview'), label)
     btn.addEventListener('click', () => applyPreset(pr))
     wrap.appendChild(btn)
   }
@@ -800,8 +856,8 @@ function renderPresets() {
 function applyPreset(pr) {
   if (!detachCloud()) return
   editor.clear()
-  const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
-  const next = { ...DEFAULTS, ...pr.values, lightweight: state.lightweight, diamondHoles: state.diamondHoles, nozzle: state.nozzle, printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle }
+  const next = resolvePresetParams(pr)
+  delete next.mode
   ui.sheet = 0
   // Ordinary presets should still be immediately downloadable for free.
   if (!pro && !pr.pro) next.scoop = false

@@ -15,6 +15,7 @@ try {
   const base = process.env.BASE_URL || 'http://localhost:4173/'
   const context = await browser.createBrowserContext()
   const regionalPage = await context.newPage()
+  await regionalPage.evaluateOnNewDocument(() => { window.structuredClone = undefined })
   await regionalPage.emulateTimezone('America/Chicago')
   await regionalPage.goto(base)
   assert.deepEqual(await regionalPage.$$eval('#drawerW, #drawerD, #drawerH', els => els.map(el => Number(el.value))), [20, 17, 3])
@@ -30,6 +31,27 @@ try {
   await regionalPage.emulateTimezone('America/Chicago')
   await regionalPage.goto(base)
   assert.equal(await regionalPage.$eval('#unitMetric', el => el.ariaPressed), 'true')
+  await regionalPage.click('[data-preset="desk"]')
+  assert(await regionalPage.$('[data-preset="desk"].is-active'))
+  await regionalPage.select('#bedPreset', 'a1-mini')
+  assert.equal(await regionalPage.$('.chip.is-active'), null)
+  assert(await regionalPage.evaluate(() => !!window.__printfit.state.table))
+  await regionalPage.click('#viewTop')
+  await regionalPage.click('[data-edit="add-x"]')
+  assert.equal(await regionalPage.evaluate(() => window.__printfit.state.table.x.length), 5)
+  await regionalPage.click('#modeLaser')
+  for (const selector of ['#sheetX', '#sheetY']) {
+    await regionalPage.$eval(selector, el => {
+      el.value = '220'
+      el.dispatchEvent(new Event('input'))
+      el.dispatchEvent(new Event('change'))
+    })
+  }
+  await regionalPage.click('[data-preset="garage"]')
+  await regionalPage.click('#viewLaser')
+  await regionalPage.waitForSelector('#laserPreview svg')
+  assert.equal(await regionalPage.evaluate(() => !!window.__printfit.state.table), false)
+  assert.equal(await regionalPage.$$eval('[data-preset="garage"] rect', els => els.length), 24)
   await context.close()
 
   await page.emulateTimezone('Europe/Berlin')
@@ -72,8 +94,13 @@ try {
   await page.reload()
   await page.waitForFunction(() => window.__printfit)
   assert.equal(await binColor(), '#1050ab')
+  const kitchen = '[data-preset="kitchen"]'
+  const kitchenCount = tag => page.$$eval(kitchen + ' svg ' + tag, nodes => nodes.length)
+  assert(await kitchenCount('path') > 0)
+  const standardBins = await kitchenCount('rect')
   await click('#modeLaser')
   await page.waitForFunction(() => location.search.includes('mode=laser'))
+  assert.equal(await kitchenCount('path'), 0)
   await page.reload()
   await page.waitForFunction(() => window.__printfit)
   assert(await visible('#btnLaserCut') && !await visible('#binColor'))
@@ -97,6 +124,7 @@ try {
   }))
   await click('#divXInc')
   await click('#lightweight')
+  assert.equal(await kitchenCount('path'), 0)
   assert(await visible('#previewActions'))
   assert(!await visible('#btnDownloadAll') && !await visible('#dividerSettings'))
   await click('#scoop')
@@ -121,6 +149,7 @@ try {
   await click('#divXDec')
   await page.select('#bedPreset', 'a1-mini')
   await page.waitForFunction(() => document.querySelector('#rowsVal').textContent === '3')
+  assert(await kitchenCount('rect') > standardBins)
   await page.select('#bedPreset', 'x2d')
   assert.equal(await page.$eval('#bedZ', el => el.valueAsNumber), 260)
   await page.select('#bedPreset', 'p1s')
@@ -206,6 +235,12 @@ try {
   assert(Object.keys(print).some(name => name.endsWith('-x8.stl')))
   assert(!Object.keys(print).some(name => name.endsWith('.svg')))
   await click('[data-preset="stepped"]')
+  await page.keyboard.press('Tab')
+  await page.keyboard.down('Shift')
+  await page.keyboard.press('Tab')
+  await page.keyboard.up('Shift')
+  assert(await page.$eval('.chip.is-active:focus-visible', btn =>
+    [btn, btn.querySelector('svg')].some(el => getComputedStyle(el).outlineStyle !== 'none')))
   assert(await visible('#previewActions'))
   if (process.env.SHOTS) {
     await page.evaluate(() => window.scrollTo(0, 0))

@@ -212,7 +212,7 @@ function create() {
   })
 }
 
-function preview(item) {
+export function topDownPreview(raw, className = 'cloud-preview') {
   const svg = (tag, attrs) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
@@ -220,15 +220,13 @@ function preview(item) {
   }
   let layout
   try {
-    layout = computeLayout(item.preview ?? {
-      drawerW: item.width, drawerD: item.depth, cols: item.cols, rows: item.rows, split: true
-    })
+    layout = computeLayout(raw)
   } catch {
     return document.createTextNode('')
   }
   const { params: p, cells } = layout
   const tile = svg('svg', {
-    class: 'cloud-preview', 'aria-hidden': 'true', viewBox: '0 0 ' + p.drawerW + ' ' + p.drawerD
+    class: className, 'aria-hidden': 'true', viewBox: '0 0 ' + p.drawerW + ' ' + p.drawerD
   })
   for (const cell of cells) {
     const { binW: w, binD: d, divX, divY } = cell
@@ -243,6 +241,12 @@ function preview(item) {
     if (path) tile.append(svg('path', { d: path }))
   }
   return tile
+}
+
+function preview(item) {
+  return topDownPreview(item.preview ?? {
+    drawerW: item.width, drawerD: item.depth, cols: item.cols, rows: item.rows, split: true
+  })
 }
 
 async function library(trash = false, offset = 0) {

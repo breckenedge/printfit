@@ -104,7 +104,20 @@ export const PRESETS = [
     id: 'desk',
     name: 'Desk drawer',
     hint: 'Stationery & cables',
-    values: { drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 1, scoop: true, rowHeights: null },
+    values: {
+      drawerW: 508, drawerD: 431.8, drawerH: 76.2, cols: 4, rows: 3, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: null,
+      table: {
+        x: [1, 1, 1, 1],
+        y: [1.5, 1, 1],
+        boxes: [
+          [0, 0, 2, 1, 0, 0],
+          [2, 0, 1, 1, 0, 1],
+          [0, 1, 1, 2, 0, 0],
+          [1, 2, 2, 1, 0, 0],
+          [3, 1, 1, 2, 0, 0],
+        ],
+      },
+    },
   },
   {
     id: 'kitchen',
@@ -116,20 +129,59 @@ export const PRESETS = [
     id: 'vanity',
     name: 'Bathroom vanity',
     hint: 'Toiletries',
-    values: { drawerW: 609.6, drawerD: 330.2, drawerH: 101.6, cols: 4, rows: 1, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 0, divY: 0, scoop: true, rowHeights: null },
+    values: {
+      drawerW: 609.6, drawerD: 330.2, drawerH: 101.6, cols: 5, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 8, divX: 0, divY: 0, scoop: true, rowHeights: null,
+      table: {
+        x: [1, 1, 1, 1, 1],
+        y: [1, 1],
+        boxes: [
+          [3, 0, 2, 1, 0, 0],
+          [0, 1, 2, 1, 0, 0],
+          [2, 1, 2, 1, 0, 0],
+        ],
+      },
+    },
   },
   {
     id: 'garage',
     name: 'Garage bench',
     hint: 'Screws & small parts',
-    values: { drawerW: 685.8, drawerD: 457.2, drawerH: 101.6, cols: 4, rows: 3, gap: 2, wall: 2, floor: 1.6, cornerRadius: 5, divX: 1, divY: 1, scoop: false, rowHeights: null },
+    values: {
+      drawerW: 685.8, drawerD: 457.2, drawerH: 101.6, cols: 6, rows: 4, gap: 2, wall: 2, floor: 1.6, cornerRadius: 5, divX: 0, divY: 0, scoop: false, rowHeights: null,
+      table: {
+        x: [1, 1, 1, 1, 1, 1],
+        y: [1, 1, 1, 1],
+        boxes: [
+          [0, 0, 2, 2, 0, 0],
+          [0, 2, 2, 1, 0, 0],
+          [0, 3, 2, 1, 0, 0],
+          [2, 0, 1, 2, 0, 0],
+          [3, 0, 1, 2, 0, 0],
+          [4, 0, 2, 1, 1, 0],
+          [4, 1, 1, 1, 1, 1],
+          [5, 1, 1, 1, 1, 1],
+          [4, 2, 2, 2, 1, 1],
+        ],
+      },
+    },
   },
   {
     id: 'stepped',
     name: 'Stepped rows',
     hint: 'Pro: low front row',
     pro: true,
-    values: { drawerW: 609.6, drawerD: 431.8, drawerH: 101.6, cols: 3, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50.8, 101.6] },
+    values: {
+      drawerW: 609.6, drawerD: 431.8, drawerH: 101.6, cols: 5, rows: 2, gap: 1.5, wall: 1.6, floor: 1.2, cornerRadius: 10, divX: 0, divY: 0, scoop: true, rowHeights: [50.8, 101.6],
+      table: {
+        x: [1, 1, 1, 1, 1],
+        y: [1, 1],
+        boxes: [
+          [0, 0, 2, 1, 0, 0],
+          [3, 0, 2, 1, 0, 0],
+          [1, 1, 2, 1, 0, 0],
+        ],
+      },
+    },
   },
 ]
 
