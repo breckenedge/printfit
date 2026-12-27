@@ -87,7 +87,7 @@ src/
   license.js     offline ECDSA P-256 license verification
   analytics.js   anonymous cookieless counters (page views + key actions)
   config.js      site URL, checkout URL, Pro price
-  styles.css     site styles (self-hosted fonts)
+  styles.css     site styles (system fonts)
 site/            static HTML (index, guides/), favicon, robots.txt, sitemap.xml, OG template
 docs/            built site — this is what GitHub Pages serves
 samples/         ready-to-print example STLs
