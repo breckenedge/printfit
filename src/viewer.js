@@ -10,6 +10,7 @@ import {
   Scene,
   PerspectiveCamera,
   Group,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   HemisphereLight,
   DirectionalLight,
@@ -20,6 +21,7 @@ import {
   Shape,
   PlaneGeometry,
   ShadowMaterial,
+  CanvasTexture,
   Vector3,
   Raycaster,
   Ray,
@@ -41,6 +43,50 @@ const LASER_FACE_COLOR = 0xe6c28b
 const LASER_FACE_ALT = 0xddb57a
 const LASER_EDGE_COLOR = 0x6e411f
 const HOVER_TINT = new Color(0xf26a1b)
+
+function frontLabelMesh(drawerW, drawerD, wallT, anisotropy) {
+  const text = 'DRAWER FRONT'
+  const fontSize = 56
+  const letterSpacing = fontSize * 0.14
+  const font = `600 ${fontSize}px system-ui, -apple-system, "Segoe UI", sans-serif`
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.font = font
+  const widths = [...text].map((ch) => ctx.measureText(ch).width)
+  const totalW = widths.reduce((sum, w) => sum + w, 0) + letterSpacing * (text.length - 1)
+  const padX = Math.round(fontSize * 0.4)
+  const padY = Math.round(fontSize * 0.35)
+  canvas.width = Math.ceil(totalW + padX * 2)
+  canvas.height = Math.ceil(fontSize + padY * 2)
+  ctx.font = font
+  ctx.fillStyle = '#aabbd4'
+  ctx.textBaseline = 'middle'
+  let x = padX
+  const y = canvas.height / 2
+  for (let i = 0; i < text.length; i++) {
+    ctx.fillText(text[i], x, y)
+    x += widths[i] + letterSpacing
+  }
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  texture.anisotropy = anisotropy
+  const labelH = Math.max(24, Math.min(48, Math.max(drawerW, drawerD) * 0.075))
+  const labelW = labelH * (canvas.width / canvas.height)
+  const mesh = new Mesh(
+    new PlaneGeometry(labelW, labelH),
+    new MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  )
+  mesh.name = 'drawer-front-label'
+  mesh.position.set(0, -(drawerD / 2 + wallT + labelH * 0.9), 0.05)
+  mesh.raycast = () => {}
+  return mesh
+}
 
 function laserPanelGeometry(part, w, d, height, p) {
   const shape = new Shape()
@@ -391,7 +437,10 @@ export class Viewer {
     for (const child of [...this.helpersGroup.children]) {
       this.helpersGroup.remove(child)
       if (child.geometry) child.geometry.dispose()
-      if (child.material) child.material.dispose()
+      if (child.material) {
+        child.material.map?.dispose()
+        child.material.dispose()
+      }
     }
     if (this.grid) {
       this.scene.remove(this.grid)
@@ -546,6 +595,14 @@ export class Viewer {
     floor.position.set(0, 0, -0.5)
     floor.raycast = () => {}
     this.helpersGroup.add(floor)
+
+    const frontLabel = frontLabelMesh(
+      p.drawerW,
+      p.drawerD,
+      wallT,
+      this.renderer.capabilities.getMaxAnisotropy(),
+    )
+    if (frontLabel) this.helpersGroup.add(frontLabel)
 
     // Inner "usable area" outline if an outer margin is set
     if (p.margin > 0.01) {
