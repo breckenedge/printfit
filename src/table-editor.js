@@ -14,6 +14,80 @@ export function copyTable({ x, y, boxes }) {
   return { x: x.slice(), y: y.slice(), boxes: boxes.map(box => box.slice()) }
 }
 
+function splitPlan(layout, cell, axis, count) {
+  const horizontal = axis === 'x'
+  const sizes = horizontal ? layout.widths : layout.depths
+  const start = horizontal ? cell.col : cell.row
+  const span = horizontal ? cell.nx : cell.ny
+  const limit = horizontal ? layout.params.maxCols : layout.params.maxRows
+  const gap = Math.round(layout.params.gap * 10)
+  const pitches = sizes.map(size => Math.round(size * 10) + gap)
+  const parts = sizes.map(() => 1)
+  const tracks = pitches.slice(start, start + span).map((_, i) => start + i)
+  if (sizes.length + count - span > limit) return
+  for (let n = span; n < count; n++) {
+    const share = i => pitches[i] / (parts[i] + 1)
+    const best = tracks.reduce((a, b) => share(a) >= share(b) ? a : b)
+    if (share(best) < LIMITS.minBin * 10 + gap) return
+    parts[best]++
+  }
+  const offsets = [0], weights = []
+  for (const [i, pitch] of pitches.entries()) {
+    for (let j = 0; j < parts[i]; j++) {
+      const edge = k => Math.round(k * pitch / parts[i])
+      weights.push((edge(j + 1) - edge(j) - gap) / 10)
+    }
+    offsets.push(weights.length)
+  }
+  const slack = horizontal ? layout.slackW : layout.slackD
+  const cuts = Array.from({length: count + 1}, (_, i) => start + Math.round(i * Math.max(count, span) / count))
+  return {offsets, cuts, weights: weights.map(w => w + slack / weights.length)}
+}
+
+function splitBin(layout, cell, table, axis, plan, extra) {
+  const {offsets, cuts, weights} = plan
+  const k = axis === 'x' ? 0 : 1
+  const boxes = new Map(table.boxes.map(b => [b[0]+','+b[1], b]))
+  const remap = values => Object.fromEntries(Object.entries(values).flatMap(([key, value]) => {
+    const coords = key.split(',').map(Number)
+    if (coords.length !== 2 || !layout.widths[coords[0]] || !layout.depths[coords[1]]) return []
+    const [col,row] = coords
+    if ((col !== cell.col || row !== cell.row) && overlaps(cell, {col,row,nx:1,ny:1})) return []
+    coords[k] = offsets[coords[k]]
+    return [[coords.join(','), value]]
+  }))
+  extra.binNames = remap(extra.binNames)
+  extra.binColors = remap(extra.binColors)
+  extra.binDiamondHoles = remap(extra.binDiamondHoles)
+  if (k && extra.rowHeights) {
+    extra.rowHeights = layout.depths.length === 1 ? null : layout.depths.flatMap((_, i) =>
+      Array(offsets[i+1] - offsets[i]).fill(extra.rowHeights[i] ?? layout.params.binH))
+  }
+  table[axis] = weights
+  table.boxes = []
+  function add(box) {
+    if (box[2] > 1 || box[3] > 1 || box[4] || box[5] || box[6]) table.boxes.push(box)
+  }
+  for (const {col,row,nx,ny} of layout.cells) {
+    const key = col+','+row
+    const box = boxes.get(key) || [col,row,nx,ny,0,0]
+    if (col !== cell.col || row !== cell.row) {
+      box[k+2] = offsets[box[k]+box[k+2]] - offsets[box[k]]
+      box[k] = offsets[box[k]]
+      add(box)
+      continue
+    }
+    for (let i = 1; i < cuts.length; i++) {
+      const child = box.slice()
+      child[k] = cuts[i-1]
+      child[k+2] = cuts[i] - child[k]
+      if (extra.binColors[key]) extra.binColors[child[0]+','+child[1]] = extra.binColors[key]
+      if (Object.hasOwn(extra.binDiamondHoles, key)) extra.binDiamondHoles[child[0]+','+child[1]] = extra.binDiamondHoles[key]
+      add(child)
+    }
+  }
+}
+
 export function createEditor(host, {read, write, format, unit, toMm, notify, onHover, flush}) {
   const find = s => host.querySelector(s)
   const board = find('.drawer-board')
@@ -80,7 +154,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const [x,y] = key.split(',').map(Number)
       return x < cols && y < rows
     }))
-    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),...extra}, heightEdit, colorEdit)
+    change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),binDiamondHoles:trim(read().binDiamondHoles),...extra}, heightEdit, colorEdit)
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
@@ -216,7 +290,21 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   const menu = document.querySelector('#binMenu')
   const form = menu.querySelector('form')
   const fields = form.elements
-  const menuParts = menu.querySelector('[data-bin-parts]')
+  const partsTool = menu.querySelector('[data-tool=parts]')
+  function showTool(name) {
+    for (const button of menu.querySelectorAll('[data-tool]')) {
+      button.setAttribute('aria-pressed', button.dataset.tool === name)
+    }
+    for (const panel of menu.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== name
+    error.textContent = ''
+    if (menu.open) keepInView()
+  }
+  function keepInView() {
+    menu.style.top = Math.max(10,Math.min(menu.offsetTop,innerHeight-menu.offsetHeight-10))+'px'
+  }
+  for (const button of menu.querySelectorAll('[data-tool]')) {
+    button.onclick = () => showTool(button.dataset.tool)
+  }
   const error = menu.querySelector('[role=alert]')
   const closeMenu = () => menu.close()
   menu.querySelector('[data-close]').onclick = closeMenu
@@ -232,10 +320,41 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     sel.replaceChildren(...Array.from({length: max + 1}, (_, i) => new Option(i + 1, i + 1)))
     sel.value = String(Math.min(requestedParts[axis], max + 1))
   }
+  let requestedSplit
+  fields.splitBin.onchange = e => { requestedSplit = e.target.value }
+  function syncSplitChoices(layout) {
+    const split = fields.splitBin
+    split.replaceChildren(new Option('Keep as one bin', ''))
+    for (const [axis, label] of [['x', 'columns'], ['y', 'rows']]) {
+      for (let n = 2; splitPlan(layout, anchor, axis, n); n++) {
+        split.add(new Option(n + ' ' + label + ' · ' + n + ' separate bins', axis + n))
+      }
+    }
+    if (requestedSplit && ![...split.options].some(option => option.value === requestedSplit)) {
+      const unavailable = new Option(requestedSplit.slice(1) + (requestedSplit[0] === 'x' ? ' columns' : ' rows') + ' · too small', requestedSplit)
+      unavailable.disabled = true
+      split.add(unavailable)
+    }
+    split.disabled = split.length === 1
+    if (split.disabled) split.options[0].text = 'No room for another row or column'
+    split.value = requestedSplit
+  }
+  function pendingLayout() {
+    const table = spec()
+    for (const axis of ['x','y']) {
+      const field = fields[axis]
+      const size = parseSize(field.value)
+      if (!field.disabled && Number.isFinite(size) && size !== parseSize(field.defaultValue)) {
+        setSize(table, axis, size)
+      }
+    }
+    return computeLayout({...read(),table})
+  }
   for (const [axis, divAxis] of [['x', 'X'], ['y', 'Y']]) {
     fields['div' + divAxis].onchange = e => { requestedParts[divAxis] = Number(e.target.value) }
     fields[axis].oninput = () => {
-      if (menuParts.hidden || !L) return
+      syncSplitChoices(pendingLayout())
+      if (partsTool.hidden) return
       const size = parseSize(fields[axis].value) / 10
       if (Number.isFinite(size)) syncMenuParts(divAxis, size)
     }
@@ -264,18 +383,23 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     defaultColor = baseColor
     resetColor = false
     fields.color.value = cell.color || defaultColor
+    fields.diamondHoles.checked = !!cell.diamondHoles
+    fields.diamondHoles.disabled = p.lightweight
     fields.x.disabled = cell.nx===p.cols
     fields.y.disabled = cell.ny===p.rows
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
       fields[axis].value = fields[axis].defaultValue = format(size)
     }
     const hideParts = p.lightweight || p.mode === 'laser'
-    menuParts.hidden = hideParts
+    partsTool.hidden = hideParts
     requestedParts.X = cell.divX + 1
     requestedParts.Y = cell.divY + 1
     syncMenuParts('X', cell.binW)
     syncMenuParts('Y', cell.binD)
     error.textContent = ''
+    requestedSplit = ''
+    syncSplitChoices(layout)
+    showTool('label')
     menu.showModal()
     if (innerWidth <= 640 || event.pointerType === 'touch') {
       menu.style.left = Math.max(10, Math.round((innerWidth - menu.offsetWidth) / 2)) + 'px'
@@ -296,13 +420,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       changed.push(axis)
       const message = dimension(table,axis,value)
       if (message) {
+        showTool('size')
         error.textContent = message
         fields[axis].select()
-        menu.style.top = Math.max(10,Math.min(menu.offsetTop,innerHeight-menu.offsetHeight-10))+'px'
+        keepInView()
         return
       }
     }
-    if (!menuParts.hidden) {
+    if (!partsTool.hidden) {
       const dx = Number(fields.divX.value) - 1
       const dy = Number(fields.divY.value) - 1
       const stored = table.boxes.find(([x,y]) => x===anchor.col && y===anchor.row)
@@ -316,7 +441,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       }
     }
     const key = nameKey(anchor)
-    const binNames = {...read().binNames}, binColors = {...read().binColors}
+    const binNames = {...read().binNames}, binColors = {...read().binColors}, binDiamondHoles = {...read().binDiamondHoles}
     const label = fields.label.value.trim()
     const color = fields.color.value
     if (label) binNames[key] = label
@@ -325,14 +450,37 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (color !== defaultColor) binColors[key] = color
       else delete binColors[key]
     }
+    if (!L.params.lightweight) {
+      if (fields.diamondHoles.checked !== L.params.diamondHoles) binDiamondHoles[key] = fields.diamondHoles.checked
+      else delete binDiamondHoles[key]
+    }
     const colorChanged = binColors[key] !== read().binColors?.[key]
+    const holesChanged = binDiamondHoles[key] !== read().binDiamondHoles?.[key]
+    const extra = {binNames,binColors,binDiamondHoles}
+    const split = fields.splitBin.value
+    if (split) {
+      const axis = split[0]
+      const layout = changed.includes(axis) ? computeLayout({...read(),table}) : L
+      const plan = splitPlan(layout, anchor, axis, Number(split.slice(1)))
+      if (!plan) {
+        showTool('split')
+        error.textContent = 'Choose fewer bins or increase the size before splitting.'
+        keepInView()
+        fields.splitBin.focus()
+        return
+      }
+      extra.rowHeights = read().rowHeights
+      splitBin(layout, anchor, table, axis, plan, extra)
+      changed.push('split')
+    }
     const restoreFocus = menuFromKeyboard
     closeMenu()
-    if (changed.length) commit(table,changed.includes('z'),{binNames,binColors},colorChanged)
+    if (changed.length) commit(table,changed.includes('z'),extra,colorChanged)
     else {
       const patch = {}
       if (label!==nameOf(anchor)) patch.binNames = binNames
       if (colorChanged) patch.binColors = binColors
+      if (holesChanged) patch.binDiamondHoles = binDiamondHoles
       if (Object.keys(patch).length) change(patch,false,colorChanged)
     }
     if (restoreFocus && !host.hidden) find('[data-cell="'+L.cells.indexOf(anchor)+'"]')?.focus()

@@ -11,7 +11,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/app-D2DKOPCL.js" as="script">
+  <link rel="preload" href="assets/app-KD3V5BYR.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -371,22 +371,40 @@
           <dialog id="binMenu" aria-labelledby="binTitle">
             <form>
               <header><strong id="binTitle"></strong><button type="button" data-close aria-label="Close">×</button></header>
-              <div class="bin-fields">
-                <label>Label<input name="label" maxlength="32" autocomplete="off" placeholder="e.g. Pens"></label>
-                <label>Color<input name="color" type="color"></label>
+              <div class="bin-tools" role="group" aria-label="Bin tools">
+                <button type="button" data-tool="label">Label</button>
+                <button type="button" data-tool="size">Size</button>
+                <button type="button" data-tool="parts">Compartments</button>
+                <button type="button" data-tool="split">Split</button>
+                <button type="button" data-tool="style">Style</button>
               </div>
-              <div class="bin-fields">
-                <label>Width<input name="x" required></label>
-                <label>Depth<input name="y" required></label>
-                <label>Height<input name="z" required></label>
+              <label data-panel="label">Bin label<input name="label" maxlength="32" autocomplete="off" placeholder="e.g. Pens"></label>
+              <div data-panel="size" hidden>
+                <div class="bin-fields">
+                  <label>Width<input name="x"></label>
+                  <label>Depth<input name="y"></label>
+                  <label>Height<input name="z"></label>
+                </div>
+                <p>Width and depth affect shared columns and rows. Custom height requires Pro to print.</p>
               </div>
-              <div class="bin-fields" data-bin-parts>
+              <div class="bin-fields" data-panel="parts" hidden>
                 <label>Compartments across<select name="divX"></select></label>
                 <label>Compartments deep<select name="divY"></select></label>
               </div>
-              <p>Width and depth resize shared columns and rows. Height and color are Pro print options.</p>
+              <label data-panel="split" hidden>Split this bin<select name="splitBin"></select></label>
+              <div data-panel="style" hidden>
+                <div class="bin-fields">
+                  <label>Color<input name="color" type="color"></label>
+                  <button type="button" data-default>Default color</button>
+                </div>
+                <label class="bin-toggle">
+                  <span>Diamond holes</span>
+                  <input class="switch" name="diamondHoles" type="checkbox">
+                </label>
+                <p>Custom color requires Pro to print.</p>
+              </div>
               <p role="alert"></p>
-              <footer><button type="button" data-default>Default color</button><button type="submit">Apply</button></footer>
+              <footer><button type="submit">Apply</button></footer>
             </form>
           </dialog>
           <canvas id="viewer" aria-label="3D preview of your drawer organizer bins"></canvas>
@@ -719,6 +737,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-D2DKOPCL.js"></script>
+  <script type="module" src="assets/app-KD3V5BYR.js"></script>
 </body>
 </html>
