@@ -96,10 +96,10 @@ export function detachCloud() {
   if (!active) return true
   if ((pending || writing) && !confirm('Leave this design before cloud saving finishes? Unsaved changes may be lost.')) return false
   const prev = active
-  const clean = !pending && !writing
+  const saved = !pending && !writing ? last : null
   attach(null)
   detached = prev
-  detachedSnapshot = clean && read ? JSON.stringify(read()) : null
+  detachedSnapshot = saved
   label()
   return true
 }
@@ -288,6 +288,8 @@ async function exitDraft() {
   if (dirty && !confirm(`Discard local draft changes and reopen "${ref.name}"?`)) return
   let data
   try {
+    if (writing) await writing.catch(() => {})
+    if (detached !== ref || !scope) return
     ({ data } = await api('open', ref))
   } catch (err) {
     show('Exit local draft')
