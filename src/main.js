@@ -1425,6 +1425,7 @@ function bindControls() {
     runUpdate(false, 'lightweight')
   })
   $('#diamondHoles').addEventListener('change', e => {
+    editor.clearHistory()
     state.diamondHoles = e.target.checked
     state.binDiamondHoles = {}
     ui.sheet = 0
