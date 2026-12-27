@@ -24,7 +24,12 @@ async function api(path, params = {}) {
     if (!res.ok) throw Object.assign(new Error(), { status: res.status })
     return await res.json()
   } catch (err) {
-    if (err.status === 401) scope = null
+    if (err.status === 401) {
+      scope = null
+      detached = null
+      detachedSnapshot = null
+      if (save) label()
+    }
     throw new Error(messages[err.status] || 'Cloud unavailable. Check your connection and try again.')
   } finally { clearTimeout(timeout) }
 }
@@ -162,12 +167,7 @@ async function action(el, fn) {
   notice.textContent = ''
   try { await fn() }
   catch (err) {
-    if (!scope) {
-      detached = null
-      detachedSnapshot = null
-      label()
-      login()
-    }
+    if (!scope) login()
     notice.textContent = err.message
     if (!dialog.open) dialog.showModal()
   } finally { el.disabled = false }
@@ -268,8 +268,8 @@ function preview(item) {
   })
 }
 
-async function openDesign(ref) {
-  const { data } = await api('open', ref)
+async function openDesign(ref, data) {
+  if (data === undefined) ({ data } = await api('open', ref))
   const key = crypto.randomUUID()
   sessionStorage.setItem(key, JSON.stringify({ scope, tool, data, ref }))
   const path = '/'
@@ -282,15 +282,21 @@ async function openDesign(ref) {
 
 async function exitDraft() {
   if (!detached || !scope) return
-  const dirty = detachedSnapshot === null || (read && JSON.stringify(read()) !== detachedSnapshot)
-  if (dirty && !confirm(`Discard local draft changes and reopen "${detached.name}"?`)) return
+  const ref = detached
+  const snapshot = read ? JSON.stringify(read()) : null
+  const dirty = detachedSnapshot === null || snapshot !== detachedSnapshot
+  if (dirty && !confirm(`Discard local draft changes and reopen "${ref.name}"?`)) return
+  let data
   try {
-    await openDesign(detached)
+    ({ data } = await api('open', ref))
   } catch (err) {
     show('Exit local draft')
     if (scope) panel.append(button('My designs', library))
     throw err
   }
+  if (detached !== ref || !scope) return
+  if (read && JSON.stringify(read()) !== snapshot && !confirm(`Discard local draft changes and reopen "${ref.name}"?`)) return
+  await openDesign(ref, data)
 }
 
 async function library(trash = false, offset = 0) {
