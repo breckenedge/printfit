@@ -13,23 +13,21 @@ const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new'
 
 function template({ tag, h1, sub, img, size = 51 }) {
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @font-face { font-family: 'Inter Variable'; font-weight: 100 900; src: url('../docs/fonts/inter-latin-wght-normal.woff2') format('woff2-variations'); }
-  @font-face { font-family: 'Space Grotesk Variable'; font-weight: 300 700; src: url('../docs/fonts/space-grotesk-latin-wght-normal.woff2') format('woff2-variations'); }
   * { box-sizing: border-box; } html, body { margin: 0; padding: 0; }
-  .ad { position: relative; width: 1200px; height: 628px; overflow: hidden; font-family: 'Inter Variable', sans-serif; color: #101827;
+  .ad { position: relative; width: 1200px; height: 628px; overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #101827;
     background: radial-gradient(900px 520px at 88% 4%, #ffe9d6 0%, rgba(255,233,214,0) 62%), radial-gradient(700px 400px at 0% 100%, #efe9dc 0%, rgba(239,233,220,0) 60%), #f6f4ef; }
   .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(16,24,39,.10) 1.2px, transparent 1.2px); background-size: 22px 22px; opacity: .5; }
   .brand { position: absolute; top: 38px; left: 54px; display: flex; align-items: center; gap: 11px; }
   .brand svg { width: 38px; height: 38px; border-radius: 10px; }
-  .brand .name { font-family: 'Space Grotesk Variable'; font-weight: 700; font-size: 27px; letter-spacing: -0.03em; }
+  .brand .name { font-weight: 700; font-size: 27px; letter-spacing: -0.03em; }
   .brand .tag { font-size: 11.5px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: #4f5868; background: #e9e4d9; padding: 4px 9px; border-radius: 999px; margin-left: 3px; }
   .left { position: absolute; left: 54px; top: 122px; width: 560px; }
-  h1 { font-family: 'Space Grotesk Variable'; font-weight: 600; font-size: ${size}px; line-height: 1.03; letter-spacing: -0.04em; margin: 0 0 16px; }
+  h1 { font-weight: 600; font-size: ${size}px; line-height: 1.03; letter-spacing: -0.04em; margin: 0 0 16px; }
   .hl { background: linear-gradient(180deg, transparent 62%, rgba(242,106,27,.28) 62%, rgba(242,106,27,.28) 93%, transparent 93%); padding: 0 4px 0 2px; }
   .sub { font-size: 19px; line-height: 1.5; color: #3c4759; width: 470px; margin: 0; }
   .sub b { color: #101827; font-weight: 650; }
   .cta { position: absolute; left: 54px; bottom: 40px; display: flex; align-items: center; gap: 14px; }
-  .pill { background: #101827; color: #fff; font-family: 'Space Grotesk Variable'; font-weight: 600; font-size: 18px; padding: 11px 20px; border-radius: 999px; letter-spacing: -0.01em; }
+  .pill { background: #101827; color: #fff; font-weight: 600; font-size: 18px; padding: 11px 20px; border-radius: 999px; letter-spacing: -0.01em; }
   .pill span { color: #ffb27a; }
   .free { font-size: 16px; font-weight: 600; color: #3c4759; }
   .shot-wrap { position: absolute; right: -96px; top: 112px; width: 690px; transform: rotate(-3.2deg); }

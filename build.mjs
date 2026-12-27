@@ -13,7 +13,6 @@ const site = join(root, 'site')
 
 rmSync(docs, { recursive: true, force: true })
 mkdirSync(join(docs, 'assets'), { recursive: true })
-mkdirSync(join(docs, 'fonts'), { recursive: true })
 
 const result = await build({
   entryPoints: { app: join(root, 'src/main.js') },
@@ -47,18 +46,9 @@ const text = readFileSync(html, 'utf8')
 const updated = text.replace(/assets\/app(?:-[A-Za-z0-9]*)?\.js/g, 'assets/' + entryOut)
 if (updated !== text) writeFileSync(html, updated)
 
-// CSS + fonts
 copyFileSync(join(root, 'src/styles.css'), join(docs, 'assets/styles.css'))
 copyFileSync(join(root, 'src/guides.css'), join(docs, 'assets/guides.css'))
 copyFileSync(join(root, 'src/analytics.js'), join(docs, 'assets/analytics.js'))
-copyFileSync(
-  join(root, 'node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2'),
-  join(docs, 'fonts/inter-latin-wght-normal.woff2'),
-)
-copyFileSync(
-  join(root, 'node_modules/@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2'),
-  join(docs, 'fonts/space-grotesk-latin-wght-normal.woff2'),
-)
 
 // Static site files
 for (const f of ['index.html', 'pro-bins.png', 'free-bins.png', 'favicon.svg', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'og.png', 'CNAME', '404.html', '6831b8a1baf4dcc107df401065337068.txt']) {
