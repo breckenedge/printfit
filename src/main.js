@@ -1671,6 +1671,7 @@ function setMode(mode, initialView = null) {
 }
 
 let tooltipCell = null
+let menuBin = null
 let tooltipW = 0
 let tooltipH = 0
 
@@ -1679,7 +1680,7 @@ function hideBinTooltip() {
   const tip = $('#binTooltip')
   if (tip) tip.hidden = true
   if (viewer) {
-    viewer.setHoveredBin(null)
+    if (!$('#binMenu')?.open) viewer.setHoveredBin(null)
     viewer.canvas.classList.remove('is-hovering-bin')
   }
 }
@@ -1745,6 +1746,9 @@ function renderViewerLayout(v, refit) {
     v.setLayout(current.L, current.buffers, { refit: false, seams: current.parts?.seams })
   }
   v.setLabels(state.binNames)
+  if (menuBin && $('#binMenu')?.open) {
+    v.setHoveredBin(current.L.cells.find(c => c.col === menuBin.col && c.row === menuBin.row))
+  }
   if (refit) v.fitView(ui.view)
 }
 
@@ -1816,7 +1820,15 @@ async function loadViewer() {
         if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
         flushUpdate()
         const hit = v.pickBin(event.clientX, event.clientY)
-        if (hit?.cell) editor.openMenu(current.L, hit.cell, event, hit.defaultColor)
+        if (!hit?.cell) return
+        editor.openMenu(current.L, hit.cell, event, hit.defaultColor)
+        if (!$('#binMenu')?.open) return
+        menuBin = hit.cell
+        v.setHoveredBin(hit.cell)
+      })
+      $('#binMenu')?.addEventListener('close', () => {
+        menuBin = null
+        v.setHoveredBin(null)
       })
 
       const clearPointer = event => {
