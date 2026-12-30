@@ -37,6 +37,7 @@ try {
       else await page.mouse.click(x,y)
       await page.waitForSelector('#binMenu[open]',{timeout:3000})
       assert.match(await page.$eval('#binTitle',el=>el.textContent),/R1 C2/)
+      assert.ok(await page.evaluate(()=>window.__printfit.viewer.hoveredCell===window.__printfit.current.L.cells[1]))
     }
     await ready()
     const [hx,hy] = await binPoint(1)
@@ -98,6 +99,7 @@ try {
     if (process.env.SHOTS) await page.screenshot({path:width===390?'../mobile.png':'../desktop.png'})
     await page.keyboard.press('Escape')
     assert.equal(await page.$('#binMenu[open]'),null)
+    await page.waitForFunction(()=>window.__printfit.viewer.hoveredCell===null)
     await open()
     await page.mouse.click(2,2)
     assert.equal(await page.$('#binMenu[open]'),null)
