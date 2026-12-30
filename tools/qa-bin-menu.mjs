@@ -159,6 +159,9 @@ try {
     await page.waitForSelector('#binMenu[open]', {timeout: 3000})
     assert.match(await page.$eval('#binTitle', el => el.textContent), /R1 C3/)
     assert.ok(await page.$eval('#binTooltip', el => el.hidden))
+    assert.deepEqual(await page.$$eval('#binMenu [data-tool]', buttons => buttons.map(b => b.dataset.tool)), ['size', 'label', 'parts', 'split', 'style'])
+    assert.deepEqual(await page.$$eval('#binMenu [data-panel]:not([hidden])', panels => panels.map(p => p.dataset.panel)), ['size'])
+    await page.click('#binMenu [data-tool=label]')
     await page.type('#binMenu [name=label]', 'Clips')
     for (const tool of ['size', 'parts', 'split', 'style']) {
       await page.click('#binMenu [data-tool='+tool+']')

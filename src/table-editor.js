@@ -454,7 +454,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     error.textContent = ''
     requestedSplit = ''
     syncSplitChoices(layout)
-    showTool('label')
+    showTool('size')
     menu.showModal()
     if (innerWidth <= 640 || event.pointerType === 'touch') {
       menu.style.left = Math.max(10, Math.round((innerWidth - menu.offsetWidth) / 2)) + 'px'
