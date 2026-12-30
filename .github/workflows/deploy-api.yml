@@ -23,7 +23,9 @@ concurrency:
 jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
-    environment: github-pages
+    environment:
+      name: github-pages
+      deployment: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
