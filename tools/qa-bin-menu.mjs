@@ -77,6 +77,7 @@ try {
       f.x.value='120'
       f.y.value='90'
       f.z.value='999'
+      for (const input of [f.x,f.y,f.z]) input.dispatchEvent(new Event('input'))
       form.requestSubmit()
     })
     assert.equal(await page.$eval('#binMenu [data-panel]:not([hidden])', el=>el.dataset.panel), 'size')

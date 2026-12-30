@@ -748,7 +748,7 @@ function customLayout(p, notes, raw) {
     let height = rowHeights[row]
     if (customHeight) {
       const min = Math.ceil((p.floor+4)*10/layer)
-      const max = Math.floor((p.drawerH-p.clearance)*10/layer+1e-8)
+      const max = Math.round(p.binH*10/layer)
       height = clamp(Math.floor(box[6]/layer),min,Math.max(min,max))*layer/10
       if (height*10 !== box[6]) adjusted = true
       if (height!==rowHeights[row]) p.customHeights = true

@@ -1004,8 +1004,8 @@ body.is-pro .pro-group .pro-pill svg {
   color:var(--ink);
 }
 #binMenu .bin-fields > div {position:relative;flex:1;min-width:0}
-#binMenu [data-unlock] {position:absolute;top:-7px;right:0;padding:7px}
-[data-locked]::after, #binMenu [data-unlock]::before {
+#binMenu [data-lock] {position:absolute;top:-7px;right:0;padding:7px}
+[data-locked]::after, #binMenu [data-lock]::before {
   content:"";
   display:inline-block;
   width:1em;
@@ -1014,7 +1014,11 @@ body.is-pro .pro-group .pro-pill svg {
   background:currentColor;
   mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M5 7V5a3 3 0 0 1 6 0v2'/%3E%3Crect x='2' y='6' width='12' height='9' rx='2'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-#binMenu [data-unlock]::before {font-size:16px;color:var(--accent-strong)}
+#binMenu [data-lock]::before {font-size:16px;color:var(--accent-strong)}
+#binMenu [data-lock]:not([data-pinned])::before {
+  color:var(--muted);
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='2' d='M8 7V4a3 3 0 0 1 6 0v1'/%3E%3Crect x='2' y='6' width='12' height='9' rx='2'/%3E%3C/svg%3E");
+}
 #binMenu [hidden] {display:none}
 #binMenu :is(input, select):disabled {opacity:.6}
 #binMenu .bin-toggle {

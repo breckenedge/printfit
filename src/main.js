@@ -1826,7 +1826,8 @@ async function loadViewer() {
         menuBin = hit.cell
         v.setHoveredBin(hit.cell)
       })
-      $('#binMenu')?.addEventListener('close', () => {
+      $('#binMenu')?.addEventListener('close', event => {
+        if (event.currentTarget.open) return
         menuBin = null
         v.setHoveredBin(null)
       })

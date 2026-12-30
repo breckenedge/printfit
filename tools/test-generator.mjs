@@ -388,6 +388,8 @@ console.log('\nCustom grid')
   check('laser panels use individual heights',laser.panels.find(p=>p.name==='r1c1-front').h===43.3)
   check('lightweight height follows nozzle layers',computeLayout({...overrides,lightweight:true,nozzle:0.8}).cells[0].height===43.2)
   check('custom height respects clearance',computeLayout({...overrides,drawerH:32,clearance:2}).cells[0].height===30)
+  const rounded = computeLayout({...overrides,drawerH:79.375,clearance:2,table:{...overrides.table,boxes:[[0,0,1,1,0,0,774]]}})
+  check('locking the displayed height preserves a rounded inch measurement',rounded.cells[0].height===77.4 && rounded.cells[1].height===77.4)
   check('impossible layout paused',computeLayout({...raw,drawerW:80,margin:10}).params.tablePaused)
   check('overlaps rejected',!computeLayout({table:{...table,boxes:[...table.boxes,[0,1,1,1,1,0]]}}).params.table)
 
