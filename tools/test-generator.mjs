@@ -370,6 +370,14 @@ console.log('\nCustom grid')
   check('subdivisions suspended in lightweight',computeLayout({...raw, lightweight:true}).cells.every(c=>!c.divX))
   check('small tracks clamp during drawer resize',computeLayout({...raw,table:{...table,x:[1,99,1]}}).widths[0]===25)
   // The untouched bin should use this drawer height, not the current UI default.
+  const locked = {...table,lockX:[1001,0,850],lockY:[0,1200]}
+  const constrained = computeLayout({...raw,table:locked,drawerW:500,drawerD:400})
+  check('only unlocked tracks absorb drawer changes',constrained.widths[0]===100.1 &&
+    constrained.widths[2]===85 && constrained.depths[1]===120 && constrained.slackW<0.1 && constrained.slackD<0.1)
+  check('impossible locks pause the custom grid',computeLayout({...raw,table:locked,drawerW:200}).params.tablePaused)
+  check('all locked tracks keep spare space',computeLayout({...raw,table:{...locked,lockX:[1001,1000,850]}}).slackW>100)
+  check('reject invalid lock values',!computeLayout({...raw,table:{...locked,lockY:[-10]}}).params.table)
+
   const overrides = {drawerW:330, drawerD:160, drawerH:76.2, clearance:0, table:{x:[1,1],y:[1],boxes:[[0,0,1,1,0,0,433]]}}
   const singleRow = computeLayout(overrides)
   const shapes = buildLayoutGeometries(singleRow)

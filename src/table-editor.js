@@ -10,8 +10,15 @@ function bounds(cells) {
     ny: Math.max(...cells.map(c => c.row+c.ny))-row}
 }
 
-export function copyTable({ x, y, boxes }) {
-  return { x: x.slice(), y: y.slice(), boxes: boxes.map(box => box.slice()) }
+const lockKey = axis => axis === 'x' ? 'lockX' : 'lockY'
+const axisRange = (cell, axis) => axis === 'x' ? [cell.col, cell.nx] : [cell.row, cell.ny]
+const axisNames = {x:'width', y:'depth', z:'height'}
+
+export function copyTable({ x, y, boxes, lockX, lockY }) {
+  const table = { x: x.slice(), y: y.slice(), boxes: boxes.map(box => box.slice()) }
+  if (lockX) table.lockX = lockX.slice()
+  if (lockY) table.lockY = lockY.slice()
+  return table
 }
 
 function splitPlan(layout, cell, axis, count) {
@@ -31,17 +38,20 @@ function splitPlan(layout, cell, axis, count) {
     if (share(best) < LIMITS.minBin * 10 + gap) return
     parts[best]++
   }
-  const offsets = [0], weights = []
+  const offsets = [0], weights = [], locks = []
   for (const [i, pitch] of pitches.entries()) {
     for (let j = 0; j < parts[i]; j++) {
       const edge = k => Math.round(k * pitch / parts[i])
-      weights.push((edge(j + 1) - edge(j) - gap) / 10)
+      const size = edge(j + 1) - edge(j) - gap
+      weights.push(size / 10)
+      locks.push(layout.params.table?.[lockKey(axis)]?.[i] ? size : 0)
     }
     offsets.push(weights.length)
   }
   const slack = horizontal ? layout.slackW : layout.slackD
   const cuts = Array.from({length: count + 1}, (_, i) => start + Math.round(i * Math.max(count, span) / count))
-  return {offsets, cuts, weights: weights.map(w => w + slack / weights.length)}
+  const free = locks.filter(n => !n).length
+  return {offsets, cuts, locks, weights: weights.map((w,i) => locks[i] ? w : w + slack / free)}
 }
 
 function splitBin(layout, cell, table, axis, plan, extra) {
@@ -63,6 +73,7 @@ function splitBin(layout, cell, table, axis, plan, extra) {
     extra.rowHeights = layout.depths.length === 1 ? null : layout.depths.flatMap((_, i) =>
       Array(offsets[i+1] - offsets[i]).fill(extra.rowHeights[i] ?? layout.params.binH))
   }
+  if (plan.locks.some(Boolean)) table[lockKey(axis)] = plan.locks
   table[axis] = weights
   table.boxes = []
   function add(box) {
@@ -158,9 +169,12 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   }
   function resizeCount(axis, delta) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
-    if (delta > 0) sizes.push(+(sum(sizes)/sizes.length).toFixed(4))
-    else {
+    if (delta > 0) {
+      sizes.push(+(sum(sizes)/sizes.length).toFixed(4))
+      if (computeLayout({...read(),table:t}).params.tablePaused) return notify('Unlock a size to make room for another bin.')
+    } else {
       sizes.pop()
+      t[lockKey(axis)]?.splice(sizes.length)
       t.boxes = t.boxes.filter(b => b[k] < sizes.length)
       for (const b of t.boxes) b[k+2] = Math.min(b[k+2],sizes.length-b[k])
     }
@@ -208,6 +222,25 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   button('redo').onclick = () => history(redo,undo)
   button('range').onclick = () => button('range').ariaPressed = String(button('range').ariaPressed !== 'true')
 
+  function locked(cell, axis) {
+    if (axis === 'z') return !!cell.customHeight
+    const [start,count] = axisRange(cell,axis)
+    const locks = L.params.table?.[lockKey(axis)]
+    return !!locks && locks.length >= start+count && locks.slice(start,start+count).every(Boolean)
+  }
+
+  function unlock(table, axis, resized = false) {
+    if (axis === 'z') {
+      boxFor(table).length = 6
+      return
+    }
+    const [start,count] = axisRange(anchor,axis)
+    const key = lockKey(axis)
+    table[key]?.fill(0,start,start+count)
+    if (!table[key]?.some(Boolean)) delete table[key]
+    if (!resized) table[axis] = (axis === 'x' ? L.widths : L.depths).slice()
+  }
+
   let input
   function dimensions(parent,cell,summary) {
     const values = {x:cell.binW, y:cell.binD}
@@ -217,7 +250,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const heightButton = summary && axis==='z'
       const number = document.createElement(heightButton ? 'button' : 'bdi')
       number.dataset.dimension = axis
-      number.textContent = heightButton ? 'Height '+format(value)+' '+unit()+' · Pro' : format(value)
+      const label = heightButton ? document.createElement('bdi') : number
+      label.textContent = format(value)
+      if (heightButton) number.append('Height ',label,' '+unit()+' · Pro')
       if (summary) {
         number.className = 'plan-number'
         number.dataset.value = format(value)
@@ -228,6 +263,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
           if (e.key==='Enter') editDimension(number)
         }
       }
+      if (locked(cell,axis)) label.dataset.locked = ''
       parent.append(number)
     }
   }
@@ -236,21 +272,27 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   // proportional layout rounding cannot alter the requested dimension.
   function setSize(table,axis,value) {
     const horizontal = axis==='x'
-    const start = horizontal ? anchor.col : anchor.row
-    const count = horizontal ? anchor.nx : anchor.ny
+    const [start,count] = axisRange(anchor,axis)
     const sizes = (horizontal ? L.widths : L.depths).map(n=>Math.round(n*10))
     const p = L.params
     const span = horizontal ? p.drawerW : p.drawerD
     const total = Math.floor((span-2*p.margin-(sizes.length-1)*p.gap)*10+1e-8)
     const inside = Array.from({length:count},(_,i)=>start+i).reverse()
+    const key = lockKey(axis)
+    const locks = sizes.map((_,i)=>table[key]?.[i] || 0)
     const outside = sizes.map((_,i)=>i).slice(start+count)
     for (let i=start-1; i>=0; i--) outside.push(i)
     if (start+count===sizes.length) inside.reverse()
     const gap = Math.round(p.gap*10)*(count-1)
     const min = LIMITS.minBin*10
     const target = value-gap
-    if (target<count*min || total-target<outside.length*min) {
-      return ('Enter a size from '+format((count*min+gap)/10)+' to '+format((total-outside.length*min+gap)/10)+' '+unit()+'.')
+    const free = outside.filter(i=>!locks[i])
+    const available = total - sum(outside.map(i=>locks[i]))
+    const adjustable = inside.every(i=>locks[i]) ? inside : inside.filter(i=>!locks[i])
+    const fixed = sum(inside.map(i=>sizes[i])) - sum(adjustable.map(i=>sizes[i]))
+    const minimum = fixed + adjustable.length*min
+    if (target<minimum || available-target<free.length*min) {
+      return ('Enter a size from '+format((minimum+gap)/10)+' to '+format((available-free.length*min+gap)/10)+' '+unit()+'.')
     }
     function allocate(indices,amount) {
       let delta = amount-sum(indices.map(i=>sizes[i]))
@@ -261,8 +303,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
         if (!delta) break
       }
     }
-    allocate(inside,target)
-    allocate(outside,total-target)
+    allocate(adjustable,target-fixed)
+    allocate(free,available-target)
+    for (const i of inside) locks[i] = sizes[i]
+    table[key] = locks
     table[axis] = sizes.map(n=>n/10)
   }
 
@@ -277,10 +321,6 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     if (!Number.isFinite(value)) return 'Enter a number in '+unit()+'.'
     if (axis!=='z') return setSize(table,axis,value)
     const p = L.params
-    if (value === Math.round(L.rowHeights[anchor.row]*10)) {
-      boxFor(table).length = 6
-      return
-    }
     const min = Math.ceil((p.floor+4)*10-1e-8)
     const max = Math.max(min,Math.floor((p.drawerH-p.clearance)*10+1e-8))
     if (value<min || value>max) return 'Enter a bin height from '+format(min/10)+' to '+format(max/10)+' '+unit()+'.'
@@ -290,6 +330,22 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   const menu = document.querySelector('#binMenu')
   const form = menu.querySelector('form')
   const fields = form.elements
+  const lockButtons = {}
+  for (const [axis,name] of Object.entries(axisNames)) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.unlock = axis
+    button.title = 'Unlock '+name
+    button.setAttribute('aria-label',button.title)
+    fields[axis].parentElement.after(button)
+    lockButtons[axis] = button
+    fields[axis].addEventListener('input', () => { button.hidden = false })
+    button.onclick = () => {
+      button.hidden = true
+      if (axis === 'z') fields.z.value = format(L.rowHeights[anchor.row])
+      fields[axis].focus()
+    }
+  }
   const partsTool = menu.querySelector('[data-tool=parts]')
   function showTool(name) {
     for (const button of menu.querySelectorAll('[data-tool]')) {
@@ -344,7 +400,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     for (const axis of ['x','y']) {
       const field = fields[axis]
       const size = parseSize(field.value)
-      if (!field.disabled && Number.isFinite(size) && size !== parseSize(field.defaultValue)) {
+      if (Number.isFinite(size) && size !== parseSize(field.defaultValue)) {
         setSize(table, axis, size)
       }
     }
@@ -385,10 +441,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     fields.color.value = cell.color || defaultColor
     fields.diamondHoles.checked = !!cell.diamondHoles
     fields.diamondHoles.disabled = p.lightweight
-    fields.x.disabled = cell.nx===p.cols
-    fields.y.disabled = cell.ny===p.rows
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
       fields[axis].value = fields[axis].defaultValue = format(size)
+      lockButtons[axis].hidden = !locked(cell,axis)
     }
     const hideParts = p.lightweight || p.mode === 'laser'
     partsTool.hidden = hideParts
@@ -416,9 +471,20 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     for (const axis of ['x','y','z']) {
       const field = fields[axis]
       const value = parseSize(field.value)
-      if (field.disabled || value===parseSize(field.defaultValue)) continue
+      const isLocked = !lockButtons[axis].hidden
+      const wasLocked = locked(anchor,axis)
+      const edited = value !== parseSize(field.defaultValue)
+      if (!edited && isLocked === wasLocked) continue
+      if (!isLocked && (axis === 'z' || !edited)) {
+        if (wasLocked) {
+          unlock(table,axis)
+          changed.push('unlock')
+        }
+        continue
+      }
       changed.push(axis)
       const message = dimension(table,axis,value)
+      if (!message && !isLocked) unlock(table,axis,true)
       if (message) {
         showTool('size')
         error.textContent = message
@@ -460,7 +526,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     const split = fields.splitBin.value
     if (split) {
       const axis = split[0]
-      const layout = changed.includes(axis) ? computeLayout({...read(),table}) : L
+      const layout = computeLayout({...read(),table})
       const plan = splitPlan(layout, anchor, axis, Number(split.slice(1)))
       if (!plan) {
         showTool('split')
@@ -489,10 +555,6 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   function editDimension(number) {
     if (!number || !number.dataset.dimension || input || L.params.tablePaused) return
     const axis = number.dataset.dimension
-    const p = L.params
-    if ((axis==='x' && anchor.nx===p.cols) || (axis==='y' && anchor.ny===p.rows)) {
-      return notify('This bin spans the drawer. Adjust the drawer dimensions or outer margin.')
-    }
     const box = number.getBoundingClientRect()
     const frame = host.offsetParent.getBoundingClientRect()
     const field = document.createElement('input')
@@ -507,12 +569,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       if (input!==field) return
       input=null
       field.remove()
-      if (!save || field.value===number.dataset.value) return
+      if (!save || (!edited && field.value===number.dataset.value)) return
       const table = spec()
       const error = dimension(table,axis,parseSize(field.value))
       if (error) return notify(error)
       commit(table,axis==='z')
     }
+    let edited = false
+    field.oninput = () => { edited = true }
     field.onblur = () => finish(true)
     field.onkeydown = e => {
       if (e.key==='Enter' || e.key==='Escape') {
@@ -601,6 +665,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
         title.textContent = name
         b.append(title)
       }
+      for (const [axis,name] of Object.entries(axisNames)) {
+        if (locked(c,axis)) ariaLabel += ' · '+name+' locked'
+      }
       b.setAttribute('aria-label',ariaLabel)
       const span = document.createElement('span')
       dimensions(span,c,false)
@@ -613,6 +680,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const span = horizontal ? p.drawerW : p.drawerD
       const offset = (span-(horizontal ? L.totalW : L.totalD))/2
       for (let i=1; i<sizes.length; i++) {
+        const locks = p.table?.[lockKey(axis)]
+        if (locks?.[i-1] || locks?.[i]) continue
         const grip = document.createElement('button')
         grip.dataset.axis = axis
         grip.dataset.index = i
