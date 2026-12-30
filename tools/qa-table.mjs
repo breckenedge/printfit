@@ -124,6 +124,7 @@ try {
   await edit('undo')
   assert.deepEqual((await layout()).cells, originalGrid.cells)
   await click('[data-cell="5"]')
+  await click('#binMenu [data-tool=label]')
   await page.type('#binMenu [name=label]', 'Tools')
   await page.$eval('#binMenu [name=color]', field => { field.value = '#336699' })
   await click('#binMenu [type=submit]')
