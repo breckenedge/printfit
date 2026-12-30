@@ -654,8 +654,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     warning.textContent = p.tablePaused ? 'Layout paused. Restore the drawer size or choose Uniform grid.'
       : 'Bins outlined in red exceed the printer size.'
     const pct = n => 100*n+'%'
-    board.style.aspectRatio = p.drawerW+' / '+p.drawerD
-    board.style.width = 'min(100%, '+(p.drawerW/p.drawerD*100)+'cqh)'
+    const frame = find('.drawer-frame')
+    frame.style.aspectRatio = p.drawerW+' / '+p.drawerD
+    frame.style.width = 'min(100%, '+(p.drawerW/p.drawerD*100)+'cqh)'
     const items = L.cells.map((c,i) => {
       const b = document.createElement('button')
       b.dataset.cell = i

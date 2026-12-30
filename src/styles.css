@@ -2320,7 +2320,7 @@ dialog.modal[open] {
   font-size:13px;
   user-select:none;
 }
-#tableEditor p {color:#adbed7; margin:10px 0 24px; font-size:12px}
+#tableEditor p {color:#adbed7; margin:10px 0; font-size:12px}
 .plan-tools, .plan-tools div, .parts {
   display:flex;
   justify-content:center;
@@ -2349,10 +2349,34 @@ dialog.modal[open] {
   display:grid;
   place-items:center;
   height:clamp(260px,31vw,392px);
-  margin:0 16px;
+  margin:36px 36px 0;
 }
+.drawer-frame {position:relative}
+.plan-add {
+  position:absolute;
+  width:28px;
+  height:28px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:1px solid #819ab9;
+  border-radius:50%;
+  background:#21324c;
+  color:#e7efff;
+  font-family:inherit;
+  font-size:18px;
+  font-weight:600;
+  line-height:1;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.plan-add[data-edit=add-x] {left:calc(100% + 8px); top:-25px}
+.plan-add[data-edit=add-y] {bottom:calc(100% + 8px); left:-25px}
+.plan-add:hover:enabled {background:#415776}
+.plan-add:disabled {opacity:.45; cursor:default}
 .drawer-board {
-  position:relative;
+  position:absolute;
+  inset:0;
   background:#0a1324;
   outline:1px solid #627895;
   outline-offset:4px;
