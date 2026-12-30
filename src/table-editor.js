@@ -322,7 +322,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     if (axis!=='z') return setSize(table,axis,value)
     const p = L.params
     const min = Math.ceil((p.floor+4)*10-1e-8)
-    const max = Math.max(min,Math.floor((p.drawerH-p.clearance)*10+1e-8))
+    const max = Math.max(min,Math.round(p.binH*10))
     if (value<min || value>max) return 'Enter a bin height from '+format(min/10)+' to '+format(max/10)+' '+unit()+'.'
     boxFor(table)[6] = value
   }
@@ -331,19 +331,27 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
   const form = menu.querySelector('form')
   const fields = form.elements
   const lockButtons = {}
-  for (const [axis,name] of Object.entries(axisNames)) {
+  let lockedHeight
+  function setLock(axis, on) {
+    const button = lockButtons[axis]
+    button.toggleAttribute('data-pinned', on)
+    button.title = (on ? 'Unlock ' : 'Lock ') + axisNames[axis]
+    button.setAttribute('aria-label', button.title)
+  }
+  for (const axis of Object.keys(axisNames)) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.dataset.unlock = axis
-    button.title = 'Unlock '+name
-    button.setAttribute('aria-label',button.title)
+    button.dataset.lock = axis
     fields[axis].parentElement.after(button)
     lockButtons[axis] = button
-    fields[axis].addEventListener('input', () => { button.hidden = false })
+    fields[axis].addEventListener('input', () => setLock(axis,true))
     button.onclick = () => {
-      button.hidden = true
-      if (axis === 'z') fields.z.value = format(L.rowHeights[anchor.row])
-      fields[axis].focus()
+      const on = !button.hasAttribute('data-pinned')
+      setLock(axis,on)
+      if (axis === 'z') {
+        if (!on) lockedHeight = fields.z.value
+        fields.z.value = on ? lockedHeight : format(L.rowHeights[anchor.row])
+      }
     }
   }
   const partsTool = menu.querySelector('[data-tool=parts]')
@@ -441,9 +449,10 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     fields.color.value = cell.color || defaultColor
     fields.diamondHoles.checked = !!cell.diamondHoles
     fields.diamondHoles.disabled = p.lightweight
+    lockedHeight = format(cell.height)
     for (const [axis,size] of Object.entries({x:cell.binW,y:cell.binD,z:cell.height})) {
       fields[axis].value = fields[axis].defaultValue = format(size)
-      lockButtons[axis].hidden = !locked(cell,axis)
+      setLock(axis,locked(cell,axis))
     }
     const hideParts = p.lightweight || p.mode === 'laser'
     partsTool.hidden = hideParts
@@ -471,7 +480,7 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     for (const axis of ['x','y','z']) {
       const field = fields[axis]
       const value = parseSize(field.value)
-      const isLocked = !lockButtons[axis].hidden
+      const isLocked = lockButtons[axis].hasAttribute('data-pinned')
       const wasLocked = locked(anchor,axis)
       const edited = value !== parseSize(field.defaultValue)
       if (!edited && isLocked === wasLocked) continue
