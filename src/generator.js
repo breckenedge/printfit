@@ -262,7 +262,8 @@ export function normalizeParams(raw = {}) {
   p.minCols = minimum(usableW, p.bedX, maxCols)
   p.minRows = minimum(usableD, p.bedY, maxRows)
   const table = validTable(raw.table)
-  if (table && (table.x.length > maxCols || table.y.length > maxRows)) {
+  if (table && (table.x.length > maxCols || table.y.length > maxRows ||
+      !locksFit(table.x, table.lockX, usableW, p.gap) || !locksFit(table.y, table.lockY, usableD, p.gap))) {
     p.tablePaused = true
     notes.push('Custom grid paused. Increase drawer size or reduce gaps or margins to restore it.')
   } else if (table) {
@@ -670,6 +671,10 @@ function validTable(t) {
   const axis = a => Array.isArray(a) && a.length && a.length <= 12 &&
     a.every(n => Number.isFinite(n) && n >= 1 && n <= 1200)
   if (!axis(t?.x) || !axis(t.y) || !Array.isArray(t.boxes) || t.boxes.length > 144) return null
+  for (const [weights, locks] of [[t.x,t.lockX],[t.y,t.lockY]]) {
+    if (locks !== undefined && (!Array.isArray(locks) || locks.length > weights.length ||
+        locks.some(n => n !== 0 && (!Number.isInteger(n) || n < LIMITS.minBin*10 || n > 12000)))) return null
+  }
   const used = new Set()
   for (const b of t.boxes) {
     if (!Array.isArray(b) || ![6,7].includes(b.length) || !b.every(Number.isInteger) ||
@@ -686,11 +691,22 @@ function validTable(t) {
 }
 
 const sum = a => a.reduce((s,n) => s+n, 0)
-function tracks(weights, span, gap) {
+function locksFit(weights, locks, span, gap) {
+  const minimum = sum(weights.map((_, i) => locks?.[i] || LIMITS.minBin*10))
+  return minimum <= (span - gap*(weights.length-1))*10 + 1e-8
+}
+
+function tracks(weights, span, gap, locks = []) {
   // Scale proportionally, pinning undersized tracks before redistributing space.
   let space = span - gap * (weights.length - 1)
   const sizes = weights.slice()
   const remaining = new Set(weights.keys())
+  for (const [i, value] of locks.entries()) {
+    if (!value) continue
+    sizes[i] = value/10
+    space -= sizes[i]
+    remaining.delete(i)
+  }
   while (remaining.size) {
     const scale = space / sum([...remaining].map(i => weights[i]))
     const small = [...remaining].filter(i => weights[i]*scale < LIMITS.minBin)
@@ -710,7 +726,7 @@ function tracks(weights, span, gap) {
 function customLayout(p, notes, raw) {
   const {table, gap, wall} = p
   const usableW = p.drawerW - 2*p.margin, usableD = p.drawerD - 2*p.margin
-  const widths = tracks(table.x, usableW, gap), depths = tracks(table.y, usableD, gap)
+  const widths = tracks(table.x, usableW, gap, table.lockX), depths = tracks(table.y, usableD, gap, table.lockY)
   const span = (a,i,n) => round1(sum(a.slice(i,i+n)) + gap*(n-1))
   const totalW = span(widths,0,p.cols), totalD = span(depths,0,p.rows)
   const rowHeights = p.rowHeights || Array(p.rows).fill(p.binH)
