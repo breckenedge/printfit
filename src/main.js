@@ -17,6 +17,7 @@ import {
 import { recordInterest } from './pro-interest.js'
 import { planParts } from './split-bin.js'
 import { meshTo3mf, partsTo3mf, vaseProject } from './three-mf.js'
+import { bindPhoto } from './photo-dialog.js'
 import { copyTable, createEditor } from './table-editor.js'
 import { CONFIG } from './config.js'
 import { startCloud, mountCloud, changedCloud, detachCloud, disconnectCloud, refreshCloud, topDownPreview } from './cloud.js'
@@ -795,11 +796,11 @@ function presetSettingsKey() {
   return `${ui.mode}:${state.lightweight}:${state.nozzle}:${state.printer}:${state.bedX}:${state.bedY}:${state.bedZ}:${state.laserSheetX}:${state.laserSheetY}:${state.laserStock}:${state.laserStyle}`
 }
 
-function resolvePresetParams(pr) {
+function designDefaults(values) {
   const { printer, bedX, bedY, bedZ, laserSheetX, laserSheetY, laserStock, laserStyle } = state
-  const next = {
+  return {
     ...DEFAULTS,
-    ...pr.values,
+    ...values,
     mode: ui.mode,
     lightweight: state.lightweight,
     diamondHoles: state.diamondHoles,
@@ -813,6 +814,10 @@ function resolvePresetParams(pr) {
     laserStock,
     laserStyle,
   }
+}
+
+function resolvePresetParams(pr) {
+  const next = designDefaults(pr.values)
   if (next.table) {
     next.table = copyTable(next.table)
     const layout = computeLayout(next)
@@ -1505,6 +1510,25 @@ function bindControls() {
       if (colorEdit) tried.push('color')
       runUpdate(ui.view === 'top', tried)
     },
+  })
+  bindPhoto({
+    defaults: () => {
+      flushUpdate()
+      const { drawerW, drawerD, drawerH } = current.L.params
+      return designDefaults({drawerW, drawerD, drawerH})
+    },
+    format: fmtU, unit: unitSuffix, toMm: uToMm, preview: topDownPreview,
+  }, values => {
+    if (!detachCloud()) return false
+    editor.clear()
+    state = values
+    delete state.mode
+    ui.sheet = 0
+    ui.rowHeightsOn = false
+    markCustom()
+    syncInputs({force:true})
+    setView('top')
+    return true
   })
   $('#editGrid').onclick = () => {
     setView('top')

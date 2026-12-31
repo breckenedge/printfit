@@ -3,7 +3,7 @@
 **Custom-fit, 3D-printable drawer organizers, generated in your browser.**
 
 [![Live site](https://img.shields.io/badge/live-printfit.app-f26a1b)](https://printfit.app/)
-[![Tests](https://img.shields.io/badge/tests-33%20unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
+[![Tests](https://img.shields.io/badge/tests-unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
 [![License](https://img.shields.io/badge/license-MIT-101827)](LICENSE)
 
 ![PrintFit screenshot](media/screenshot.png)
@@ -36,6 +36,15 @@ Pro buyers can optionally save named designs across devices.
   Resend to access named designs stored in Cloudflare D1. A secure session cookie lasts up
   to 30 days. Deleted projects are recoverable for 30 days. Aggregate analytics skip
   browsers with Global Privacy Control enabled.
+- **Start from a photo** — arrange contrasting items in rows or columns with gaps on a
+  white sheet on a darker surface. Center the whole sheet and photograph it from
+  above. PrintFit finds the paper, corrects perspective and looks for gaps locally.
+  Check the suggested US Letter, US Legal or A4 size. A3 shares A4’s proportions,
+  so select it manually. For other sheets, enter the pictured width and depth in mm.
+  The estimated footprint adds 6 mm per row and column for walls and spacing.
+  In the next step, confirm the drawer’s inside dimensions independently. Use spare
+  space for extra bins or stretch the grid to fill the drawer. If the drawer is smaller
+  the grid shrinks, so check the fit before printing. Only the layout is saved.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped
   rows showcase.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use
