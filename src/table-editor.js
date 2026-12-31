@@ -167,17 +167,35 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     }))
     change({table,cols,rows,rowHeights,binNames:trim(read().binNames),binColors:trim(read().binColors),binDiamondHoles:trim(read().binDiamondHoles),...extra}, heightEdit, colorEdit)
   }
-  function resizeCount(axis, delta) {
+  function addTrack(axis, atStart) {
     const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
-    if (delta > 0) {
-      sizes.push(+(sum(sizes)/sizes.length).toFixed(4))
-      if (computeLayout({...read(),table:t}).params.tablePaused) return notify('Unlock a size to make room for another bin.')
-    } else {
-      sizes.pop()
-      t[lockKey(axis)]?.splice(sizes.length)
-      t.boxes = t.boxes.filter(b => b[k] < sizes.length)
-      for (const b of t.boxes) b[k+2] = Math.min(b[k+2],sizes.length-b[k])
+    const size = +(sum(sizes)/sizes.length).toFixed(4)
+    if (atStart) {
+      sizes.unshift(size)
+      t[lockKey(axis)]?.unshift(0)
+      for (const b of t.boxes) b[k]++
+    } else sizes.push(size)
+    const state = read()
+    if (computeLayout({...state,table:t}).params.tablePaused) return notify('Unlock a size to make room for another bin.')
+    if (!atStart) return commit(t)
+    const shift = values => Object.fromEntries(Object.entries(values || {}).flatMap(([key, value]) => {
+      const coords = key.split(',').map(Number)
+      coords[k]++
+      return coords[0] < t.x.length && coords[1] < t.y.length ? [[coords.join(','), value]] : []
+    }))
+    const extra = {binNames:shift(state.binNames),binColors:shift(state.binColors),binDiamondHoles:shift(state.binDiamondHoles)}
+    if (k && state.rowHeights) {
+      extra.rowHeights = sizes.map((_, i) => (i ? state.rowHeights[i-1] : null) ?? L.params.binH)
     }
+    anchor = k ? {col:anchor.col,row:anchor.row+1} : {col:anchor.col+1,row:anchor.row}
+    commit(t, false, extra)
+  }
+  function removeTrack(axis) {
+    const t = spec(), sizes = t[axis], k = axis === 'x' ? 0 : 1
+    sizes.pop()
+    t[lockKey(axis)]?.splice(sizes.length)
+    t.boxes = t.boxes.filter(b => b[k] < sizes.length)
+    for (const b of t.boxes) b[k+2] = Math.min(b[k+2],sizes.length-b[k])
     commit(t)
   }
   function boxFor(t) {
@@ -191,11 +209,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     commit(t, heightEdit)
   }
   for (const axis of ['x','y']) {
-    button('add-'+axis).onclick = () => resizeCount(axis,1)
-    button('remove-'+axis).onclick = () => resizeCount(axis,-1)
+    button('remove-'+axis).onclick = () => removeTrack(axis)
     find('#parts-'+axis).onchange = e => {
       editBox(b => { b[axis==='x'?4:5] = Number(e.target.value)-1 })
     }
+  }
+  const addHandles = action => host.querySelectorAll('[data-edit="add-'+action+'"]')
+  for (const [side, axis] of [['left','x'],['right','x'],['front','y'],['back','y']]) {
+    for (const handle of addHandles(side)) handle.onclick = () => addTrack(axis, side === 'left' || side === 'front')
   }
   button('merge').onclick = () => {
     const t = spec()
@@ -654,8 +675,9 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     warning.textContent = p.tablePaused ? 'Layout paused. Restore the drawer size or choose Uniform grid.'
       : 'Bins outlined in red exceed the printer size.'
     const pct = n => 100*n+'%'
-    board.style.aspectRatio = p.drawerW+' / '+p.drawerD
-    board.style.width = 'min(100%, '+(p.drawerW/p.drawerD*100)+'cqh)'
+    const frame = find('.drawer-frame')
+    frame.style.aspectRatio = p.drawerW+' / '+p.drawerD
+    frame.style.width = 'min(100%, '+(p.drawerW/p.drawerD*100)+'cqh)'
     const items = L.cells.map((c,i) => {
       const b = document.createElement('button')
       b.dataset.cell = i
@@ -715,8 +737,8 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     }
     board.replaceChildren(...items)
     highlight()
-    button('add-x').disabled = p.cols>=p.maxCols
-    button('add-y').disabled = p.rows>=p.maxRows
+    for (const side of ['left','right']) for (const handle of addHandles(side)) handle.disabled = p.cols>=p.maxCols
+    for (const side of ['front','back']) for (const handle of addHandles(side)) handle.disabled = p.rows>=p.maxRows
     button('remove-x').disabled = p.cols<=1
     button('remove-y').disabled = p.rows<=1
     if (p.tablePaused) {

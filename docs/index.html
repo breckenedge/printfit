@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/app-SMTESPMF.js" as="script">
+  <link rel="preload" href="assets/app-C3VCYNPO.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -349,13 +349,25 @@
         <div class="canvas-wrap" id="canvasWrap">
           <div id="tableEditor" hidden>
             <div class="plan-tools">
-              <div><button data-edit="add-y">+ Row</button><button data-edit="remove-y" title="Remove back row" aria-label="Remove back row">−</button></div>
-              <div><button data-edit="add-x">+ Column</button><button data-edit="remove-x" title="Remove right column" aria-label="Remove right column">−</button></div>
+              <button data-edit="remove-y" title="Remove back row" aria-label="Remove back row">− Row</button>
+              <button data-edit="remove-x" title="Remove right column" aria-label="Remove right column">− Column</button>
               <div><button data-edit="undo" aria-label="Undo" title="Undo">↶</button><button data-edit="redo" aria-label="Redo" title="Redo">↷</button></div>
               <button data-edit="reset" title="Clear merges, custom sizes and subdivisions">Uniform grid</button>
             </div>
             <p>Bins show outside dimensions, including walls. Click or tap a bin to customize. Drag across bins to select multiple, or drag edges to resize.</p>
-            <div class="plan-area"><div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div></div>
+            <div class="plan-area">
+              <div class="drawer-frame">
+                <button class="plan-add" data-corner="back left" data-edit="add-back" title="Add back row" aria-label="Add back row">+</button>
+                <button class="plan-add" data-corner="back left" data-edit="add-left" title="Add left column" aria-label="Add left column">+</button>
+                <button class="plan-add" data-corner="back right" data-edit="add-back" title="Add back row" aria-label="Add back row">+</button>
+                <button class="plan-add" data-corner="back right" data-edit="add-right" title="Add right column" aria-label="Add right column">+</button>
+                <button class="plan-add" data-corner="front left" data-edit="add-front" title="Add front row" aria-label="Add front row">+</button>
+                <button class="plan-add" data-corner="front left" data-edit="add-left" title="Add left column" aria-label="Add left column">+</button>
+                <button class="plan-add" data-corner="front right" data-edit="add-front" title="Add front row" aria-label="Add front row">+</button>
+                <button class="plan-add" data-corner="front right" data-edit="add-right" title="Add right column" aria-label="Add right column">+</button>
+                <div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div>
+              </div>
+            </div>
             <div class="plan-front">Drawer front</div>
             <label class="bin-name">Bin name <input id="binName" maxlength="32" autocomplete="off" placeholder="e.g. Pens" title="Shown in 3D, Top view and shared links"></label>
             <div class="plan-warning" role="status" hidden></div>
@@ -734,6 +746,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-SMTESPMF.js"></script>
+  <script type="module" src="assets/app-C3VCYNPO.js"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ try {
   assert.equal(await regionalPage.$('.chip.is-active'), null)
   assert(await regionalPage.evaluate(() => !!window.__printfit.state.table))
   await regionalPage.click('#viewTop')
-  await regionalPage.click('[data-edit="add-x"]')
+  await regionalPage.click('[data-edit="add-right"]')
   assert.equal(await regionalPage.evaluate(() => window.__printfit.state.table.x.length), 5)
   await regionalPage.click('#modeLaser')
   for (const selector of ['#sheetX', '#sheetY']) {

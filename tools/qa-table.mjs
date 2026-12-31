@@ -227,8 +227,72 @@ try {
   assert.equal((await layout()).widths[0],114.3)
   await click('#unitMetric')
   await edit('reset')
-  await edit('add-x')
-  await edit('add-y')
+  const cornerHandles = await page.$$eval('.plan-add', handles => {
+    const board = document.querySelector('.drawer-board').getBoundingClientRect()
+    return handles.map(handle => {
+      const r = handle.getBoundingClientRect()
+      const x = r.left + r.width / 2, y = r.top + r.height / 2
+      return {
+        corner:handle.dataset.corner,
+        nearest:(y < board.top + board.height / 2 ? 'back ' : 'front ') + (x < board.left + board.width / 2 ? 'left' : 'right'),
+        outside:r.right<=board.left || r.left>=board.right || r.bottom<=board.top || r.top>=board.bottom,
+        x, y,
+      }
+    })
+  })
+  assert.equal(cornerHandles.length,8)
+  for (const [i,handle] of cornerHandles.entries()) {
+    assert.equal(handle.nearest,handle.corner)
+    assert(handle.outside)
+    for (const other of cornerHandles.slice(i+1)) assert(Math.hypot(handle.x-other.x,handle.y-other.y)>=24)
+  }
+  const original = await layout()
+  const redraw = async () => {
+    await click('#unitImperial')
+    await click('#unitMetric')
+  }
+  const originalNames = await page.evaluate(()=>{
+    const {state} = window.__printfit
+    state.table = {x:[100,120,107],y:[90,118],lockX:[1000,0,0],boxes:[[0,0,2,1,1,0]]}
+    state.binNames = {'0,0':'Pens','2,1':'Tape'}
+    state.binColors = {'0,0':'#336699'}
+    return JSON.stringify(state.binNames)
+  })
+  await redraw()
+  for (const corner of ['back','front']) {
+    await click('[data-corner="'+corner+' left"][data-edit="add-left"]')
+    const {state,cell} = await page.evaluate(()=>{
+      const {state,current} = window.__printfit
+      return {state:JSON.parse(JSON.stringify(state)),cell:current.L.cells.find(c=>c.col===1 && c.row===0)}
+    })
+    assert.equal(state.table.x.length,4)
+    assert.deepEqual(state.table.boxes,[[1,0,2,1,1,0]])
+    assert.deepEqual(state.table.lockX,[0,1000,0,0])
+    assert.deepEqual(state.binNames,{'1,0':'Pens','3,1':'Tape'})
+    assert.equal(cell.color,'#336699')
+    await edit('undo')
+    assert.equal(await page.evaluate(()=>JSON.stringify(window.__printfit.state.binNames)),originalNames)
+  }
+  await click('#rowHeightsToggle')
+  await page.evaluate(()=>{ window.__printfit.state.rowHeights = [40,60] })
+  await redraw()
+  for (const corner of ['left','right']) {
+    await click('[data-corner="front '+corner+'"][data-edit="add-front"]')
+    const {rowHeights,boxes,names} = await page.evaluate(()=>{
+      const {state} = window.__printfit
+      return {rowHeights:state.rowHeights,boxes:state.table.boxes,names:state.binNames}
+    })
+    assert.deepEqual(rowHeights.slice(1),[40,60])
+    assert.deepEqual(boxes,[[0,1,2,1,1,0]])
+    assert.deepEqual(names,{'0,1':'Pens','2,2':'Tape'})
+    await edit('undo')
+  }
+  await click('#rowHeightsToggle')
+  await page.evaluate(()=>{ Object.assign(window.__printfit.state,{binNames:{},binColors:{}}) })
+  await edit('reset')
+  assert.deepEqual((await layout()).cells,original.cells)
+  await edit('add-right')
+  await edit('add-back')
   assert.equal((await layout()).count,12)
   await edit('remove-x')
   await edit('remove-y')
