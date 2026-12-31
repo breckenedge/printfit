@@ -70,17 +70,14 @@ Useful ratios (only meaningful once PV is in the dozens+):
 
 1. **No new feature or page without a defined success metric and at least 7–14 days of data
    on the previous batch** — unless it fixes a bug or a broken funnel step.
-2. **The bottleneck is demand.** With single-digit page views per day, the constraint is
-   traffic and discovery. New features cannot fix that. In-scope work: indexing, titles/meta
-   for real queries, conversion of existing pages, and anything the data flags.
+2. Compare search clicks to live drawer pages separately from retired pages.
+   Site loads alone cannot identify organic traffic.
 3. **Per page:** 0 PV after 14 days indexed → improve intent/title or demote from nav; PV but
    no tool click → rewrite the CTA; strong PV → expand that topic.
-4. **Per funnel step:** `ev_drawer_zip` stays 0 while PV > 0 → check instrumentation/tool
-   errors first; `ev_pro_modal` > 0 with `ev_pro_buy_click` = 0 → modal/pricing/trust problem;
-   buy clicks > orders → Polar checkout friction.
-5. **Gate for more building:** 20+ organic page views/day for 7 consecutive days. Until then,
-   the growth levers are operator-side (free launch posts, a Google Search Console property,
-   optional small ads test) or waiting on indexing.
+4. Check counter coverage before diagnosing a drop. Missing buy clicks, repeat
+   actions and unlinked checkout sessions cannot establish price sensitivity.
+5. Keep ads paused through the [March review](PLAN.md). Check first exports and
+   mature repeat-export cohorts alongside orders.
 6. **Weekly ritual (10 min):** `node tools/metrics.mjs --record`; review PV, output rate,
    Pro-click rate, orders; write one decision; do one thing.
 
@@ -100,12 +97,12 @@ Run after any UI/JS change that touches shared code; save JSONs to `business/pri
 **Rule:** a PR that drops Home Performance below 90 or Accessibility below 100 is
 not shipped until fixed. Re-run Lighthouse + the 48-check E2E suite after bundle/viewer changes.
 
-## Highest-value measurement upgrade (needs ~2 min from the operator)
+## Comparing acquisition and sales
 
-**Google Search Console + Bing Webmaster Tools** (free): shows the queries that actually
-surface each page, impressions, CTR, and indexing status — data no on-page counter can give.
-Verification is either a DNS TXT record at Porkbun or a small HTML file in `docs/` (I can add
-the file if given the verification token). No code changes otherwise.
+Use the [December report](STATUS.md) as the baseline. Search Console measures
+Google clicks. UTM counters measure tagged loads. Neither identifies which
+visitors exported or paid. Verify production Polar access before reporting zero
+orders and exclude the founder test.
 
 ## What this file will not do
 

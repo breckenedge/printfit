@@ -3,7 +3,18 @@
 **Rule followed:** keep plenty of the $75 for marketing and registration/checkout costs. Use
 free tiers for infrastructure. Spend nothing that isn't necessary to get the business live.
 
-## Bottom line (checked 2026-12-17T20:32Z)
+## Operating costs · December 31, 2026
+
+The [completed Reddit test](ADS-TEST.md) cost **$34.44**, exceeding the $30
+target by $4.44. Customer revenue was $0. No further ad spend is planned.
+The original credit projections below are historical and do not establish a
+remaining balance.
+
+Use about $12 per year for planning and verify the actual renewal invoice.
+The original ledger quotes $14.93 for renewal. Two $9 sales per year cover
+either figure at the [estimated fees](PLAN.md), excluding past ad spend.
+
+## Launch projection (checked 2026-12-17T20:32Z)
 
 | | USD |
 |---|---|
