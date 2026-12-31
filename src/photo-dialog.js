@@ -1,11 +1,21 @@
-import { allowance, paperSizes, suggestPaper, paperScale, findPaper, rectify, photoDesign } from './photo.js'
+import { LIMITS, computeLayout } from './generator.js'
+import { fitPhoto, paperSizes, suggestPaper, paperScale, findPaper, rectify, photoDesign } from './photo.js'
 
-export function bindPhoto(apply) {
+export function bindPhoto({defaults,format,unit,toMm,preview},apply) {
   const dialog = document.querySelector('#photoDialog')
   const file = dialog.querySelector('#photoFile')
   const status = dialog.querySelector('#photoStatus')
   const help = dialog.querySelector('#photoHelp')
+  const next = dialog.querySelector('#sizeDrawer')
   const use = dialog.querySelector('#usePhoto')
+  const photoStep = dialog.querySelector('#photoStep')
+  const drawerStep = dialog.querySelector('#drawerStep')
+  const title = dialog.querySelector('#photoTitle')
+  const measurements = dialog.querySelector('#photoMeasurements')
+  const fields = measurements.querySelectorAll('input')
+  const spare = dialog.querySelector('#photoSpare')
+  const fit = dialog.querySelector('#drawerFit')
+  const drawing = dialog.querySelector('#drawerPreview')
   const canvas = dialog.querySelector('canvas')
   const ctx = canvas.getContext('2d')
   const settings = dialog.querySelector('#paperSettings')
@@ -14,7 +24,7 @@ export function bindPhoto(apply) {
   const across = dialog.querySelector('#paperWidth')
   const down = dialog.querySelector('#paperDepth')
   const hint = dialog.querySelector('#paperHint')
-  let source, corners, suggestion, design
+  let source, corners, suggestion, design, original, fitted
 
   for (const [name,[w,d]] of Object.entries(paperSizes)) {
     const dimensions = name.startsWith('US') ? '8.5 × '+Math.round(d/25.4)+' in' : w+' × '+d+' mm'
@@ -26,12 +36,24 @@ export function bindPhoto(apply) {
     source = corners = suggestion = design = null
     settings.hidden = true
     canvas.width = 0
-    use.hidden = canvas.hidden = true
+    next.hidden = canvas.hidden = true
     help.hidden = false
     status.textContent = ''
   }
 
-  document.querySelector('#fromPhoto').onclick = () => dialog.showModal()
+  document.querySelector('#fromPhoto').onclick = () => {
+    original = defaults()
+    for (const field of fields) {
+      const key = field.dataset.key
+      const [min,max] = LIMITS[key]
+      field.min = format(min)
+      field.max = format(max)
+      field.value = format(original[key])
+    }
+    spare.checked = true
+    showStep(false)
+    dialog.showModal()
+  }
   dialog.querySelector('#closePhoto').onclick = () => dialog.close()
   dialog.onclose = () => {
     file.value = ''
@@ -78,7 +100,7 @@ export function bindPhoto(apply) {
       if (size.value === 'A4') hint.textContent += ' A3 has the same proportions.'
     }
     design = null
-    use.hidden = canvas.hidden = true
+    next.hidden = canvas.hidden = true
     if (!across.validity.valid || !down.validity.valid) {
       status.textContent = 'Use valid dimensions to preview the layout.'
       return
@@ -100,14 +122,57 @@ export function bindPhoto(apply) {
     ctx.strokeStyle = '#f26a1b'
     for (const [l,t,r,b] of design.regions) ctx.strokeRect(l+3,t+3,r-l-6,b-t-6)
     const count = design.regions.length
-    const {drawerW,drawerD} = design.values
-    status.textContent = `${count === 1 ? 'No clear gaps found. Starting with one bin' : count+' suggested bins'} · ${drawerW.toFixed(1)} × ${drawerD.toFixed(1)} mm including ${allowance} mm extra per row and column. Check fit and height before printing.`
-    use.hidden = canvas.hidden = false
+    status.textContent = count === 1 ? 'No clear gaps found. Starting with one bin.' : count+' suggested bins. Set your drawer size next.'
+    next.hidden = canvas.hidden = false
   }
   size.onchange = updatePreview
   custom.oninput = updatePreview
+  function showStep(drawer) {
+    photoStep.hidden = drawer
+    drawerStep.hidden = !drawer
+    title.textContent = drawer ? 'Fit to your drawer' : 'Start from a photo'
+    dialog.querySelector('.modal-card').scrollTop = 0
+  }
+  next.onclick = () => {
+    showStep(true)
+    dialog.querySelector('#photoFootprint').textContent = 'Estimated bin footprint: '+format(design.footprintW)+' × '+format(design.footprintD)+' '+unit()+'. Enter the inside dimensions of your drawer ('+unit()+').'
+    updateFit()
+    title.focus({preventScroll:true})
+  }
+  dialog.querySelector('#backToPhoto').onclick = () => {
+    showStep(false)
+    size.focus()
+  }
+  function updateFit() {
+    drawing.replaceChildren()
+    use.disabled = true
+    const drawer = {...original}
+    for (const field of fields) {
+      if (!field.validity.valid) {
+        fit.textContent = field.parentElement.textContent+' must be between '+field.min+' and '+field.max+' '+unit()+'.'
+        return
+      }
+      drawer[field.dataset.key] = Math.round(toMm(field.valueAsNumber)*10)/10
+    }
+    fitted = fitPhoto(design,drawer,spare.checked)
+    const {params,count} = computeLayout(fitted)
+    if (!params.table) {
+      fit.textContent = 'This drawer is too small for the detected grid. Try fewer items.'
+      return
+    }
+    drawing.append(preview(fitted,'photo-plan'))
+    const notes = [count === 1 ? '1 bin.' : count+' bins.']
+    if (drawer.drawerW < design.footprintW || drawer.drawerD < design.footprintD) {
+      notes.push('The layout will shrink. Check that the items still fit.')
+    }
+    if (params.bedFit && !params.bedFit.ok) notes.push('Some bins exceed your print bed.')
+    notes.push('Verify fit and height before printing.')
+    fit.textContent = notes.join(' ')
+    use.disabled = false
+  }
+  measurements.oninput = spare.onchange = updateFit
   use.onclick = () => {
-    if (!apply(design.values)) return
+    if (!apply(fitted)) return
     dialog.close()
     document.querySelector('#canvasWrap').scrollIntoView({block:'nearest'})
   }

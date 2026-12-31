@@ -40,9 +40,11 @@ Pro buyers can optionally save named designs across devices.
   white sheet on a darker surface. Center the whole sheet and photograph it from
   above. PrintFit finds the paper, corrects perspective and looks for gaps locally.
   Check the suggested US Letter, US Legal or A4 size. A3 shares A4’s proportions,
-  so select it manually. For other sheets, enter the pictured width and depth in mm. The proposed footprint adds 6 mm per row and
-  column to the paper dimensions for walls and spacing. Check the suggested splits,
-  drawer size and height in the editor before printing. Only the layout is saved.
+  so select it manually. For other sheets, enter the pictured width and depth in mm.
+  The estimated footprint adds 6 mm per row and column for walls and spacing.
+  In the next step, confirm the drawer’s inside dimensions independently. Use spare
+  space for extra bins or stretch the grid to fill the drawer. If the drawer is smaller
+  the grid shrinks, so check the fit before printing. Only the layout is saved.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped
   rows showcase.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use

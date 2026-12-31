@@ -1511,10 +1511,17 @@ function bindControls() {
       runUpdate(ui.view === 'top', tried)
     },
   })
-  bindPhoto(values => {
+  bindPhoto({
+    defaults: () => {
+      flushUpdate()
+      const { drawerW, drawerD, drawerH } = current.L.params
+      return designDefaults({drawerW, drawerD, drawerH})
+    },
+    format: fmtU, unit: unitSuffix, toMm: uToMm, preview: topDownPreview,
+  }, values => {
     if (!detachCloud()) return false
     editor.clear()
-    state = designDefaults({ ...values, drawerH: state.drawerH })
+    state = values
     delete state.mode
     ui.sheet = 0
     ui.rowHeightsOn = false

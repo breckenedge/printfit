@@ -183,10 +183,28 @@ export function photoDesign(data, {width,height,pixelsPerMm,mmWidth,mmDepth}) {
     const cols = xs.indexOf(right)-col, rows = ys.indexOf(top)-row
     if (cols > 1 || rows > 1) boxes.push([col,row,cols,rows,0,0])
   }
-  const drawerW = mmWidth + allowance*x.length
-  const drawerD = mmDepth + allowance*y.length
-  if (drawerW > LIMITS.drawerW[1] || drawerD > LIMITS.drawerD[1]) {
-    throw new Error('With spacing, this layout exceeds the 1200 mm drawer limit. Use a smaller sheet.')
+  const footprintW = mmWidth + allowance*x.length
+  const footprintD = mmDepth + allowance*y.length
+  return {regions, footprintW, footprintD, table:{x,y,boxes}}
+}
+
+export function fitPhoto(design, drawer, extraBins) {
+  function fitAxis(weights, footprint, span, bed, limit) {
+    const spare = span - footprint
+    if (!extraBins || spare < LIMITS.minBin + drawer.gap || weights.length >= limit) return weights
+    const count = Math.min(limit-weights.length, Math.max(1, Math.ceil(spare/(bed+drawer.gap))))
+    const usable = footprint - drawer.gap*(weights.length-1)
+    const total = weights.reduce((sum,w) => sum+w,0)
+    const scaled = weights.map(w => Math.round(w*usable/total*100)/100)
+    return scaled.concat(Array(count).fill(Math.round((spare/count-drawer.gap)*100)/100))
   }
-  return {regions, values:{drawerW, drawerD, table:{x,y,boxes}}}
+  const {table,footprintW,footprintD} = design
+  const printing = drawer.mode === 'print'
+  const x = fitAxis(table.x,footprintW,drawer.drawerW,printing ? drawer.bedX : Infinity,LIMITS.cols[1])
+  const y = fitAxis(table.y,footprintD,drawer.drawerD,printing ? drawer.bedY : Infinity,LIMITS.rows[1])
+  const boxes = table.boxes.slice()
+  if (table.x.length > 1 && (!printing || footprintW <= drawer.bedX)) {
+    for (let row=table.y.length; row<y.length; row++) boxes.push([0,row,table.x.length,1,0,0])
+  }
+  return { ...drawer, table:{x,y,boxes} }
 }

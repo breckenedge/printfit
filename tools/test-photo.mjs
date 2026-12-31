@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { computeLayout } from '../src/generator.js'
-import { paperSizes, paperScale, suggestPaper, findPaper, rectify, photoDesign } from '../src/photo.js'
+import { DEFAULTS, computeLayout } from '../src/generator.js'
+import { fitPhoto, paperSizes, paperScale, suggestPaper, findPaper, rectify, photoDesign } from '../src/photo.js'
 
 const letter = paperScale(...paperSizes['US Letter'])
 const {width,height} = letter
@@ -31,12 +31,20 @@ const detected = findPaper(photo)
 assert.ok(Math.abs(detected[0].x-48) < 2)
 assert.ok(Math.abs(detected[2].x-508) < 2)
 rectify(photo,detected,output)
-const {values,regions} = photoDesign(output.data,letter)
-assert.equal(regions.length, 6)
-assert.equal(values.drawerW, 245.9)
-assert.equal(values.drawerD, 291.4)
-assert.deepEqual(values.table.boxes, [[0,1,5,1,0,0]])
-const layout = computeLayout(values)
+const design = photoDesign(output.data,letter)
+assert.equal(design.regions.length, 6)
+assert.equal(design.footprintW, 245.9)
+assert.equal(design.footprintD, 291.4)
+assert.deepEqual(design.table.boxes, [[0,1,5,1,0,0]])
+const drawer = {...DEFAULTS,mode:'print',drawerW:500,drawerD:420,drawerH:55}
+const expanded = computeLayout(fitPhoto(design,drawer,true))
+assert.deepEqual([expanded.params.drawerW,expanded.params.drawerD,expanded.params.drawerH],[500,420,55])
+assert.equal(expanded.count,10)
+assert.ok(expanded.params.bedFit.ok)
+const layout = computeLayout(fitPhoto(design,{...drawer,drawerW:246,drawerD:292},true))
+assert.ok(Math.abs(expanded.cells.find(c=>c.row===1).binW - layout.totalW) < 1)
+assert.equal(computeLayout(fitPhoto(design,drawer,false)).count,6)
+assert.ok(computeLayout(fitPhoto(design,{...drawer,drawerW:80},true)).params.tablePaused)
 assert.equal(layout.count, 6)
 assert.ok(layout.params.bedFit.ok)
 assert.equal(layout.cells.find(c => c.row === 1).binW, layout.totalW)
@@ -53,8 +61,10 @@ for (const dimensions of [...Object.values(paperSizes),[300,180.5],[900,700]]) {
   const scale = paperScale(...dimensions)
   const image = { ...scale, data:new Uint8Array(scale.width*scale.height*4) }
   rectify(photo,detected,image)
-  const result = computeLayout(photoDesign(image.data,scale).values)
+  const plan = photoDesign(image.data,scale)
+  const result = computeLayout(fitPhoto(plan,drawer,false))
   assert.ok(result.params.table)
-  assert.equal(result.params.drawerW,dimensions[0]+6*result.params.cols)
-  assert.equal(result.params.drawerD,dimensions[1]+6*result.params.rows)
+  assert.equal(plan.footprintW,dimensions[0]+6*result.params.cols)
+  assert.equal(plan.footprintD,dimensions[1]+6*result.params.rows)
+  assert.equal(result.params.drawerW,500)
 }
