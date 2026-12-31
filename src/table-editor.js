@@ -14,6 +14,14 @@ const lockKey = axis => axis === 'x' ? 'lockX' : 'lockY'
 const axisRange = (cell, axis) => axis === 'x' ? [cell.col, cell.nx] : [cell.row, cell.ny]
 const axisNames = {x:'width', y:'depth', z:'height'}
 
+function resizePair(sizes, locks, i) {
+  let before = i - 1
+  while (before >= 0 && locks?.[before]) before--
+  let after = i
+  while (after < sizes.length && locks?.[after]) after++
+  return before >= 0 && after < sizes.length ? [before, after] : null
+}
+
 export function copyTable({ x, y, boxes, lockX, lockY }) {
   const table = { x: x.slice(), y: y.slice(), boxes: boxes.map(box => box.slice()) }
   if (lockX) table.lockX = lockX.slice()
@@ -711,14 +719,14 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
       const span = horizontal ? p.drawerW : p.drawerD
       const offset = (span-(horizontal ? L.totalW : L.totalD))/2
       for (let i=1; i<sizes.length; i++) {
-        const locks = p.table?.[lockKey(axis)]
-        if (locks?.[i-1] || locks?.[i]) continue
+        const pair = resizePair(sizes, p.table?.[lockKey(axis)], i)
+        if (!pair) continue
         const grip = document.createElement('button')
         grip.dataset.axis = axis
         grip.dataset.index = i
         grip.className = 'plan-grip'
         grip.style[horizontal?'left':'bottom'] = pct((offset+sum(sizes.slice(0,i))+p.gap*(i-.5))/span)
-        grip.title = 'Resize '+(horizontal?'columns ':'rows ')+i+' and '+(i+1)+' with drag or arrow keys'
+        grip.title = 'Resize '+(horizontal?'columns ':'rows ')+(pair[0]+1)+' and '+(pair[1]+1)+' with drag or arrow keys'
         grip.setAttribute('aria-label',grip.title)
         // Only expose a resize target where the boundary is visible.
         const path = ['0 0','100% 0','100% 100%','0 100%','0 0']
@@ -751,9 +759,13 @@ export function createEditor(host, {read, write, format, unit, toMm, notify, onH
     button('redo').disabled = !redo.length
   }
   function resized(t,axis,i,delta) {
-    const sizes = t[axis], total = sizes[i-1]+sizes[i]
-    sizes[i-1] = Math.max(LIMITS.minBin, Math.min(total-LIMITS.minBin,Math.round((sizes[i-1]+delta)*10)/10))
-    sizes[i] = +(total-sizes[i-1]).toFixed(1)
+    const sizes = t[axis]
+    const pair = resizePair(sizes, t[lockKey(axis)], i)
+    if (!pair) return t
+    const [before, after] = pair
+    const total = sizes[before]+sizes[after]
+    sizes[before] = Math.max(LIMITS.minBin, Math.min(total-LIMITS.minBin,Math.round((sizes[before]+delta)*10)/10))
+    sizes[after] = +(total-sizes[before]).toFixed(1)
     return t
   }
   function startResize(axis,index) {
