@@ -6,11 +6,79 @@ export const allowance = 6
 export const width = Math.round(letterWidth*pixelsPerMm)
 export const height = Math.round(letterDepth*pixelsPerMm)
 
+function brightness(data) {
+  const light = new Uint8Array(data.length/4)
+  for (let i=0; i<light.length; i++) light[i] = (data[i*4]+2*data[i*4+1]+data[i*4+2])/4
+  return light
+}
+
+const paperError = 'Could not locate the paper. Center the entire white sheet on a darker surface with the short edge at the top.'
+
+export function findPaper(source) {
+  const {width:w, height:h} = source
+  if (w < 100 || h < 100) throw new Error(paperError)
+  const light = brightness(source.data)
+  const white = light.slice().sort()[Math.floor(light.length*.8)]
+
+  function edge(vertical, inward) {
+    const span = vertical ? w : h
+    const length = vertical ? h : w
+    const step = vertical ? 1 : w
+    const radius = Math.max(1, Math.round(span/400))
+    const samples = []
+    for (let n=0; n<80; n++) {
+      const along = Math.floor(length*(.2+.6*n/80))
+      const offset = along*(vertical ? w : 1)
+      for (let depth=radius; depth<span*.34; depth++) {
+        const across = inward > 0 ? depth : span-1-depth
+        const pos = offset+across*step
+        const inside = light[pos+inward*step*radius]
+        const contrast = inside-light[pos-inward*step*radius]
+        if (inside >= white-35 && contrast >= 14) {
+          samples.push({along:along-length/2, across:across-span/2, weight:Math.min(contrast,40)/40})
+        }
+      }
+    }
+    const votes = new Float32Array(span)
+    let best = 0, line
+    for (let angle=-70; angle<=70; angle++) {
+      const slope = angle/200
+      votes.fill(0)
+      for (const {along,across,weight} of samples) {
+        const bin = Math.round(across-slope*along+span/2)
+        if (bin >= 0 && bin < span) votes[bin] += weight
+      }
+      let sum = 0
+      for (let i=0; i<span; i++) {
+        sum += votes[i] - (votes[i-2*radius] || 0)
+        if (sum > best) {
+          best = sum
+          line = {slope, center:i-radius+.5-span/2}
+        }
+      }
+    }
+    if (best < 80*radius*.55) throw new Error(paperError)
+    return line
+  }
+
+  function corner(vertical,horizontal) {
+    const x = (vertical.center+vertical.slope*horizontal.center)/(1-vertical.slope*horizontal.slope)
+    const y = horizontal.center+horizontal.slope*x
+    if (Math.abs(x) >= w/2 || Math.abs(y) >= h/2) throw new Error(paperError)
+    return {x:x+w/2, y:y+h/2}
+  }
+  const left = edge(true,1), right = edge(true,-1)
+  const top = edge(false,1), bottom = edge(false,-1)
+  const ratio = (right.center-left.center)/(bottom.center-top.center)
+  if (ratio < .6 || ratio > .98) throw new Error(paperError)
+  return [corner(left,top),corner(right,top),corner(right,bottom),corner(left,bottom)]
+}
+
 export function rectify(source, corners, output) {
   const [a,b,c,d] = corners
   const cross = (u,v,w) => (v.x-u.x)*(w.y-u.y) - (v.y-u.y)*(w.x-u.x)
   if (corners.some((p,i) => cross(p, corners[(i+1)%4], corners[(i+2)%4]) < 100)) {
-    throw new Error('Mark all four paper corners clockwise, starting at the top left.')
+    throw new Error(paperError)
   }
   const dx = a.x-b.x+c.x-d.x, dy = a.y-b.y+c.y-d.y
   const det = cross(c,b,d)
@@ -21,7 +89,9 @@ export function rectify(source, corners, output) {
     for (let x=0; x<width; x++) {
       const u = x/(width-1), scale = 1+g*u+h*v
       const project = key => Math.round(((1-u-v)*a[key]+u*(1+g)*b[key]+v*(1+h)*d[key])/scale)
-      const i = 4*(project('y')*source.width+project('x'))
+      const sx = Math.max(0, Math.min(source.width-1,project('x')))
+      const sy = Math.max(0, Math.min(source.height-1,project('y')))
+      const i = 4*(sy*source.width+sx)
       const j = 4*(y*width+x)
       for (let k=0; k<4; k++) output[j+k] = source.data[i+k]
     }
@@ -29,8 +99,7 @@ export function rectify(source, corners, output) {
 }
 
 export function photoDesign(data) {
-  const light = new Uint8Array(width*height)
-  for (let i=0; i<light.length; i++) light[i] = (data[i*4]+2*data[i*4+1]+data[i*4+2])/4
+  const light = brightness(data)
   const paper = light.slice().sort()[Math.floor(light.length*.8)]
   const edges = [[0,width],[0,height]]
   const regions = []

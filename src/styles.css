@@ -1741,9 +1741,8 @@ body.is-pro .pro-group .pro-pill svg {
   max-height: 51dvh;
   margin: auto;
   border-radius: 6px;
-  cursor: crosshair;
 }
-.photo-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.photo-actions { text-align: center; }
 #photoCanvas:not([hidden]) + .photo-actions { margin-top: 14px; }
 
 dialog.modal {

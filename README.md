@@ -3,7 +3,7 @@
 **Custom-fit, 3D-printable drawer organizers, generated in your browser.**
 
 [![Live site](https://img.shields.io/badge/live-printfit.app-f26a1b)](https://printfit.app/)
-[![Tests](https://img.shields.io/badge/tests-33%20unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
+[![Tests](https://img.shields.io/badge/tests-unit%20%C2%B7%2048%20e2e%20%C2%B7%20mesh%20checks-0f7a52)](#testing)
 [![License](https://img.shields.io/badge/license-MIT-101827)](LICENSE)
 
 ![PrintFit screenshot](media/screenshot.png)
@@ -37,8 +37,9 @@ Pro buyers can optionally save named designs across devices.
   to 30 days. Deleted projects are recoverable for 30 days. Aggregate analytics skip
   browsers with Global Privacy Control enabled.
 - **Start from a photo** — arrange contrasting items in rows or columns with gaps on a
-  white US Letter sheet, portrait orientation. Photograph it from above and tap the four
-  paper corners clockwise from top left. PrintFit corrects perspective and looks for
+  white US Letter sheet on a darker surface. Center the entire sheet in portrait
+  orientation and photograph it from above. PrintFit finds the paper, corrects
+  perspective and looks for
   clear strips between items locally. The proposed footprint adds 6 mm per row and
   column to the paper dimensions for walls and spacing. Check the suggested splits,
   drawer size and height in the editor before printing. Only the layout is saved.
