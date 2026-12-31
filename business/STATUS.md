@@ -1,3 +1,70 @@
+# PrintFit traffic and sales · December 31, 2026
+
+**Keep PrintFit online at $9 for Pro and leave ads off.** Reddit beat both click
+targets. Nobody has bought Pro outside the founder test. We cannot tell how many
+ad visitors saw the offer or whether price stopped them. Free use requires no signup.
+
+## Where visitors came from
+
+| Source and reporting window | Impressions | Clicks | CTR | Spend |
+|---|---:|---:|---:|---:|
+| Reddit Ads, Dec 17–23 | 5,446 | 84 | 1.54% | $34.44 |
+| Google organic, Dec 14–29 | 680 | 15 | 2.2% | — |
+| Google organic, Dec 23–29 (included above) | 338 | 7 | 2.1% | — |
+
+[Search Console](https://search.google.com/search-console/performance/search-analytics?resource_id=sc-domain%3Aprintfit.app)
+shows nine clicks to the homepage on 39 impressions and one to the drawer
+tolerance guide on 29. The retired Skådis guide drew the other five clicks and
+513 impressions, about 75% of the total. In the final seven days, four clicks
+went to the homepage, one to the tolerance guide and two to the retired guide.
+
+The [Reddit campaign](ADS-TEST.md) ended with no active ad groups. All reported
+clicks came from the US. The site recorded 87 Reddit-tagged loads. Reloads and
+tests can inflate this count. Untagged loads include direct visits and QA.
+
+## What visitors did
+
+Cumulative readings from the December 23 and 30 snapshots and the December 31
+09:02 Central metrics check. The first row compares the homepage, guide hub,
+measurement, print settings and ideas pages across all three dates.
+
+| Site counter | Dec 23 | Dec 30 | Dec 31 |
+|---|---:|---:|---:|
+| Same five pages | 449 | 558 | 574 |
+| Homepage alone | 347 | 455 | 471 |
+| Reddit-tagged loads | 87 | 87 | 87 |
+| Drawer ZIP exports | 7 | 7 | 7 |
+| Single STL exports | 8 | 8 | 8 |
+| Bambu 3MF exports | — | 8 | 9 |
+| Pro dialog opens | 7 | 8 | 8 |
+| Polar checkout sessions | 5 | 7 | 9 |
+| Customer purchases | 0 | 0 | 0 |
+
+The six measured pages totaled 575 loads including one tolerance guide load.
+Known exports totaled **32 actions** including two split ZIPs and six laser ZIPs.
+Vase, Prusa and Orca counts were unavailable. Actions can repeat and include QA.
+The December 21 cohort recorded one first-export browser, one return and one
+later export. Observation windows were incomplete and the December 28 cohort
+was unavailable. There is no reliable retention rate yet.
+
+## What visitors paid
+
+**Customer revenue was $0.** Polar recorded three December 15 sessions during
+setup, including the only completed order, the founder’s $9 test. Sessions on
+December 20, 22 and 26 expired. Three from December 30 remained open. None of
+those six later sessions had an email on file. They could include repeat or
+automated visits. Buy-click counts were unavailable. No source links a specific
+ad click to an export or checkout.
+
+## Next review
+
+Ship has a one-time review scheduled for March 15, 2027 at 9 AM Central.
+Compare equal periods for current drawer pages, check completed retention
+cohorts and reconcile customer orders against [annual costs](BUDGET.md).
+See the [business plan](PLAN.md) for the spending decision.
+
+---
+
 # Ad instrumentation upgraded — per-variant & keyword attribution (2026-12-17)
 
 - `src/analytics.js` now also reads `utm_campaign` → `ref_cmp_<variant>` and `utm_term` →

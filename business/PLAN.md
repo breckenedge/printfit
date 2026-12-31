@@ -4,6 +4,20 @@
 
 ---
 
+## Operating decision · December 31, 2026
+
+Keep the free generator available and Pro at **$9 once**. Leave ads off while
+organic search develops. The [December report](STATUS.md) found ten Google
+clicks to current pages and zero customer sales. Eight recorded Pro dialog
+opens across all sources give little evidence about price sensitivity.
+
+At the March 15 review, compare the latest 28 complete days with the previous
+28. Separate current pages from retired URLs. Look for first exports, later
+exports and paid orders alongside search clicks. If visits grow but exports
+stay flat, investigate where people stop in the editor. If exporters repeatedly
+reach the offer without buying, investigate Pro benefits and checkout friction
+before testing price. Measure those steps by source before buying more traffic.
+
 ## 1. One-liner
 
 **PrintFit** makes small, precise browser tools for makers. The drawer organizer generator
@@ -102,9 +116,9 @@ small suite moat ("tools that make things fit") rather than a single model.
 | Price | $9 one-time (USD) |
 | Marginal cost per sale | ~$0.45–$0.90 in payment/MoR fees (Polar ~4%+40¢; Gumroad flat 10%) |
 | Contribution margin | ~$8.10–$8.55 (~90–95%) |
-| Fixed costs | **$8.75** first-year domain (`printfit.app` at Porkbun; renews $14.93/yr from 2027-12-15) + $0 hosting (GitHub Pages), $0 backend |
-| Break-even | Immediate — fixed costs are $0; one sale would cover an optional dedicated domain for a year |
-| Payback | Immediate |
+| Annual planning estimate | About $12 to stay online. The [ledger](BUDGET.md) lists a $14.93 domain renewal estimate. |
+| Break-even | Two annual sales contribute about $16.20–$17.10 after estimated fees, enough for either estimate. |
+| Paid acquisition | At $0.41 per click, about 4.6% of clicks must convert before fees. The Reddit test produced no customer revenue. |
 
 No subscription is planned at launch — the buyer intent is a one-time utility purchase and
 subscriptions would add churn/support overhead. Future Pro+ tier for power features could be
@@ -121,7 +135,7 @@ tested once the free funnel is validated.
 The driver is organic traffic from search/communities; a 1–2% conversion of downloaders to
 Pro would be a healthy outcome.
 
-## 8. Go-to-market
+## 8. Launch channels (historical)
 
 Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 
@@ -140,7 +154,7 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 5. **Launch asset kit:** screenshot, OG card, sample STLs (`samples/`) for people who want to
    test-print before running the tool.
 
-## 9. Milestones
+## 9. Launch milestones (historical)
 
 **Done in this session (2026-12-15):**
 - Idea, positioning, brand, and full product design.
@@ -178,6 +192,6 @@ Full launch copy and channel notes are in [MARKETING.md](MARKETING.md).
 
 ## 11. KPIs
 
-See [METRICS.md](METRICS.md). North Star: **weekly ZIP downloads** (people actually getting a
-set of bins). Secondary: Pro conversion rate, site traffic sources, returning visitors,
-GitHub stars/issues, and refund rate.
+Track first-export browsers, repeat exports in mature cohorts and paid customer
+orders. Use [METRICS.md](METRICS.md) to interpret missing counts and keep
+format-specific downloads separate from unique browsers.

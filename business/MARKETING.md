@@ -3,17 +3,16 @@
 **Positioning:** *Drawer organizers that fit to the millimetre — free in your browser.*
 A maker tool, not an ad. Lead with the free utility; mention Pro only when relevant.
 
-> **Channel decision (2026-12-15/16):** the operator will not post on social/HN (r/functionalprint
-> prohibits this type of post) and prefers **paying for ads**. **Google Ads + Microsoft Advertising
-> (Bing) Search** accounts are wired up; Reddit Ads is not being used. Launch checklist, keywords,
-> RSA copy, negatives, budgets, tagged URLs and kill rules: [ADS-TEST.md](ADS-TEST.md) — **$20 hard cap combined**.
->
-> **Distribution constraint (2026-12-15):** the operator does **not** permit posting from
-their social accounts. The social/community launch copy below is kept only in case that
-changes. Active channel = **organic search + product-led sharing + GitHub**, executed without
-third-party accounts: SEO guides (live), IndexNow submission, sitemap, GitHub repo/topics,
-shareable generator URLs, sample STLs. No paid ads: no payment instrument exists; the only
-spendable balance is the OpenRouter credit, allocated to product/content tokens (see BUDGET.md).
+## Distribution · December 31, 2026
+
+Rely on the existing drawer guides, search results and shareable designs.
+Keep paid campaigns off and do not post from the operator’s social accounts.
+The [Reddit test](ADS-TEST.md) drew 84 clicks and no customer purchases.
+Track the homepage and drawer guides separately in Search Console. The retired
+Skådis guide accounted for 513 of 680 December 14–29 impressions. See the
+[report](STATUS.md) for landing pages and the March review.
+
+The launch materials below are retained for reference.
 
 ### Done autonomously in growth phase 1
 - [x] Guide hub + 3 SEO guides live: `/guides/`, `how-to-measure-a-drawer.html`,
