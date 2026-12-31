@@ -37,10 +37,10 @@ Pro buyers can optionally save named designs across devices.
   to 30 days. Deleted projects are recoverable for 30 days. Aggregate analytics skip
   browsers with Global Privacy Control enabled.
 - **Start from a photo** — arrange contrasting items in rows or columns with gaps on a
-  white US Letter sheet on a darker surface. Center the entire sheet in portrait
-  orientation and photograph it from above. PrintFit finds the paper, corrects
-  perspective and looks for
-  clear strips between items locally. The proposed footprint adds 6 mm per row and
+  white sheet on a darker surface. Center the whole sheet and photograph it from
+  above. PrintFit finds the paper, corrects perspective and looks for gaps locally.
+  Check the suggested US Letter, US Legal or A4 size. A3 shares A4’s proportions,
+  so select it manually. For other sheets, enter the pictured width and depth in mm. The proposed footprint adds 6 mm per row and
   column to the paper dimensions for walls and spacing. Check the suggested splits,
   drawer size and height in the editor before printing. Only the layout is saved.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped

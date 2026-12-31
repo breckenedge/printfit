@@ -1,10 +1,28 @@
 import { LIMITS } from './generator.js'
 
-const letterWidth = 215.9, letterDepth = 279.4
-const pixelsPerMm = 2
 export const allowance = 6
-export const width = Math.round(letterWidth*pixelsPerMm)
-export const height = Math.round(letterDepth*pixelsPerMm)
+export const paperSizes = {
+  'US Letter': [215.9, 279.4],
+  'US Legal': [215.9, 355.6],
+  A4: [210, 297],
+  A3: [297, 420],
+}
+
+export function suggestPaper([a,b,c,d]) {
+  const distance = (p,q) => Math.hypot(p.x-q.x,p.y-q.y)
+  const aspect = (distance(a,b)+distance(d,c))/(distance(a,d)+distance(b,c))
+  const ratio = Math.min(aspect,1/aspect)
+  const error = name => Math.abs(paperSizes[name][0]/paperSizes[name][1]-ratio)
+  const name = ['US Letter','US Legal','A4'].sort((a,b) => error(a)-error(b))[0]
+  return {name, landscape:aspect > 1}
+}
+
+export function paperScale(mmWidth,mmDepth) {
+  const pixelsPerMm = Math.min(2,840/Math.max(mmWidth,mmDepth))
+  const width = Math.round(mmWidth*pixelsPerMm)
+  const height = Math.round(mmDepth*pixelsPerMm)
+  return {mmWidth,mmDepth,width,height,pixelsPerMm}
+}
 
 function brightness(data) {
   const light = new Uint8Array(data.length/4)
@@ -12,7 +30,7 @@ function brightness(data) {
   return light
 }
 
-const paperError = 'Could not locate the paper. Center the entire white sheet on a darker surface with the short edge at the top.'
+const paperError = 'Could not locate the paper. Center the entire white sheet on a darker surface.'
 
 export function findPaper(source) {
   const {width:w, height:h} = source
@@ -69,12 +87,10 @@ export function findPaper(source) {
   }
   const left = edge(true,1), right = edge(true,-1)
   const top = edge(false,1), bottom = edge(false,-1)
-  const ratio = (right.center-left.center)/(bottom.center-top.center)
-  if (ratio < .6 || ratio > .98) throw new Error(paperError)
   return [corner(left,top),corner(right,top),corner(right,bottom),corner(left,bottom)]
 }
 
-export function rectify(source, corners, output) {
+export function rectify(source, corners, {width,height,data:output}) {
   const [a,b,c,d] = corners
   const cross = (u,v,w) => (v.x-u.x)*(w.y-u.y) - (v.y-u.y)*(w.x-u.x)
   if (corners.some((p,i) => cross(p, corners[(i+1)%4], corners[(i+2)%4]) < 100)) {
@@ -98,7 +114,7 @@ export function rectify(source, corners, output) {
   }
 }
 
-export function photoDesign(data) {
+export function photoDesign(data, {width,height,pixelsPerMm,mmWidth,mmDepth}) {
   const light = brightness(data)
   const paper = light.slice().sort()[Math.floor(light.length*.8)]
   const edges = [[0,width],[0,height]]
@@ -135,7 +151,8 @@ export function photoDesign(data) {
           const aligned = edges[axis].find(e => e > last && e < i)
           if (aligned !== undefined) cut = aligned
           const fits = edges[axis].every(e => e === cut || Math.abs(e-cut) >= LIMITS.minBin*pixelsPerMm)
-          if (fits) best = {axis, cut, gap:i-last}
+          const limit = axis ? LIMITS.rows[1] : LIMITS.cols[1]
+          if (fits && (aligned !== undefined || edges[axis].length <= limit)) best = {axis, cut, gap:i-last}
         }
         last = i
       }
@@ -166,7 +183,10 @@ export function photoDesign(data) {
     const cols = xs.indexOf(right)-col, rows = ys.indexOf(top)-row
     if (cols > 1 || rows > 1) boxes.push([col,row,cols,rows,0,0])
   }
-  const drawerW = letterWidth + allowance*x.length
-  const drawerD = letterDepth + allowance*y.length
+  const drawerW = mmWidth + allowance*x.length
+  const drawerD = mmDepth + allowance*y.length
+  if (drawerW > LIMITS.drawerW[1] || drawerD > LIMITS.drawerD[1]) {
+    throw new Error('With spacing, this layout exceeds the 1200 mm drawer limit. Use a smaller sheet.')
+  }
   return {regions, values:{drawerW, drawerD, table:{x,y,boxes}}}
 }

@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict'
 import { computeLayout } from '../src/generator.js'
-import { width, height, findPaper, rectify, photoDesign } from '../src/photo.js'
+import { paperSizes, paperScale, suggestPaper, findPaper, rectify, photoDesign } from '../src/photo.js'
+
+const letter = paperScale(...paperSizes['US Letter'])
+const {width,height} = letter
 
 const data = new Uint8Array(width*height*4).fill(255)
 const source = {width, height, data}
 const corners = [{x:40,y:10}, {x:390,y:10}, {x:430,y:550}, {x:0,y:550}]
-const output = new Uint8Array(data.length)
+const output = {width,height,data:new Uint8Array(data.length)}
 assert.throws(() => rectify(source, corners.slice().reverse(), output))
 assert.throws(() => rectify(source, corners.map(() => corners[0]), output))
 for (const [i,{x,y}] of corners.entries()) data[4*(y*width+x)] = i
 rectify(source, corners, output)
-assert.deepEqual([0,width-1,width*height-1,width*(height-1)].map(i => output[4*i]), [0,1,2,3])
+assert.deepEqual([0,width-1,width*height-1,width*(height-1)].map(i => output.data[4*i]), [0,1,2,3])
 
-assert.equal(photoDesign(data).regions.length, 1)
+assert.equal(photoDesign(data,letter).regions.length, 1)
 assert.throws(() => findPaper(source), /locate the paper/)
 function item(x,y,w,h) {
   for (let j=y; j<y+h; j++) data.fill(30,4*(j*width+x),4*(j*width+x+w))
@@ -28,7 +31,7 @@ const detected = findPaper(photo)
 assert.ok(Math.abs(detected[0].x-48) < 2)
 assert.ok(Math.abs(detected[2].x-508) < 2)
 rectify(photo,detected,output)
-const {values,regions} = photoDesign(output)
+const {values,regions} = photoDesign(output.data,letter)
 assert.equal(regions.length, 6)
 assert.equal(values.drawerW, 245.9)
 assert.equal(values.drawerD, 291.4)
@@ -38,3 +41,20 @@ assert.equal(layout.count, 6)
 assert.ok(layout.params.bedFit.ok)
 assert.equal(layout.cells.find(c => c.row === 1).binW, layout.totalW)
 assert.ok(layout.cells.filter(c => c.row === 0).every(c => c.binD > 195))
+assert.deepEqual(suggestPaper(detected),{name:'US Letter',landscape:false})
+
+for (const [name,[w,d]] of Object.entries(paperSizes)) {
+  const sheet = [{x:0,y:0},{x:w,y:0},{x:w,y:d},{x:0,y:d}]
+  const expected = name === 'A3' ? 'A4' : name
+  assert.deepEqual(suggestPaper(sheet),{name:expected,landscape:false})
+  assert.deepEqual(suggestPaper([sheet[1],sheet[2],sheet[3],sheet[0]]),{name:expected,landscape:true})
+}
+for (const dimensions of [...Object.values(paperSizes),[300,180.5],[900,700]]) {
+  const scale = paperScale(...dimensions)
+  const image = { ...scale, data:new Uint8Array(scale.width*scale.height*4) }
+  rectify(photo,detected,image)
+  const result = computeLayout(photoDesign(image.data,scale).values)
+  assert.ok(result.params.table)
+  assert.equal(result.params.drawerW,dimensions[0]+6*result.params.cols)
+  assert.equal(result.params.drawerD,dimensions[1]+6*result.params.rows)
+}

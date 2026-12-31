@@ -1735,13 +1735,19 @@ body.is-pro .pro-group .pro-pill svg {
   border-radius: 9px;
   cursor: pointer;
 }
+#paperSettings { margin-top: 10px; }
+#customPaper:not([hidden]) { display: flex; gap: 10px; margin-top: 8px; }
+#customPaper .field { flex: 1; min-width: 0; }
+#customPaper input { width: 100%; padding: 7px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--field); color: var(--ink); font-size: 16px; }
+#paperHint { color: var(--muted); }
 #photoCanvas:not([hidden]) {
   display: block;
   max-width: 100%;
-  max-height: 51dvh;
+  max-height: 38dvh;
   margin: auto;
   border-radius: 6px;
 }
+#paperSettings:has(#customPaper:not([hidden])) ~ #photoCanvas { max-height: 28dvh; }
 .photo-actions { text-align: center; }
 #photoCanvas:not([hidden]) + .photo-actions { margin-top: 14px; }
 
