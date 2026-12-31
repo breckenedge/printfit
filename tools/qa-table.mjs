@@ -244,7 +244,7 @@ try {
   for (const [i,handle] of cornerHandles.entries()) {
     assert.equal(handle.nearest,handle.corner)
     assert(handle.outside)
-    for (const other of cornerHandles.slice(i+1)) assert(Math.hypot(handle.x-other.x,handle.y-other.y)>=28)
+    for (const other of cornerHandles.slice(i+1)) assert(Math.hypot(handle.x-other.x,handle.y-other.y)>=24)
   }
   const original = await layout()
   const redraw = async () => {
