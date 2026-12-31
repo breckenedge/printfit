@@ -8,7 +8,7 @@ Use Node 22.13+ with the repository dependencies installed. Run `npm run test:cl
 
 ## Deployment checklist
 
-The [Deploy PrintFit API workflow](../.github/workflows/deploy-api.yml) tests, builds and publishes the API on changes to its inputs on main. Set the GitHub Actions repository secret `CLOUDFLARE_API_TOKEN` to a token with Cloudflare Pages Edit permission scoped to the PrintFit account. Run the workflow manually on main to retry a deployment. GitHub Pages publishes the frontend separately. The manual API deployment in step 4 also works without GitHub Actions.
+The [Deploy PrintFit API workflow](../.github/workflows/deploy-api.yml) tests, builds and publishes the API when the workflow or its inputs change on main. In the `github-pages` environment, set the GitHub Actions secret `CLOUDFLARE_API_TOKEN` to a token with Cloudflare Pages Edit permission scoped to the PrintFit account. Run the workflow manually on main to retry a deployment. GitHub Pages publishes the frontend separately. The manual API deployment in step 4 also works without GitHub Actions.
 
 Keep `CONFIG.cloudApi` empty until release. Keep GitHub Pages, the existing checkout, Cloudflare nameservers and Porkbun mail forwarding. Use a dedicated Cloudflare Free account and a Resend Free workspace with overages disabled. Stop if a step requires a paid plan. Confirm the dashboard plan and usage before rollout. Exhaustion can interrupt saves or recovery. The application caps link emails at 90 per UTC day, plus per-address and per-IP limits. Other sending and receiving in the workspace can consume quota too.
 
