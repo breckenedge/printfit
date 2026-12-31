@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/app-ONETH6XC.js" as="script">
+  <link rel="preload" href="assets/app-FERWALM6.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -91,6 +91,7 @@
         <div class="presets-block">
           <span class="mini-label">Start from a preset</span>
           <div class="presets" id="presets" role="group" aria-label="Presets"></div>
+          <button class="btn btn-outline btn-block" id="fromPhoto" type="button" aria-haspopup="dialog">Start from a photo</button>
         </div>
 
         <div class="group" id="laserSheetGroup" data-laser hidden>
@@ -682,6 +683,21 @@
   </footer>
 
   <!-- ============================ PRO MODAL ============================ -->
+  <dialog class="modal" id="photoDialog" aria-labelledby="photoTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" aria-label="Close" id="closePhoto">×</button>
+      <h2 class="modal-title" id="photoTitle">Start from a photo</h2>
+      <p id="photoHelp">Space items apart on white US Letter paper (8.5 × 11 in), short edge at the top. Shoot from above with all corners visible. Your photo stays on this device.</p>
+      <input type="file" id="photoFile" accept="image/*" aria-label="Choose a photo" aria-describedby="photoHelp">
+      <p id="photoStatus" role="status"></p>
+      <canvas id="photoCanvas" hidden></canvas>
+      <div class="photo-actions">
+        <button type="button" class="btn btn-outline" id="resetPhoto" hidden>Reset corners</button>
+        <button type="button" class="btn btn-primary" id="usePhoto" hidden>Edit layout</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="modal" id="proModal" aria-labelledby="proTitle">
     <div class="modal-card">
       <button class="modal-close" id="proClose" type="button" aria-label="Close">×</button>
@@ -746,6 +762,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-ONETH6XC.js"></script>
+  <script type="module" src="assets/app-FERWALM6.js"></script>
 </body>
 </html>

@@ -36,6 +36,12 @@ Pro buyers can optionally save named designs across devices.
   Resend to access named designs stored in Cloudflare D1. A secure session cookie lasts up
   to 30 days. Deleted projects are recoverable for 30 days. Aggregate analytics skip
   browsers with Global Privacy Control enabled.
+- **Start from a photo** — arrange contrasting items in rows or columns with gaps on a
+  white US Letter sheet, portrait orientation. Photograph it from above and tap the four
+  paper corners clockwise from top left. PrintFit corrects perspective and looks for
+  clear strips between items locally. The proposed footprint adds 6 mm per row and
+  column to the paper dimensions for walls and spacing. Check the suggested splits,
+  drawer size and height in the editor before printing. Only the layout is saved.
 - **Presets** — desk drawer, kitchen drawer, bathroom vanity, garage bench, and a stepped
   rows showcase.
 - **PrintFit Pro ($9 one-time)** — stepped row heights, finger scoop, and a commercial-use
