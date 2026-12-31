@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0c111b" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/app-D2RH2OT4.js" as="script">
+  <link rel="preload" href="assets/app-C3VCYNPO.js" as="script">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/guides.css">
   <meta property="og:type" content="website">
@@ -357,8 +357,14 @@
             <p>Bins show outside dimensions, including walls. Click or tap a bin to customize. Drag across bins to select multiple, or drag edges to resize.</p>
             <div class="plan-area">
               <div class="drawer-frame">
-                <button class="plan-add" data-edit="add-y" title="Add back row" aria-label="Add back row">+</button>
-                <button class="plan-add" data-edit="add-x" title="Add right column" aria-label="Add right column">+</button>
+                <button class="plan-add" data-corner="back left" data-edit="add-back" title="Add back row" aria-label="Add back row">+</button>
+                <button class="plan-add" data-corner="back left" data-edit="add-left" title="Add left column" aria-label="Add left column">+</button>
+                <button class="plan-add" data-corner="back right" data-edit="add-back" title="Add back row" aria-label="Add back row">+</button>
+                <button class="plan-add" data-corner="back right" data-edit="add-right" title="Add right column" aria-label="Add right column">+</button>
+                <button class="plan-add" data-corner="front left" data-edit="add-front" title="Add front row" aria-label="Add front row">+</button>
+                <button class="plan-add" data-corner="front left" data-edit="add-left" title="Add left column" aria-label="Add left column">+</button>
+                <button class="plan-add" data-corner="front right" data-edit="add-front" title="Add front row" aria-label="Add front row">+</button>
+                <button class="plan-add" data-corner="front right" data-edit="add-right" title="Add right column" aria-label="Add right column">+</button>
                 <div class="drawer-board" role="group" aria-label="Drawer, front at bottom"></div>
               </div>
             </div>
@@ -740,6 +746,6 @@
   <div class="toasts" id="toasts" aria-live="polite"></div>
 
   <script src="assets/analytics.js" defer></script>
-  <script type="module" src="assets/app-D2RH2OT4.js"></script>
+  <script type="module" src="assets/app-C3VCYNPO.js"></script>
 </body>
 </html>

@@ -2349,7 +2349,7 @@ dialog.modal[open] {
   display:grid;
   place-items:center;
   height:clamp(260px,31vw,392px);
-  margin:36px 36px 0;
+  margin:36px;
 }
 .drawer-frame {position:relative}
 .plan-add {
@@ -2370,8 +2370,14 @@ dialog.modal[open] {
   cursor:pointer;
   touch-action:manipulation;
 }
-.plan-add[data-edit=add-x] {left:calc(100% + 8px); top:-25px}
-.plan-add[data-edit=add-y] {bottom:calc(100% + 8px); left:-25px}
+.plan-add[data-edit=add-back] {bottom:calc(100% + 8px)}
+.plan-add[data-edit=add-front] {top:calc(100% + 8px)}
+.plan-add[data-edit=add-left] {right:calc(100% + 8px)}
+.plan-add[data-edit=add-right] {left:calc(100% + 8px)}
+.plan-add:is([data-edit=add-back],[data-edit=add-front])[data-corner~=left] {left:min(-14px,50% - 30px)}
+.plan-add:is([data-edit=add-back],[data-edit=add-front])[data-corner~=right] {right:min(-14px,50% - 30px)}
+.plan-add:is([data-edit=add-left],[data-edit=add-right])[data-corner~=back] {top:min(-14px,50% - 30px)}
+.plan-add:is([data-edit=add-left],[data-edit=add-right])[data-corner~=front] {bottom:min(-14px,50% - 30px)}
 .plan-add:hover:enabled {background:#415776}
 .plan-add:disabled {opacity:.45; cursor:default}
 .drawer-board {
